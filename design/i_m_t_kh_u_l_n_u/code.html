@@ -1,0 +1,249 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đổi mật khẩu lần đầu — FPT Polytechnic Thanh Hóa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#3B7DC4',
+        'accent-teal': '#3AA6A0',
+        'surface-bg': '#F5F8FB',
+        'surface': '#FFFFFF',
+        'on-surface': '#243447',
+        'on-surface-muted': '#506074',
+        'surface-subtle': '#F1F5F9',
+        'border': '#DDE5EE',
+        'border-strong': '#B7C8E0',
+        'placeholder-bar': '#CBD5E1',
+        'primary': '#0F60A6',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#00315B',
+        'secondary': '#006A66',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E0F5F4',
+        'on-secondary-container': '#003735',
+        'status-dat-bg': '#E8F5EE',
+        'status-dat-text': '#176B4B',
+        'status-nguy-co-bg': '#FEF3E2',
+        'status-nguy-co-text': '#9B4500',
+        'status-cam-thi-bg': '#FDECEC',
+        'status-cam-thi-text': '#AA3436',
+        'status-chua-co-diem-bg': '#EEF2F6',
+        'status-chua-co-diem-text': '#505F76',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-bg text-on-surface font-body antialiased">
+  <main class="min-h-[1024px] w-full flex flex-col items-center justify-center px-gutter-lg py-section" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div class="w-full max-w-[480px] flex flex-col gap-gutter-lg">
+
+      <!-- Nhận diện đơn vị phía trên -->
+      <div class="flex items-center justify-center gap-gutter-sm">
+        <div class="w-9 h-9 rounded bg-surface border border-border flex items-center justify-center" aria-hidden="true">
+          <span class="material-symbols-outlined text-[20px] text-brand-primary">school</span>
+        </div>
+        <div class="flex flex-col">
+          <span data-design-text-token="label-lg" class="font-label text-label-lg text-on-surface">FPT Polytechnic Thanh Hóa</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+        </div>
+      </div>
+
+      <!-- Card đổi mật khẩu lần đầu (không có sidebar, không thể bỏ qua) -->
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-gutter-xl shadow-sm flex flex-col gap-gutter-lg">
+        <header class="flex flex-col gap-gutter-xs">
+          <div class="flex items-center gap-gutter-sm">
+            <span class="material-symbols-outlined text-[22px] text-brand-primary" aria-hidden="true">lock_reset</span>
+            <h1 data-component-id="typography-headline-md" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Đổi mật khẩu lần đầu</h1>
+          </div>
+        </header>
+
+        <form class="flex flex-col gap-gutter-md" onsubmit="event.preventDefault();">
+          <!-- Mật khẩu hiện tại -->
+          <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Mật khẩu hiện tại</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">lock</span>
+              <input id="current-password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu hiện tại" class="w-full pl-9 pr-10 py-2.5 rounded bg-surface border border-border text-on-surface font-body text-body-md placeholder:text-on-surface-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-primary-container transition-colors duration-state-change ease-state-change">
+              <button type="button" data-toggle-target="current-password" aria-label="Hiện mật khẩu hiện tại" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="password-toggle absolute right-1.5 inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <!-- Mật khẩu mới -->
+          <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Mật khẩu mới</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">key</span>
+              <input id="new-password" type="password" autocomplete="new-password" placeholder="Nhập mật khẩu mới" class="w-full pl-9 pr-10 py-2.5 rounded bg-surface border border-border text-on-surface font-body text-body-md placeholder:text-on-surface-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-primary-container transition-colors duration-state-change ease-state-change">
+              <button type="button" data-toggle-target="new-password" aria-label="Hiện mật khẩu mới" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="password-toggle absolute right-1.5 inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <!-- Xác nhận mật khẩu mới -->
+          <label data-component-id="input-field-password" data-component-type="input-field" data-component-variant="password" class="flex flex-col gap-1.5">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Xác nhận mật khẩu mới</span>
+            <div class="relative flex items-center">
+              <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">verified_user</span>
+              <input id="confirm-password" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu mới" class="w-full pl-9 pr-10 py-2.5 rounded bg-surface border border-border text-on-surface font-body text-body-md placeholder:text-on-surface-muted focus:outline-none focus:border-brand-primary focus:ring-2 focus:ring-primary-container transition-colors duration-state-change ease-state-change">
+              <button type="button" data-toggle-target="confirm-password" aria-label="Hiện xác nhận mật khẩu mới" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="password-toggle absolute right-1.5 inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+          </label>
+
+          <!-- Yêu cầu mật khẩu -->
+          <section class="rounded bg-surface-bg border border-border p-gutter-md flex flex-col gap-gutter-sm" aria-label="Yêu cầu mật khẩu">
+            <h2 data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Yêu cầu mật khẩu</h2>
+            <ul class="flex flex-col gap-1.5">
+              <li class="flex items-center gap-gutter-sm" data-rule="length">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-muted rule-icon" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted rule-text">Tối thiểu 8 ký tự</span>
+              </li>
+              <li class="flex items-center gap-gutter-sm" data-rule="case">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-muted rule-icon" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted rule-text">Bao gồm chữ hoa (A–Z) và chữ thường (a–z)</span>
+              </li>
+              <li class="flex items-center gap-gutter-sm" data-rule="number">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-muted rule-icon" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted rule-text">Bao gồm ít nhất 1 chữ số (0–9)</span>
+              </li>
+              <li class="flex items-center gap-gutter-sm" data-rule="different">
+                <span class="material-symbols-outlined text-[16px] text-on-surface-muted rule-icon" aria-hidden="true">radio_button_unchecked</span>
+                <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted rule-text">Khác với mật khẩu hiện tại</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Nút Đổi mật khẩu (không có nút bỏ qua) -->
+          <div class="pt-gutter-xs">
+            <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="submit" class="w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Đổi mật khẩu</span>
+            </button>
+          </div>
+        </form>
+      </article>
+
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      var toggles = document.querySelectorAll('.password-toggle');
+      toggles.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-toggle-target');
+          var input = document.getElementById(targetId);
+          if (!input) return;
+          var isHidden = input.type === 'password';
+          input.type = isHidden ? 'text' : 'password';
+          var icon = btn.querySelector('.material-symbols-outlined');
+          if (icon) {
+            icon.textContent = isHidden ? 'visibility_off' : 'visibility';
+          }
+        });
+      });
+
+      var currentInput = document.getElementById('current-password');
+      var newInput = document.getElementById('new-password');
+      function updateRule(ruleName, passed) {
+        var item = document.querySelector('[data-rule="' + ruleName + '"]');
+        if (!item) return;
+        var icon = item.querySelector('.rule-icon');
+        var text = item.querySelector('.rule-text');
+        if (passed) {
+          icon.textContent = 'check_circle';
+          icon.classList.remove('text-on-surface-muted');
+          icon.classList.add('text-status-dat-text');
+          text.classList.remove('text-on-surface-muted');
+          text.classList.add('text-on-surface');
+        } else {
+          icon.textContent = 'radio_button_unchecked';
+          icon.classList.remove('text-status-dat-text');
+          icon.classList.add('text-on-surface-muted');
+          text.classList.remove('text-on-surface');
+          text.classList.add('text-on-surface-muted');
+        }
+      }
+
+      function validateRules() {
+        var val = newInput ? newInput.value : '';
+        var cur = currentInput ? currentInput.value : '';
+        updateRule('length', val.length >= 8);
+        updateRule('case', /[A-Z]/.test(val) && /[a-z]/.test(val));
+        updateRule('number', /[0-9]/.test(val));
+        updateRule('different', val.length > 0 && val !== cur);
+      }
+
+      if (newInput) newInput.addEventListener('input', validateRules);
+      if (currentInput) currentInput.addEventListener('input', validateRules);
+    })();
+  </script>
+
+
+</body></html>

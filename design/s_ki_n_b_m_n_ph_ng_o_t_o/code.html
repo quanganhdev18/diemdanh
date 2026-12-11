@@ -1,0 +1,570 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sự kiện bộ môn — Phòng Đào tạo — FPT Polytechnic Thanh Hóa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#3B7DC4',
+        'accent-teal': '#3AA6A0',
+        'surface-bg': '#F5F8FB',
+        'surface': '#FFFFFF',
+        'on-surface': '#243447',
+        'on-surface-muted': '#506074',
+        'surface-subtle': '#F1F5F9',
+        'border': '#DDE5EE',
+        'border-strong': '#B7C8E0',
+        'placeholder-bar': '#CBD5E1',
+        'primary': '#0F60A6',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#00315B',
+        'secondary': '#006A66',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E0F5F4',
+        'on-secondary-container': '#003735',
+        'status-dat-bg': '#E8F5EE',
+        'status-dat-text': '#176B4B',
+        'status-nguy-co-bg': '#FEF3E2',
+        'status-nguy-co-text': '#9B4500',
+        'status-cam-thi-bg': '#FDECEC',
+        'status-cam-thi-text': '#AA3436',
+        'status-chua-co-diem-bg': '#EEF2F6',
+        'status-chua-co-diem-text': '#505F76',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-bg text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng trái -->
+    <aside id="sidebar" class="min-h-[1024px] w-60 shrink-0 bg-surface border-r border-border flex flex-col justify-between transition-colors duration-state-change ease-state-change" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-16 px-gutter-md border-b border-border flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded bg-primary-container border border-border flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">school</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">FPT Polytechnic</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Thanh Hóa</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle" type="button" aria-label="Thu gọn thanh điều hướng" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_open</span>
+          </button>
+        </div>
+
+        <nav aria-label="Điều hướng chính" class="p-gutter-sm flex flex-col gap-1">
+          <a href="#tong-quan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Tổng quan</span>
+          </a>
+          <a href="#quan-ly-dao-tao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">fact_check</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Quản lý đào tạo</span>
+          </a>
+          <a href="#import-du-lieu" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">upload_file</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Import dữ liệu</span>
+          </a>
+          <a href="#canh-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">warning</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Cảnh báo</span>
+          </a>
+          <a href="#su-kien-bo-mon" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary-container text-on-primary-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">event</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Sự kiện bộ môn</span>
+          </a>
+          <a href="#thong-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Thông báo</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border">
+        <div class="sidebar-label flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-accent-teal shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Khu vực nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh điều hướng trên -->
+      <header class="h-16 bg-surface border-b border-border px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <nav aria-label="Đường dẫn" class="flex items-center gap-gutter-xs min-w-0">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Trang chủ</span>
+          <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Sự kiện bộ môn</span>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Năm học</span>
+            <select aria-label="Chọn năm học" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>2025–2026</option>
+              <option>2024–2025</option>
+            </select>
+          </label>
+
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Học kỳ</span>
+            <select aria-label="Chọn học kỳ" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>Spring</option>
+              <option>Summer</option>
+              <option>Fall</option>
+            </select>
+          </label>
+
+          <div class="h-6 border-l border-border"></div>
+
+          <button type="button" aria-label="Thông báo (3 thông báo mới)" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-error text-on-error font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="flex items-center gap-gutter-sm px-2 py-1.5 rounded hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">person</span>
+            </div>
+            <div class="flex flex-col items-start gap-1">
+              <span class="inline-block h-3 w-20 rounded-sm bg-placeholder-bar" aria-label="Họ tên cán bộ"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Nội dung trang Sự kiện bộ môn -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Tiêu đề + Import kế hoạch -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Sự kiện bộ môn</h1>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <button id="btn-open-plan-modal" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-lg">Import kế hoạch</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bộ lọc bộ môn -->
+        <div class="flex flex-wrap items-center gap-gutter-sm" role="tablist" aria-label="Lọc theo bộ môn">
+          <button type="button" role="tab" aria-selected="true" data-dept-filter="all" class="dept-tab px-3.5 py-2 rounded-full bg-primary text-on-primary font-label text-label-md whitespace-nowrap">
+            Tất cả bộ môn (4)
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-dept-filter="CNTT" class="dept-tab px-3.5 py-2 rounded-full bg-surface border border-border text-on-surface-muted hover:text-on-surface font-label text-label-md whitespace-nowrap">
+            CNTT
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-dept-filter="TKĐH" class="dept-tab px-3.5 py-2 rounded-full bg-surface border border-border text-on-surface-muted hover:text-on-surface font-label text-label-md whitespace-nowrap">
+            TKĐH
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-dept-filter="MKT" class="dept-tab px-3.5 py-2 rounded-full bg-surface border border-border text-on-surface-muted hover:text-on-surface font-label text-label-md whitespace-nowrap">
+            MKT
+          </button>
+          <button type="button" role="tab" aria-selected="false" data-dept-filter="Tiếng Trung" class="dept-tab px-3.5 py-2 rounded-full bg-surface border border-border text-on-surface-muted hover:text-on-surface font-label text-label-md whitespace-nowrap">
+            Tiếng Trung
+          </button>
+        </div>
+
+        <!-- Bảng kế hoạch sự kiện theo bộ môn -->
+        <section aria-label="Kế hoạch sự kiện bộ môn" data-component-id="card-table" class="bg-surface border border-border rounded shadow-sm overflow-hidden">
+          <header class="px-gutter-md py-3.5 border-b border-border flex items-center justify-between gap-gutter-md">
+            <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Kế hoạch sự kiện</h2>
+          </header>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-bg border-b border-border">
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Bộ môn</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Tệp kế hoạch</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Ngày cập nhật</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Trạng thái</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-border font-body text-body-md">
+                <tr data-dept="CNTT" class="dept-row hover:bg-surface-bg">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface whitespace-nowrap">CNTT</td>
+                  <td class="px-gutter-md py-3 text-on-surface whitespace-nowrap">KeHoach_SuKien_CNTT_Spring2026.xlsx</td>
+                  <td class="px-gutter-md py-3 text-on-surface-muted tabular-nums whitespace-nowrap">05/12/2026</td>
+                  <td class="px-gutter-md py-3 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đã import</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right whitespace-nowrap">
+                    <button type="button" data-import-dept="CNTT" class="btn-import-dept px-2.5 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm">Thay thế</button>
+                  </td>
+                </tr>
+                <tr data-dept="TKĐH" class="dept-row hover:bg-surface-bg">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface whitespace-nowrap">TKĐH</td>
+                  <td class="px-gutter-md py-3 text-on-surface whitespace-nowrap">KeHoach_SuKien_TKDH_Spring2026.xlsx</td>
+                  <td class="px-gutter-md py-3 text-on-surface-muted tabular-nums whitespace-nowrap">06/12/2026</td>
+                  <td class="px-gutter-md py-3 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đã import</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right whitespace-nowrap">
+                    <button type="button" data-import-dept="TKĐH" class="btn-import-dept px-2.5 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm">Thay thế</button>
+                  </td>
+                </tr>
+                <tr data-dept="MKT" class="dept-row hover:bg-surface-bg">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface whitespace-nowrap">MKT</td>
+                  <td class="px-gutter-md py-3 text-on-surface-muted whitespace-nowrap">—</td>
+                  <td class="px-gutter-md py-3 text-on-surface-muted tabular-nums whitespace-nowrap">—</td>
+                  <td class="px-gutter-md py-3 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-nguy-co-bg text-status-nguy-co-text font-label text-label-sm whitespace-nowrap">Chưa có tệp</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right whitespace-nowrap">
+                    <button type="button" data-import-dept="MKT" class="btn-import-dept px-2.5 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm">Import</button>
+                  </td>
+                </tr>
+                <tr data-dept="Tiếng Trung" class="dept-row hover:bg-surface-bg">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface whitespace-nowrap">Tiếng Trung</td>
+                  <td class="px-gutter-md py-3 text-on-surface whitespace-nowrap">KeHoach_SuKien_TiengTrung_Spring2026.xlsx</td>
+                  <td class="px-gutter-md py-3 text-on-surface-muted tabular-nums whitespace-nowrap">08/12/2026</td>
+                  <td class="px-gutter-md py-3 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đã import</span>
+                  </td>
+                  <td class="px-gutter-md py-3 text-right whitespace-nowrap">
+                    <button type="button" data-import-dept="Tiếng Trung" class="btn-import-dept px-2.5 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm">Thay thế</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Ảnh kick off & ảnh sau sự kiện cho từng bộ môn -->
+        <section aria-label="Hình ảnh sự kiện theo bộ môn" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg">
+
+          <!-- Bộ môn CNTT -->
+          <article data-dept="CNTT" class="dept-card bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border pb-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">CNTT</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Hình ảnh sự kiện</h3>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đủ ảnh</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh kick off sự kiện</span>
+                  <label class="text-primary hover:underline font-label text-label-sm cursor-pointer">
+                    <span>Thay ảnh</span>
+                    <input type="file" accept="image/*" class="sr-only photo-input">
+                  </label>
+                </div>
+                <div class="aspect-video rounded overflow-hidden border border-border bg-surface-bg">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDFbi0uFVJJ5XTCTDcIsqI3J_XLjKW346CuIoN8A8nVhhG8meyllIV1L-k9BTb8Mf5Ctw579ND7onIEbaatGcx2cWKVQsQTXFf3RK_CqR2UgV2SOE2csM-Y8ft4TLDA1fnEewiVrU2TGBkMtFb8TMpT2x9FS0K2lo_hZIs21eGT7pt2o-fOC-zkWwdQvW-JrBw3MDVMO4mwWEhis-g2o1Un-JAFPzzaf3IIpXiP3GHmlG1eBhjnthvC" alt="Ảnh kick off sự kiện bộ môn CNTT" class="w-full h-full object-cover">
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh sau sự kiện</span>
+                  <label class="text-primary hover:underline font-label text-label-sm cursor-pointer">
+                    <span>Thay ảnh</span>
+                    <input type="file" accept="image/*" class="sr-only photo-input">
+                  </label>
+                </div>
+                <div class="aspect-video rounded overflow-hidden border border-border bg-surface-bg">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAzRHYzjql4Wp3W3CX_PuDFamZ7YqabFLMBjPYV3d10p2rgXk-J7A-k6iJu0zLqipSBX_MFMwl8jgXhgebxADPz8yTvaXA6Ysao0Qm4ulCkyTBSEhqnD2w8OzcQK1EzPYlt12UVzcGa0qWca2f3qWzMFkqKVj5hUWwbYEV0s9VBt23IaL76hnlaCDupjiixAJ9oi8s2k0ydhzcBqV6breHaUP3UNU84XPnWMZC_7WflhubcVF4b" alt="Ảnh sau sự kiện bộ môn CNTT" class="w-full h-full object-cover">
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bộ môn TKĐH -->
+          <article data-dept="TKĐH" class="dept-card bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border pb-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">TKĐH</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Hình ảnh sự kiện</h3>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-nguy-co-bg text-status-nguy-co-text font-label text-label-sm whitespace-nowrap">Thiếu ảnh sau sự kiện</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh kick off sự kiện</span>
+                  <label class="text-primary hover:underline font-label text-label-sm cursor-pointer">
+                    <span>Thay ảnh</span>
+                    <input type="file" accept="image/*" class="sr-only photo-input">
+                  </label>
+                </div>
+                <div class="aspect-video rounded overflow-hidden border border-border bg-surface-bg">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDFbi0uFVJJ5XTCTDcIsqI3J_XLjKW346CuIoN8A8nVhhG8meyllIV1L-k9BTb8Mf5Ctw579ND7onIEbaatGcx2cWKVQsQTXFf3RK_CqR2UgV2SOE2csM-Y8ft4TLDA1fnEewiVrU2TGBkMtFb8TMpT2x9FS0K2lo_hZIs21eGT7pt2o-fOC-zkWwdQvW-JrBw3MDVMO4mwWEhis-g2o1Un-JAFPzzaf3IIpXiP3GHmlG1eBhjnthvC" alt="Ảnh kick off sự kiện bộ môn TKĐH" class="w-full h-full object-cover">
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh sau sự kiện</span>
+                </div>
+                <label class="aspect-video rounded border-2 border-dashed border-border-strong bg-surface-bg flex flex-col items-center justify-center gap-1.5 text-center p-gutter-sm cursor-pointer hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">add_photo_alternate</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Tải ảnh sau sự kiện</span>
+                  <input type="file" accept="image/*" class="sr-only photo-input">
+                </label>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bộ môn MKT -->
+          <article data-dept="MKT" class="dept-card bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border pb-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">MKT</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Hình ảnh sự kiện</h3>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-chua-co-diem-bg text-status-chua-co-diem-text font-label text-label-sm whitespace-nowrap">Chưa có ảnh</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-2">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh kick off sự kiện</span>
+                <label class="aspect-video rounded border-2 border-dashed border-border-strong bg-surface-bg flex flex-col items-center justify-center gap-1.5 text-center p-gutter-sm cursor-pointer hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">add_photo_alternate</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Tải ảnh kick off</span>
+                  <input type="file" accept="image/*" class="sr-only photo-input">
+                </label>
+              </div>
+
+              <div class="flex flex-col gap-2">
+                <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh sau sự kiện</span>
+                <label class="aspect-video rounded border-2 border-dashed border-border-strong bg-surface-bg flex flex-col items-center justify-center gap-1.5 text-center p-gutter-sm cursor-pointer hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+                  <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">add_photo_alternate</span>
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-primary">Tải ảnh sau sự kiện</span>
+                  <input type="file" accept="image/*" class="sr-only photo-input">
+                </label>
+              </div>
+            </div>
+          </article>
+
+          <!-- Bộ môn Tiếng Trung -->
+          <article data-dept="Tiếng Trung" class="dept-card bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col gap-gutter-md">
+            <header class="flex items-center justify-between gap-gutter-sm border-b border-border pb-gutter-sm">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm">Tiếng Trung</span>
+                <h3 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Hình ảnh sự kiện</h3>
+              </div>
+              <span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đủ ảnh</span>
+            </header>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh kick off sự kiện</span>
+                  <label class="text-primary hover:underline font-label text-label-sm cursor-pointer">
+                    <span>Thay ảnh</span>
+                    <input type="file" accept="image/*" class="sr-only photo-input">
+                  </label>
+                </div>
+                <div class="aspect-video rounded overflow-hidden border border-border bg-surface-bg">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDFbi0uFVJJ5XTCTDcIsqI3J_XLjKW346CuIoN8A8nVhhG8meyllIV1L-k9BTb8Mf5Ctw579ND7onIEbaatGcx2cWKVQsQTXFf3RK_CqR2UgV2SOE2csM-Y8ft4TLDA1fnEewiVrU2TGBkMtFb8TMpT2x9FS0K2lo_hZIs21eGT7pt2o-fOC-zkWwdQvW-JrBw3MDVMO4mwWEhis-g2o1Un-JAFPzzaf3IIpXiP3GHmlG1eBhjnthvC" alt="Ảnh kick off sự kiện bộ môn Tiếng Trung" class="w-full h-full object-cover">
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-2">
+                <div class="flex items-center justify-between">
+                  <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Ảnh sau sự kiện</span>
+                  <label class="text-primary hover:underline font-label text-label-sm cursor-pointer">
+                    <span>Thay ảnh</span>
+                    <input type="file" accept="image/*" class="sr-only photo-input">
+                  </label>
+                </div>
+                <div class="aspect-video rounded overflow-hidden border border-border bg-surface-bg">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAzRHYzjql4Wp3W3CX_PuDFamZ7YqabFLMBjPYV3d10p2rgXk-J7A-k6iJu0zLqipSBX_MFMwl8jgXhgebxADPz8yTvaXA6Ysao0Qm4ulCkyTBSEhqnD2w8OzcQK1EzPYlt12UVzcGa0qWca2f3qWzMFkqKVj5hUWwbYEV0s9VBt23IaL76hnlaCDupjiixAJ9oi8s2k0ydhzcBqV6breHaUP3UNU84XPnWMZC_7WflhubcVF4b" alt="Ảnh sau sự kiện bộ môn Tiếng Trung" class="w-full h-full object-cover">
+                </div>
+              </div>
+            </div>
+          </article>
+
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Import kế hoạch sự kiện -->
+  <div id="plan-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="plan-modal-title">
+    <div class="bg-surface border border-border rounded w-full max-w-[460px] shadow-md flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between">
+        <h2 id="plan-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Import kế hoạch sự kiện</h2>
+        <button id="plan-modal-close" type="button" aria-label="Đóng" class="w-8 h-8 rounded inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-subtle">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <form id="plan-form" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Bộ môn</span>
+          <select id="plan-dept-select" class="w-full rounded bg-surface-bg border border-border px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+            <option value="CNTT">CNTT</option>
+            <option value="TKĐH">TKĐH</option>
+            <option value="MKT">MKT</option>
+            <option value="Tiếng Trung">Tiếng Trung</option>
+          </select>
+        </label>
+
+        <div class="flex flex-col gap-1.5">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Tệp kế hoạch (.xlsx, .docx, .pdf)</span>
+          <label class="border-2 border-dashed border-border-strong rounded bg-surface-bg p-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-xs cursor-pointer hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[24px] text-primary" aria-hidden="true">upload_file</span>
+            <span id="plan-file-name" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Chọn tệp kế hoạch từ máy tính</span>
+            <input id="plan-file-input" type="file" accept=".xlsx,.xls,.docx,.pdf" class="sr-only">
+          </label>
+        </div>
+
+        <footer class="pt-gutter-sm flex items-center justify-end gap-gutter-sm">
+          <button id="plan-modal-cancel" type="button" class="px-gutter-md py-2 rounded border border-border bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-md">Hủy</button>
+          <button type="submit" class="px-gutter-md py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container font-label text-label-md">Import</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var sidebar = document.getElementById('sidebar');
+      var toggle = document.getElementById('sidebar-toggle');
+      if (sidebar && toggle) {
+        var collapsed = false;
+        toggle.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-60', !collapsed);
+          sidebar.classList.toggle('w-16', collapsed);
+          sidebar.querySelectorAll('.sidebar-label').forEach(function (el) { el.classList.toggle('hidden', collapsed); });
+          var icon = toggle.querySelector('.material-symbols-outlined');
+          if (icon) icon.textContent = collapsed ? 'menu' : 'menu_open';
+        });
+      }
+
+      // Lọc theo bộ môn
+      var deptTabs = document.querySelectorAll('.dept-tab');
+      deptTabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var dept = tab.getAttribute('data-dept-filter');
+          deptTabs.forEach(function (t) {
+            var active = t.getAttribute('data-dept-filter') === dept;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('bg-primary', active);
+            t.classList.toggle('text-on-primary', active);
+            t.classList.toggle('bg-surface', !active);
+            t.classList.toggle('border', !active);
+            t.classList.toggle('border-border', !active);
+            t.classList.toggle('text-on-surface-muted', !active);
+          });
+          document.querySelectorAll('.dept-row, .dept-card').forEach(function (el) {
+            el.classList.toggle('hidden', dept !== 'all' && el.getAttribute('data-dept') !== dept);
+          });
+        });
+      });
+
+      // Hộp thoại Import kế hoạch sự kiện
+      var planModal = document.getElementById('plan-modal');
+      var planDeptSel = document.getElementById('plan-dept-select');
+      var planFileInput = document.getElementById('plan-file-input');
+      var planFileName = document.getElementById('plan-file-name');
+
+      document.getElementById('btn-open-plan-modal')?.addEventListener('click', function () {
+        planModal.classList.remove('hidden');
+      });
+      document.querySelectorAll('.btn-import-dept').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          if (planDeptSel) planDeptSel.value = btn.getAttribute('data-import-dept');
+          planModal.classList.remove('hidden');
+        });
+      });
+      document.getElementById('plan-modal-close')?.addEventListener('click', function () {
+        planModal.classList.add('hidden');
+      });
+      document.getElementById('plan-modal-cancel')?.addEventListener('click', function () {
+        planModal.classList.add('hidden');
+      });
+      planFileInput?.addEventListener('change', function () {
+        if (planFileInput.files && planFileInput.files[0]) {
+          planFileName.textContent = planFileInput.files[0].name;
+        }
+      });
+      document.getElementById('plan-form')?.addEventListener('submit', function (e) {
+        e.preventDefault();
+        planModal.classList.add('hidden');
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -1,0 +1,613 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tổng quan — Phòng Đào tạo — FPT Polytechnic Thanh Hóa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#3B7DC4',
+        'accent-teal': '#3AA6A0',
+        'surface-bg': '#F5F8FB',
+        'surface': '#FFFFFF',
+        'on-surface': '#243447',
+        'on-surface-muted': '#506074',
+        'surface-subtle': '#F1F5F9',
+        'border': '#DDE5EE',
+        'border-strong': '#B7C8E0',
+        'placeholder-bar': '#CBD5E1',
+        'primary': '#0F60A6',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#00315B',
+        'secondary': '#006A66',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E0F5F4',
+        'on-secondary-container': '#003735',
+        'status-dat-bg': '#E8F5EE',
+        'status-dat-text': '#176B4B',
+        'status-nguy-co-bg': '#FEF3E2',
+        'status-nguy-co-text': '#9B4500',
+        'status-cam-thi-bg': '#FDECEC',
+        'status-cam-thi-text': '#AA3436',
+        'status-chua-co-diem-bg': '#EEF2F6',
+        'status-chua-co-diem-text': '#505F76',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-bg text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng trái (có thể thu gọn) -->
+    <aside id="sidebar" class="min-h-[1024px] w-60 shrink-0 bg-surface border-r border-border flex flex-col justify-between transition-colors duration-state-change ease-state-change" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Đầu thanh bên: Logo giữ chỗ + tên cơ sở -->
+        <div class="h-16 px-gutter-md border-b border-border flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded bg-primary-container border border-border flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">school</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">FPT Polytechnic</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Thanh Hóa</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle" type="button" aria-label="Thu gọn thanh điều hướng" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_open</span>
+          </button>
+        </div>
+
+        <!-- Danh sách điều hướng -->
+        <nav aria-label="Điều hướng chính" class="p-gutter-sm flex flex-col gap-1">
+          <a href="#tong-quan" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary-container text-on-primary-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Tổng quan</span>
+          </a>
+          <a href="#quan-ly-dao-tao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">fact_check</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Quản lý đào tạo</span>
+          </a>
+          <a href="#import-du-lieu" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">upload_file</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Import dữ liệu</span>
+          </a>
+          <a href="#canh-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">warning</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Cảnh báo</span>
+          </a>
+          <a href="#su-kien-bo-mon" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">event</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Sự kiện bộ môn</span>
+          </a>
+          <a href="#thong-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Thông báo</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Chân thanh bên: Vai trò -->
+      <div class="p-gutter-md border-t border-border">
+        <div class="sidebar-label flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-accent-teal shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Khu vực nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh điều hướng trên -->
+      <header class="h-16 bg-surface border-b border-border px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <!-- Breadcrumb -->
+        <nav aria-label="Đường dẫn" class="flex items-center gap-gutter-xs min-w-0">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Trang chủ</span>
+          <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Tổng quan</span>
+        </nav>
+
+        <!-- Bộ chọn kỳ học, thông báo và tài khoản -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <!-- Bộ chọn Năm học -->
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Năm học</span>
+            <select aria-label="Chọn năm học" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>2025–2026</option>
+              <option>2024–2025</option>
+            </select>
+          </label>
+
+          <!-- Bộ chọn Học kỳ -->
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Học kỳ</span>
+            <select aria-label="Chọn học kỳ" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>Spring</option>
+              <option>Summer</option>
+              <option>Fall</option>
+            </select>
+          </label>
+
+          <div class="h-6 border-l border-border"></div>
+
+          <!-- Chuông thông báo kèm huy hiệu -->
+          <button type="button" aria-label="Thông báo (3 thông báo mới)" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-error text-on-error font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <!-- Menu tài khoản (tên người dùng dạng thanh giữ chỗ màu xám) -->
+          <button type="button" class="flex items-center gap-gutter-sm px-2 py-1.5 rounded hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">person</span>
+            </div>
+            <div class="flex flex-col items-start gap-1">
+              <span class="inline-block h-3 w-20 rounded-sm bg-placeholder-bar" aria-label="Họ tên cán bộ"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Nội dung trang Tổng quan -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Tiêu đề trang + Nút Xuất file -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-component-id="typography-headline-md" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Tổng quan</h1>
+          </div>
+
+          <button data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+            <span data-design-text-token="label-lg">Xuất file</span>
+          </button>
+        </div>
+
+        <!-- Thanh bộ lọc -->
+        <section aria-label="Bộ lọc dữ liệu" class="bg-surface border border-border rounded p-gutter-md shadow-sm grid grid-cols-2 md:grid-cols-5 gap-gutter-md">
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Năm học</span>
+            <select class="w-full rounded bg-surface-bg border border-border px-2.5 py-2 font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>2025–2026</option>
+              <option>2024–2025</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Học kỳ</span>
+            <select class="w-full rounded bg-surface-bg border border-border px-2.5 py-2 font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>Spring</option>
+              <option>Summer</option>
+              <option>Fall</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Chuyên ngành</span>
+            <select id="filter-major" class="w-full rounded bg-surface-bg border border-border px-2.5 py-2 font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option value selected>Tất cả chuyên ngành</option>
+              <option value="WD">Lập trình web</option>
+              <option value="DM">Digital Marketing</option>
+              <option value="GD">Thiết kế đồ họa</option>
+              <option value="CN">Tiếng Trung</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Môn</span>
+            <select id="filter-subject" class="w-full rounded bg-surface-bg border border-border px-2.5 py-2 font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option value selected>Tất cả môn</option>
+              <option value="WEB101" data-major="WD">WEB101</option>
+              <option value="WEB102" data-major="WD">WEB102</option>
+              <option value="WEB103" data-major="WD">WEB103</option>
+              <option value="MAR101" data-major="DM">MAR101</option>
+              <option value="DES101" data-major="GD">DES101</option>
+              <option value="CHI101" data-major="CN">CHI101</option>
+            </select>
+          </label>
+
+          <label class="flex flex-col gap-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Lớp</span>
+            <select id="filter-class" class="w-full rounded bg-surface-bg border border-border px-2.5 py-2 font-body text-body-sm text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option value selected>Tất cả lớp</option>
+              <option value="WD21301" data-major="WD">WD21301</option>
+              <option value="DM21301" data-major="DM">DM21301</option>
+              <option value="GD21301" data-major="GD">GD21301</option>
+              <option value="CN21301" data-major="CN">CN21301</option>
+            </select>
+          </label>
+        </section>
+
+        <!-- 5 Thẻ KPI -->
+        <section aria-label="Chỉ số tổng quan" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-md items-stretch">
+          <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Tổng sinh viên</span>
+              <span class="material-symbols-outlined text-[18px] text-brand-primary" aria-hidden="true">groups</span>
+            </div>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">8</span>
+          </article>
+
+          <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Tổng lớp</span>
+              <span class="material-symbols-outlined text-[18px] text-accent-teal" aria-hidden="true">class</span>
+            </div>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">3</span>
+          </article>
+
+          <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">SV có nguy cơ trượt môn</span>
+              <span class="material-symbols-outlined text-[18px] text-status-nguy-co-text" aria-hidden="true">error_outline</span>
+            </div>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-status-nguy-co-text tabular-nums">2</span>
+          </article>
+
+          <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">SV trượt môn</span>
+              <span class="material-symbols-outlined text-[18px] text-status-cam-thi-text" aria-hidden="true">cancel</span>
+            </div>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-status-cam-thi-text tabular-nums">4</span>
+          </article>
+
+          <article data-component-id="card-kpi" data-component-type="card" data-component-variant="elevated" class="h-full bg-surface border border-border rounded p-gutter-md shadow-sm flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between gap-gutter-xs">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">SV có nguy cơ bỏ học</span>
+              <span class="material-symbols-outlined text-[18px] text-status-cam-thi-text" aria-hidden="true">person_off</span>
+            </div>
+            <span data-design-text-token="headline-lg" class="font-headline text-headline-lg text-status-cam-thi-text tabular-nums">2</span>
+          </article>
+        </section>
+
+        <!-- Biểu đồ cột: Số SV nguy cơ / trượt theo chuyên ngành -->
+        <section data-component-id="card-chart" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-gutter-lg shadow-sm flex flex-col gap-gutter-md">
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">
+              Số SV nguy cơ / trượt theo chuyên ngành
+            </h2>
+            <div class="flex items-center gap-gutter-md">
+              <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-sm bg-status-nguy-co-text inline-block" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Nguy cơ</span>
+              </div>
+              <div class="flex items-center gap-1.5">
+                <span class="w-3 h-3 rounded-sm bg-status-cam-thi-text inline-block" aria-hidden="true"></span>
+                <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Trượt môn / Cấm thi</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-4 gap-gutter-lg pt-gutter-sm border-t border-border items-end">
+            <!-- Lập trình web -->
+            <div class="flex flex-col items-center gap-gutter-sm">
+              <div class="w-full h-40 flex items-end justify-center gap-gutter-sm border-b border-border pb-1">
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">1</span>
+                  <div class="w-8 h-14 rounded-t bg-status-nguy-co-text" aria-label="Lập trình web - Nguy cơ: 1"></div>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">2</span>
+                  <div class="w-8 h-28 rounded-t bg-status-cam-thi-text" aria-label="Lập trình web - Trượt môn: 2"></div>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-center">Lập trình web</span>
+            </div>
+
+            <!-- Digital Marketing -->
+            <div class="flex flex-col items-center gap-gutter-sm">
+              <div class="w-full h-40 flex items-end justify-center gap-gutter-sm border-b border-border pb-1">
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">0</span>
+                  <div class="w-8 h-0 rounded-t bg-status-nguy-co-text" aria-label="Digital Marketing - Nguy cơ: 0"></div>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">2</span>
+                  <div class="w-8 h-28 rounded-t bg-status-cam-thi-text" aria-label="Digital Marketing - Trượt môn: 2"></div>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-center">Digital Marketing</span>
+            </div>
+
+            <!-- Thiết kế đồ họa -->
+            <div class="flex flex-col items-center gap-gutter-sm">
+              <div class="w-full h-40 flex items-end justify-center gap-gutter-sm border-b border-border pb-1">
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">1</span>
+                  <div class="w-8 h-14 rounded-t bg-status-nguy-co-text" aria-label="Thiết kế đồ họa - Nguy cơ: 1"></div>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">0</span>
+                  <div class="w-8 h-0 rounded-t bg-status-cam-thi-text" aria-label="Thiết kế đồ họa - Trượt môn: 0"></div>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-center">Thiết kế đồ họa</span>
+            </div>
+
+            <!-- Tiếng Trung -->
+            <div class="flex flex-col items-center gap-gutter-sm">
+              <div class="w-full h-40 flex items-end justify-center gap-gutter-sm border-b border-border pb-1">
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">0</span>
+                  <div class="w-8 h-0 rounded-t bg-status-nguy-co-text" aria-label="Tiếng Trung - Nguy cơ: 0"></div>
+                </div>
+                <div class="flex flex-col items-center gap-1">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface tabular-nums">0</span>
+                  <div class="w-8 h-0 rounded-t bg-status-cam-thi-text" aria-label="Tiếng Trung - Trượt môn: 0"></div>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface text-center">Tiếng Trung</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bảng Sinh viên cần chú ý -->
+        <section data-component-id="card-table" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded shadow-sm overflow-hidden flex flex-col">
+          <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between gap-gutter-md">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">
+              Sinh viên cần chú ý
+            </h2>
+            <span id="table-count" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">
+              Hiển thị 6 sinh viên
+            </span>
+          </header>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-bg border-b border-border">
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Mã SV</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Họ tên</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Lớp</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Môn</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap" data-design-text-token="label-sm">Số buổi vắng</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap" data-design-text-token="label-sm">Điểm thành phần</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap" data-design-text-token="label-sm">Điểm thi</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="attention-tbody" class="divide-y divide-border">
+                <tr data-major="WD" data-subject="WEB101" data-class="WD21301" class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">PA00001</td>
+                  <td class="px-gutter-md py-3"><span class="inline-block h-3.5 w-28 rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">WD21301</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">WEB101</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">2/18</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span data-component-id="badge-status-nguy-co" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-nguy-co-bg text-status-nguy-co-text font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Nguy cơ</span>
+                      </span>
+                      <span data-component-id="badge-status-cam-thi" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Nguy cơ bỏ học</span>
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-major="WD" data-subject="WEB101" data-class="WD21301" class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">PA00002</td>
+                  <td class="px-gutter-md py-3"><span class="inline-block h-3.5 w-32 rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">WD21301</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">WEB101</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">4/18</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-status-cam-thi" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Cấm thi</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr data-major="WD" data-subject="WEB102" data-class="WD21301" class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">PA00008</td>
+                  <td class="px-gutter-md py-3"><span class="inline-block h-3.5 w-24 rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">WD21301</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">WEB102</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">4/18</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3">
+                    <div class="flex flex-wrap items-center gap-1.5">
+                      <span data-component-id="badge-status-cam-thi" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Cấm thi</span>
+                      </span>
+                      <span data-component-id="badge-status-cam-thi" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm whitespace-nowrap">
+                        <span data-design-text-token="label-sm">Nguy cơ bỏ học</span>
+                      </span>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-major="DM" data-subject="MAR101" data-class="DM21301" class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">PA00012</td>
+                  <td class="px-gutter-md py-3"><span class="inline-block h-3.5 w-28 rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">DM21301</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">MAR101</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">1/18</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">7.0</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">4.0</td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-status-cam-thi" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Trượt môn</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr data-major="DM" data-subject="MAR101" data-class="DM21301" class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">PA00013</td>
+                  <td class="px-gutter-md py-3"><span class="inline-block h-3.5 w-32 rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">DM21301</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">MAR101</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">1/18</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">4.5</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-status-cam-thi" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Cấm thi</span>
+                    </span>
+                  </td>
+                </tr>
+                <tr data-major="GD" data-subject="DES101" data-class="GD21301" class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-on-surface tabular-nums" data-design-text-token="label-md">PA00021</td>
+                  <td class="px-gutter-md py-3"><span class="inline-block h-3.5 w-24 rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">GD21301</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums" data-design-text-token="body-md">DES101</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums" data-design-text-token="body-md">1/9</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted text-right tabular-nums" data-design-text-token="body-md">—</td>
+                  <td class="px-gutter-md py-3">
+                    <span data-component-id="badge-status-nguy-co" data-component-type="badge" data-component-variant="status" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-nguy-co-bg text-status-nguy-co-text font-label text-label-sm whitespace-nowrap">
+                      <span data-design-text-token="label-sm">Nguy cơ</span>
+                    </span>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var sidebar = document.getElementById('sidebar');
+      var toggle = document.getElementById('sidebar-toggle');
+      if (!sidebar || !toggle) return;
+      var collapsed = false;
+      toggle.addEventListener('click', function () {
+        collapsed = !collapsed;
+        sidebar.classList.toggle('w-60', !collapsed);
+        sidebar.classList.toggle('w-16', collapsed);
+        var labels = sidebar.querySelectorAll('.sidebar-label');
+        labels.forEach(function (el) {
+          el.classList.toggle('hidden', collapsed);
+        });
+        var icon = toggle.querySelector('.material-symbols-outlined');
+        if (icon) {
+          icon.textContent = collapsed ? 'menu' : 'menu_open';
+        }
+        toggle.setAttribute('aria-label', collapsed ? 'Mở rộng thanh điều hướng' : 'Thu gọn thanh điều hướng');
+      });
+    })();
+
+    (function () {
+      var majorSel = document.getElementById('filter-major');
+      var subjectSel = document.getElementById('filter-subject');
+      var classSel = document.getElementById('filter-class');
+      var tbody = document.getElementById('attention-tbody');
+      var countEl = document.getElementById('table-count');
+      if (!majorSel || !subjectSel || !classSel || !tbody) return;
+
+      function filterOptions(selectEl, major) {
+        var opts = Array.prototype.slice.call(selectEl.options);
+        opts.forEach(function (opt) {
+          if (!opt.value) return;
+          var ok = !major || opt.getAttribute('data-major') === major;
+          opt.hidden = !ok;
+          opt.disabled = !ok;
+        });
+        var current = selectEl.options[selectEl.selectedIndex];
+        if (current && current.value && current.disabled) {
+          selectEl.value = '';
+        }
+      }
+
+      function applyFilters() {
+        var major = majorSel.value;
+        var subject = subjectSel.value;
+        var cls = classSel.value;
+        var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+        var visible = 0;
+        rows.forEach(function (tr) {
+          var ok =
+            (!major || tr.getAttribute('data-major') === major) &&
+            (!subject || tr.getAttribute('data-subject') === subject) &&
+            (!cls || tr.getAttribute('data-class') === cls);
+          tr.classList.toggle('hidden', !ok);
+          if (ok) visible++;
+        });
+        if (countEl) {
+          countEl.textContent = 'Hiển thị ' + visible + ' sinh viên';
+        }
+      }
+
+      majorSel.addEventListener('change', function () {
+        filterOptions(subjectSel, majorSel.value);
+        filterOptions(classSel, majorSel.value);
+        applyFilters();
+      });
+      subjectSel.addEventListener('change', applyFilters);
+      classSel.addEventListener('change', applyFilters);
+    })();
+  </script>
+
+
+</body></html>

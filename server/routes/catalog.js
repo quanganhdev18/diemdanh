@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { allowRoles } from '../middleware/role.js'
 import { getResource, pickFields, removeItem } from '../services/catalog.js'
 import { httpError } from '../services/errors.js'
 
@@ -19,6 +20,8 @@ router.get('/:resource', async (req, res) => {
   ])
   res.json({ items, total })
 })
+
+router.use(allowRoles('super_admin', 'training'))
 
 router.post('/:resource', async (req, res) => {
   const { model } = getResource(req.params.resource)

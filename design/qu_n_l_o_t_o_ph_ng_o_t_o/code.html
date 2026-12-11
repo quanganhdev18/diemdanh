@@ -1,0 +1,670 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý đào tạo — Phòng Đào tạo — FPT Polytechnic Thanh Hóa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#3B7DC4',
+        'accent-teal': '#3AA6A0',
+        'surface-bg': '#F5F8FB',
+        'surface': '#FFFFFF',
+        'on-surface': '#243447',
+        'on-surface-muted': '#506074',
+        'surface-subtle': '#F1F5F9',
+        'border': '#DDE5EE',
+        'border-strong': '#B7C8E0',
+        'placeholder-bar': '#CBD5E1',
+        'primary': '#0F60A6',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#00315B',
+        'secondary': '#006A66',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E0F5F4',
+        'on-secondary-container': '#003735',
+        'status-dat-bg': '#E8F5EE',
+        'status-dat-text': '#176B4B',
+        'status-nguy-co-bg': '#FEF3E2',
+        'status-nguy-co-text': '#9B4500',
+        'status-cam-thi-bg': '#FDECEC',
+        'status-cam-thi-text': '#AA3436',
+        'status-chua-co-diem-bg': '#EEF2F6',
+        'status-chua-co-diem-text': '#505F76',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-bg text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng trái (giữ nguyên cấu trúc shell) -->
+    <aside id="sidebar" class="min-h-[1024px] w-60 shrink-0 bg-surface border-r border-border flex flex-col justify-between transition-colors duration-state-change ease-state-change" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Đầu thanh bên: Logo giữ chỗ + tên cơ sở -->
+        <div class="h-16 px-gutter-md border-b border-border flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded bg-primary-container border border-border flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">school</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">FPT Polytechnic</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Thanh Hóa</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle" type="button" aria-label="Thu gọn thanh điều hướng" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_open</span>
+          </button>
+        </div>
+
+        <!-- Danh sách điều hướng -->
+        <nav aria-label="Điều hướng chính" class="p-gutter-sm flex flex-col gap-1">
+          <a href="#tong-quan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Tổng quan</span>
+          </a>
+          <a href="#quan-ly-dao-tao" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary-container text-on-primary-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">fact_check</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Quản lý đào tạo</span>
+          </a>
+          <a href="#import-du-lieu" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">upload_file</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Import dữ liệu</span>
+          </a>
+          <a href="#canh-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">warning</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Cảnh báo</span>
+          </a>
+          <a href="#su-kien-bo-mon" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">event</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Sự kiện bộ môn</span>
+          </a>
+          <a href="#thong-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Thông báo</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Chân thanh bên: Vai trò -->
+      <div class="p-gutter-md border-t border-border">
+        <div class="sidebar-label flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-accent-teal shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Khu vực nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh điều hướng trên -->
+      <header class="h-16 bg-surface border-b border-border px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <!-- Breadcrumb -->
+        <nav aria-label="Đường dẫn" class="flex items-center gap-gutter-xs min-w-0">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Trang chủ</span>
+          <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Quản lý đào tạo</span>
+        </nav>
+
+        <!-- Bộ chọn kỳ học, thông báo và tài khoản -->
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Năm học</span>
+            <select aria-label="Chọn năm học" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>2025–2026</option>
+              <option>2024–2025</option>
+            </select>
+          </label>
+
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Học kỳ</span>
+            <select aria-label="Chọn học kỳ" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>Spring</option>
+              <option>Summer</option>
+              <option>Fall</option>
+            </select>
+          </label>
+
+          <div class="h-6 border-l border-border"></div>
+
+          <button type="button" aria-label="Thông báo (3 thông báo mới)" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-error text-on-error font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="flex items-center gap-gutter-sm px-2 py-1.5 rounded hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">person</span>
+            </div>
+            <div class="flex flex-col items-start gap-1">
+              <span class="inline-block h-3 w-20 rounded-sm bg-placeholder-bar" aria-label="Họ tên cán bộ"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Nội dung trang Quản lý đào tạo -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Tiêu đề trang -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-component-id="typography-headline-md" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Quản lý đào tạo</h1>
+          </div>
+        </div>
+
+        <!-- Thanh Breadcrumb Drill-down có thể nhấn -->
+        <section aria-label="Đường dẫn phân cấp học vụ" class="bg-surface border border-border rounded px-gutter-md py-3 shadow-sm flex flex-wrap items-center justify-between gap-gutter-md">
+          <nav id="drill-breadcrumb" aria-label="Phân cấp đang xem" class="flex flex-wrap items-center gap-gutter-xs">
+            <!-- JS sẽ cập nhật động; render sẵn trạng thái mặc định ở cấp Môn -->
+            <button type="button" data-level="0" class="px-2 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change ease-state-change">2025–2026</button>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+            <button type="button" data-level="1" class="px-2 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change ease-state-change">Spring</button>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+            <button type="button" data-level="2" class="px-2 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change ease-state-change">Lập trình web (WD)</button>
+            <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+            <span class="px-2 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm">Môn</span>
+          </nav>
+
+        </section>
+
+        <!-- Thẻ bảng chính -->
+        <section data-component-id="card-table" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded shadow-sm overflow-hidden flex flex-col">
+          <!-- Thanh công cụ bảng: Tìm kiếm + Nút hành động -->
+          <div class="p-gutter-md border-b border-border flex flex-wrap items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md flex-1 min-w-[260px] max-w-md">
+              <div class="relative flex items-center w-full">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+                <input id="table-search" type="search" placeholder="Tìm kiếm theo mã hoặc tên..." aria-label="Tìm kiếm trong bảng" class="w-full pl-9 pr-3 py-2 rounded bg-surface-bg border border-border text-on-surface font-body text-body-sm placeholder:text-on-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary transition-colors duration-state-change ease-state-change">
+              </div>
+            </div>
+
+            <div id="toolbar-actions" class="flex flex-wrap items-center gap-gutter-sm">
+              <button id="btn-add" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-primary text-on-primary font-label text-label-md hover:bg-on-primary-container focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                <span data-design-text-token="label-md">Thêm</span>
+              </button>
+
+              <button id="btn-import" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-surface text-on-surface border border-border font-label text-label-md hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px] text-brand-primary" aria-hidden="true">upload_file</span>
+                <span data-design-text-token="label-md">Import</span>
+              </button>
+
+              <button id="btn-export" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" type="button" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-2 rounded bg-surface text-on-surface border border-border font-label text-label-md hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change">
+                <span class="material-symbols-outlined text-[18px] text-accent-teal" aria-hidden="true">download</span>
+                <span data-design-text-token="label-md">Xuất file</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Bảng dữ liệu -->
+          <div id="table-container" class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead id="table-head">
+                <tr class="bg-surface-bg border-b border-border">
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Mã môn</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Thời lượng</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap" data-design-text-token="label-sm">Tần suất</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap" data-design-text-token="label-sm">Số lớp</th>
+                  <th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap" data-design-text-token="label-sm">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="table-body" class="divide-y divide-border">
+                <tr class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change">
+                  <td class="px-gutter-md py-3 font-label text-label-md text-brand-primary tabular-nums">
+                    <button type="button" class="drill-btn hover:underline font-label text-label-md" data-value="WEB101">WEB101</button>
+                  </td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface tabular-nums">6 tuần (18 buổi)</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface-muted tabular-nums">3 buổi / tuần</td>
+                  <td class="px-gutter-md py-3 font-body text-body-md text-on-surface text-right tabular-nums">4</td>
+                  <td class="px-gutter-md py-3 text-right whitespace-nowrap">
+                    <button type="button" class="edit-btn inline-flex items-center gap-1 px-2.5 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm" data-code="WEB101" data-duration="18">Sửa</button>
+                    <button type="button" class="delete-btn inline-flex items-center gap-1 px-2.5 py-1 rounded text-status-cam-thi-text hover:bg-status-cam-thi-bg font-label text-label-sm" data-code="WEB101">Xóa</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Trạng thái trống (hiển thị khi không có dữ liệu) -->
+          <div id="empty-state" class="hidden py-section px-gutter-lg flex flex-col items-center justify-center text-center gap-gutter-md">
+            <div class="w-14 h-14 rounded-full bg-surface-subtle border border-border flex items-center justify-center" aria-hidden="true">
+              <span class="material-symbols-outlined text-[28px] text-on-surface-muted">folder_open</span>
+            </div>
+            <div class="flex flex-col gap-gutter-xs max-w-sm">
+              <h2 data-design-text-token="title-md" class="font-title text-title-md text-on-surface">Chưa có dữ liệu</h2>
+              <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">
+                Không tìm thấy bản ghi phù hợp. Vui lòng nhập dữ liệu từ tệp Excel hoặc Google Sheets.
+              </p>
+            </div>
+            <button id="btn-empty-import" type="button" class="inline-flex items-center justify-center gap-1.5 px-gutter-lg py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container transition-colors duration-state-change ease-state-change">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+              <span data-design-text-token="label-lg">Import</span>
+            </button>
+          </div>
+
+          <!-- Phân trang -->
+          <footer id="pagination-bar" class="px-gutter-md py-3 border-t border-border bg-surface-bg flex flex-wrap items-center justify-between gap-gutter-md">
+            <span id="pagination-info" data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">
+              Hiển thị 1–4 trên 4 bản ghi
+            </span>
+            <div class="flex items-center gap-1">
+              <button type="button" aria-label="Trang trước" class="px-2.5 py-1 rounded border border-border bg-surface text-on-surface-muted hover:text-on-surface font-label text-label-sm">Trước</button>
+              <button type="button" aria-current="page" class="px-2.5 py-1 rounded bg-primary text-on-primary font-label text-label-sm tabular-nums">1</button>
+              <button type="button" aria-label="Trang sau" class="px-2.5 py-1 rounded border border-border bg-surface text-on-surface-muted hover:text-on-surface font-label text-label-sm">Sau</button>
+            </div>
+          </footer>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Modal Thêm / Sửa -->
+  <div id="crud-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="crud-modal-title">
+    <div class="bg-surface border border-border rounded w-full max-w-[460px] shadow-md flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center justify-between">
+        <h2 id="crud-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Thêm môn học</h2>
+        <button id="crud-modal-close" type="button" aria-label="Đóng hộp thoại" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <form id="crud-modal-form" class="p-gutter-lg flex flex-col gap-gutter-md" onsubmit="event.preventDefault();">
+        <div id="crud-modal-fields" class="flex flex-col gap-gutter-md"></div>
+        <footer class="pt-gutter-sm border-t border-border flex items-center justify-end gap-gutter-sm">
+          <button id="crud-modal-cancel" type="button" class="px-gutter-md py-2 rounded border border-border bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-md">Hủy</button>
+          <button id="crud-modal-save" type="submit" class="px-gutter-md py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container font-label text-label-md">Lưu</button>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hộp thoại xác nhận Xóa -->
+  <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="bg-surface border border-border rounded w-full max-w-[420px] shadow-md flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[22px] text-status-cam-thi-text" aria-hidden="true">warning</span>
+        <h2 id="delete-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Xác nhận xóa</h2>
+      </header>
+      <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+        <p id="delete-modal-desc" data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          Bạn có chắc chắn muốn xóa bản ghi này không? Thao tác này không thể hoàn tác.
+        </p>
+      </div>
+      <footer class="px-gutter-lg py-gutter-md border-t border-border flex items-center justify-end gap-gutter-sm bg-surface-bg">
+        <button id="delete-modal-cancel" type="button" class="px-gutter-md py-2 rounded border border-border bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-md">Hủy</button>
+        <button id="delete-modal-confirm" type="button" class="px-gutter-md py-2 rounded bg-error text-on-error hover:bg-on-error-container font-label text-label-md">Xóa</button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Thu gọn thanh bên
+      var sidebar = document.getElementById('sidebar');
+      var toggle = document.getElementById('sidebar-toggle');
+      if (sidebar && toggle) {
+        var collapsed = false;
+        toggle.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-60', !collapsed);
+          sidebar.classList.toggle('w-16', collapsed);
+          sidebar.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+          var icon = toggle.querySelector('.material-symbols-outlined');
+          if (icon) icon.textContent = collapsed ? 'menu' : 'menu_open';
+        });
+      }
+
+      // Dữ liệu phân cấp học vụ
+      var state = {
+        level: 3, // Bắt đầu ở cấp Môn để thể hiện rõ form Môn và breadcrumb
+        path: ['2025–2026', 'Spring', 'Lập trình web (WD)'],
+        search: '',
+        forceEmpty: false
+      };
+
+      var levelLabels = ['Năm học', 'Học kỳ', 'Chuyên ngành', 'Môn', 'Lớp', 'Sinh viên', 'Điểm số và điểm danh'];
+
+      var datasets = {
+        0: [
+          { code: '2025–2026', note: 'Năm học hiện tại', count: 3 },
+          { code: '2024–2025', note: 'Năm học trước', count: 0 }
+        ],
+        1: [
+          { code: 'Spring', note: 'Học kỳ 1', count: 4 },
+          { code: 'Summer', note: 'Học kỳ 2', count: 0 },
+          { code: 'Fall', note: 'Học kỳ 3', count: 0 }
+        ],
+        2: [
+          { code: 'Lập trình web (WD)', prefix: 'WD', count: 3 },
+          { code: 'Digital Marketing (DM)', prefix: 'DM', count: 1 },
+          { code: 'Thiết kế đồ họa (GD)', prefix: 'GD', count: 1 },
+          { code: 'Tiếng Trung (CN)', prefix: 'CN', count: 1 }
+        ],
+        3: [
+          { code: 'WEB101', duration: '6 tuần (18 buổi)', freq: '3 buổi / tuần', count: 1, weeks: '6' },
+          { code: 'WEB102', duration: '6 tuần (18 buổi)', freq: '3 buổi / tuần', count: 1, weeks: '6' },
+          { code: 'WEB103', duration: '6 tuần (18 buổi)', freq: '3 buổi / tuần', count: 1, weeks: '6' },
+          { code: 'MAR101', duration: '6 tuần (18 buổi)', freq: '3 buổi / tuần', count: 1, weeks: '6' },
+          { code: 'DES101', duration: '3 tuần (9 buổi)', freq: '3 buổi / tuần', count: 1, weeks: '3' },
+          { code: 'CHI101', duration: '3 tuần (9 buổi)', freq: '3 buổi / tuần', count: 1, weeks: '3' }
+        ],
+        4: [
+          { code: 'WD21301', major: 'Lập trình web', subject: 'WEB101', count: 4 },
+          { code: 'DM21301', major: 'Digital Marketing', subject: 'MAR101', count: 3 },
+          { code: 'GD21301', major: 'Thiết kế đồ họa', subject: 'DES101', count: 1 },
+          { code: 'CN21301', major: 'Tiếng Trung', subject: 'CHI101', count: 0 }
+        ],
+        5: [
+          { code: 'PA00001', classCode: 'WD21301', barWidth: 'w-28', hasData: true },
+          { code: 'PA00002', classCode: 'WD21301', barWidth: 'w-32', hasData: true },
+          { code: 'PA00006', classCode: 'WD21301', barWidth: 'w-24', hasData: true },
+          { code: 'PA00008', classCode: 'WD21301', barWidth: 'w-28', hasData: true }
+        ],
+        6: [
+          { code: 'PA00001', subject: 'WEB101', absent: '2/18', component: '—', exam: '—', status: 'Nguy cơ', badge: 'bg-status-nguy-co-bg text-status-nguy-co-text' },
+          { code: 'PA00002', subject: 'WEB101', absent: '4/18', component: '—', exam: '—', status: 'Cấm thi', badge: 'bg-status-cam-thi-bg text-status-cam-thi-text' },
+          { code: 'PA00006', subject: 'WEB101', absent: '1/18', component: '—', exam: '—', status: 'Đang học', badge: 'bg-status-chua-co-diem-bg text-status-chua-co-diem-text' },
+          { code: 'PA00008', subject: 'WEB102', absent: '4/18', component: '—', exam: '—', status: 'Cấm thi', badge: 'bg-status-cam-thi-bg text-status-cam-thi-text' }
+        ]
+      };
+
+      var breadcrumbEl = document.getElementById('drill-breadcrumb');
+      var theadEl = document.getElementById('table-head');
+      var tbodyEl = document.getElementById('table-body');
+      var tableContainer = document.getElementById('table-container');
+      var emptyState = document.getElementById('empty-state');
+      var paginationBar = document.getElementById('pagination-bar');
+      var paginationInfo = document.getElementById('pagination-info');
+      var btnAdd = document.getElementById('btn-add');
+      var searchInput = document.getElementById('table-search');
+
+      function renderBreadcrumb() {
+        var html = '';
+        for (var i = 0; i < state.level; i++) {
+          var label = state.path[i] || levelLabels[i];
+          html += '<button type="button" data-level="' + i + '" class="px-2 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm transition-colors duration-state-change ease-state-change">' + label + '</button>';
+          html += '<span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>';
+        }
+        html += '<span class="px-2 py-1 rounded bg-primary-container text-on-primary-container font-label text-label-sm">' + levelLabels[state.level] + '</span>';
+        breadcrumbEl.innerHTML = html;
+
+        breadcrumbEl.querySelectorAll('button[data-level]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var target = parseInt(btn.getAttribute('data-level'), 10);
+            state.level = target;
+            state.path = state.path.slice(0, target);
+            state.forceEmpty = false;
+            render();
+          });
+        });
+      }
+
+      function renderTable() {
+        var isReadOnly = state.level === 6;
+        btnAdd.classList.toggle('hidden', isReadOnly);
+
+        var rows = (datasets[state.level] || []).filter(function (r) {
+          if (!state.search) return true;
+          return JSON.stringify(r).toLowerCase().indexOf(state.search.toLowerCase()) !== -1;
+        });
+
+        if (state.forceEmpty || rows.length === 0) {
+          tableContainer.classList.add('hidden');
+          paginationBar.classList.add('hidden');
+          emptyState.classList.remove('hidden');
+          return;
+        }
+
+        tableContainer.classList.remove('hidden');
+        paginationBar.classList.remove('hidden');
+        emptyState.classList.add('hidden');
+        paginationInfo.textContent = 'Hiển thị 1–' + rows.length + ' trên ' + rows.length + ' bản ghi';
+
+        var headers = {
+          0: ['Năm học', 'Ghi chú', 'Số học kỳ', 'Thao tác'],
+          1: ['Học kỳ', 'Mô tả', 'Số chuyên ngành', 'Thao tác'],
+          2: ['Chuyên ngành', 'Tiền tố lớp', 'Số môn', 'Thao tác'],
+          3: ['Mã môn', 'Thời lượng', 'Tần suất', 'Số lớp', 'Thao tác'],
+          4: ['Mã lớp', 'Chuyên ngành', 'Mã môn', 'Sĩ số', 'Thao tác'],
+          5: ['Mã SV', 'Họ tên', 'Lớp', 'Thao tác'],
+          6: ['Mã SV', 'Mã môn', 'Số buổi vắng', 'Điểm thành phần', 'Điểm thi', 'Trạng thái']
+        }[state.level];
+
+        theadEl.innerHTML = '<tr class="bg-surface-bg border-b border-border">' + headers.map(function (h) {
+          var isRight = (h.indexOf('Số') === 0 || h.indexOf('Điểm') === 0 || h === 'Sĩ số' || h === 'Thao tác') ? ' text-right' : '';
+          return '<th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap' + isRight + '">' + h + '</th>';
+        }).join('') + '</tr>';
+
+        tbodyEl.innerHTML = rows.map(function (r) {
+          var actions = '<td class="px-gutter-md py-3 text-right whitespace-nowrap">' +
+            '<button type="button" class="edit-btn inline-flex items-center gap-1 px-2.5 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm" data-code="' + r.code + '">Sửa</button>' +
+            '<button type="button" class="delete-btn inline-flex items-center gap-1 px-2.5 py-1 rounded text-status-cam-thi-text hover:bg-status-cam-thi-bg font-label text-label-sm" data-code="' + r.code + '">Xóa</button>' +
+            '</td>';
+
+          if (state.level === 0 || state.level === 1) {
+            return '<tr class="hover:bg-surface-bg"><td class="px-gutter-md py-3"><button type="button" class="drill-btn text-primary hover:underline font-label text-label-md" data-value="' + r.code + '">' + r.code + '</button></td><td class="px-gutter-md py-3 text-body-md text-on-surface-muted">' + r.note + '</td><td class="px-gutter-md py-3 text-body-md text-right tabular-nums">' + r.count + '</td>' + actions + '</tr>';
+          }
+          if (state.level === 2) {
+            return '<tr class="hover:bg-surface-bg"><td class="px-gutter-md py-3"><button type="button" class="drill-btn text-primary hover:underline font-label text-label-md" data-value="' + r.code + '">' + r.code + '</button></td><td class="px-gutter-md py-3 font-label text-label-md tabular-nums">' + r.prefix + '</td><td class="px-gutter-md py-3 text-body-md text-right tabular-nums">' + r.count + '</td>' + actions + '</tr>';
+          }
+          if (state.level === 3) {
+            return '<tr class="hover:bg-surface-bg"><td class="px-gutter-md py-3"><button type="button" class="drill-btn text-primary hover:underline font-label text-label-md tabular-nums" data-value="' + r.code + '">' + r.code + '</button></td><td class="px-gutter-md py-3 text-body-md tabular-nums">' + r.duration + '</td><td class="px-gutter-md py-3 text-body-md text-on-surface-muted tabular-nums">' + r.freq + '</td><td class="px-gutter-md py-3 text-body-md text-right tabular-nums">' + r.count + '</td>' + actions + '</tr>';
+          }
+          if (state.level === 4) {
+            return '<tr class="hover:bg-surface-bg"><td class="px-gutter-md py-3"><button type="button" class="drill-btn text-primary hover:underline font-label text-label-md tabular-nums" data-value="' + r.code + '">' + r.code + '</button></td><td class="px-gutter-md py-3 text-body-md">' + r.major + '</td><td class="px-gutter-md py-3 text-body-md tabular-nums">' + r.subject + '</td><td class="px-gutter-md py-3 text-body-md text-right tabular-nums">' + r.count + '</td>' + actions + '</tr>';
+          }
+          if (state.level === 5) {
+            return '<tr class="hover:bg-surface-bg"><td class="px-gutter-md py-3"><button type="button" class="drill-btn text-primary hover:underline font-label text-label-md tabular-nums" data-value="' + r.code + '">' + r.code + '</button></td><td class="px-gutter-md py-3"><span class="inline-block h-3.5 ' + r.barWidth + ' rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td><td class="px-gutter-md py-3 text-body-md tabular-nums">' + r.classCode + '</td>' + actions + '</tr>';
+          }
+          return '<tr class="hover:bg-surface-bg"><td class="px-gutter-md py-3 font-label text-label-md tabular-nums">' + r.code + '</td><td class="px-gutter-md py-3 text-body-md tabular-nums">' + r.subject + '</td><td class="px-gutter-md py-3 text-body-md text-right tabular-nums">' + r.absent + '</td><td class="px-gutter-md py-3 text-body-md text-right tabular-nums">' + r.component + '</td><td class="px-gutter-md py-3 text-body-md text-right tabular-nums">' + r.exam + '</td><td class="px-gutter-md py-3"><span class="inline-flex items-center px-2.5 py-1 rounded-full font-label text-label-sm whitespace-nowrap ' + r.badge + '">' + r.status + '</span></td></tr>';
+        }).join('');
+
+        tbodyEl.querySelectorAll('.drill-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            if (state.level < 6) {
+              state.path[state.level] = btn.getAttribute('data-value');
+              state.level += 1;
+              state.search = '';
+              searchInput.value = '';
+              render();
+            }
+          });
+        });
+
+        tbodyEl.querySelectorAll('.edit-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openCrudModal('edit', btn.getAttribute('data-code'));
+          });
+        });
+
+        tbodyEl.querySelectorAll('.delete-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            openDeleteModal(btn.getAttribute('data-code'));
+          });
+        });
+      }
+
+      // Modal Thêm / Sửa
+      var crudModal = document.getElementById('crud-modal');
+      var crudTitle = document.getElementById('crud-modal-title');
+      var crudFields = document.getElementById('crud-modal-fields');
+
+      function openCrudModal(mode, code) {
+        var titlePrefix = mode === 'add' ? 'Thêm ' : 'Sửa ';
+        crudTitle.textContent = titlePrefix + levelLabels[state.level].toLowerCase();
+        if (state.level === 3) {
+          crudFields.innerHTML =
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Mã môn</span>' +
+              '<input type="text" value="' + (code || '') + '" placeholder="Ví dụ: WEB101" class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+            '</label>' +
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Thời lượng</span>' +
+              '<select class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+                '<option value="9">3 tuần = 9 buổi</option>' +
+                '<option value="18" selected>6 tuần = 18 buổi</option>' +
+              '</select>' +
+            '</label>';
+        } else if (state.level === 4) {
+          crudFields.innerHTML =
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Mã lớp</span>' +
+              '<input type="text" value="' + (code || '') + '" placeholder="Ví dụ: WD21301" class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+            '</label>' +
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Chuyên ngành</span>' +
+              '<select class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+                '<option value="WD" selected>Lập trình web</option>' +
+                '<option value="DM">Digital Marketing</option>' +
+                '<option value="GD">Thiết kế đồ họa</option>' +
+                '<option value="CN">Tiếng Trung</option>' +
+              '</select>' +
+            '</label>' +
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Môn</span>' +
+              '<select class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+                '<option value="WEB101" selected>WEB101</option>' +
+                '<option value="WEB102">WEB102</option>' +
+                '<option value="WEB103">WEB103</option>' +
+              '</select>' +
+            '</label>';
+        } else if (state.level === 5) {
+          crudFields.innerHTML =
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Mã SV</span>' +
+              '<input type="text" value="' + (code || '') + '" placeholder="Ví dụ: PA00001" class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+            '</label>' +
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Họ tên</span>' +
+              '<input type="text" value="" placeholder="Nhập họ tên sinh viên" class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+            '</label>' +
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">Lớp</span>' +
+              '<select class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+                '<option value="WD21301" selected>WD21301</option>' +
+                '<option value="DM21301">DM21301</option>' +
+                '<option value="GD21301">GD21301</option>' +
+                '<option value="CN21301">CN21301</option>' +
+              '</select>' +
+            '</label>';
+        } else {
+          crudFields.innerHTML =
+            '<label class="flex flex-col gap-1.5">' +
+              '<span class="font-label text-label-md text-on-surface">' + levelLabels[state.level] + '</span>' +
+              '<input type="text" value="' + (code || '') + '" placeholder="Nhập mã ' + levelLabels[state.level].toLowerCase() + '" class="w-full px-3 py-2 rounded bg-surface border border-border text-body-md focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">' +
+            '</label>';
+        }
+        crudModal.classList.remove('hidden');
+      }
+
+      document.getElementById('btn-add').addEventListener('click', function () { openCrudModal('add', ''); });
+      document.getElementById('crud-modal-close').addEventListener('click', function () { crudModal.classList.add('hidden'); });
+      document.getElementById('crud-modal-cancel').addEventListener('click', function () { crudModal.classList.add('hidden'); });
+      document.getElementById('crud-modal-save').addEventListener('click', function () { crudModal.classList.add('hidden'); });
+
+      // Modal Xác nhận Xóa (chặn xóa nếu còn dữ liệu bên trong)
+      var deleteModal = document.getElementById('delete-modal');
+      var deleteDesc = document.getElementById('delete-modal-desc');
+      var deleteConfirm = document.getElementById('delete-modal-confirm');
+      function openDeleteModal(code) {
+        var row = (datasets[state.level] || []).find(function (r) { return r.code === code; });
+        var hasChildren = row && ((typeof row.count === 'number' && row.count > 0) || row.hasData);
+        if (hasChildren) {
+          deleteDesc.textContent = 'Không thể xóa "' + code + '" vì vẫn còn dữ liệu bên trong.';
+          deleteConfirm.classList.add('hidden');
+        } else {
+          deleteDesc.textContent = 'Bạn có chắc chắn muốn xóa "' + code + '" khỏi danh sách ' + levelLabels[state.level].toLowerCase() + ' không?';
+          deleteConfirm.classList.remove('hidden');
+        }
+        deleteModal.classList.remove('hidden');
+      }
+      document.getElementById('delete-modal-cancel').addEventListener('click', function () { deleteModal.classList.add('hidden'); });
+      deleteConfirm.addEventListener('click', function () { deleteModal.classList.add('hidden'); });
+
+      // Tìm kiếm
+      searchInput.addEventListener('input', function () {
+        state.search = searchInput.value;
+        state.forceEmpty = false;
+        renderTable();
+      });
+
+      function render() {
+        renderBreadcrumb();
+        renderTable();
+      }
+
+      render();
+    })();
+  </script>
+
+
+</body></html>

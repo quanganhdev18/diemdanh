@@ -1,0 +1,790 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Import dữ liệu — Phòng Đào tạo — FPT Polytechnic Thanh Hóa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#3B7DC4',
+        'accent-teal': '#3AA6A0',
+        'surface-bg': '#F5F8FB',
+        'surface': '#FFFFFF',
+        'on-surface': '#243447',
+        'on-surface-muted': '#506074',
+        'surface-subtle': '#F1F5F9',
+        'border': '#DDE5EE',
+        'border-strong': '#B7C8E0',
+        'placeholder-bar': '#CBD5E1',
+        'primary': '#0F60A6',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#00315B',
+        'secondary': '#006A66',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E0F5F4',
+        'on-secondary-container': '#003735',
+        'status-dat-bg': '#E8F5EE',
+        'status-dat-text': '#176B4B',
+        'status-nguy-co-bg': '#FEF3E2',
+        'status-nguy-co-text': '#9B4500',
+        'status-cam-thi-bg': '#FDECEC',
+        'status-cam-thi-text': '#AA3436',
+        'status-chua-co-diem-bg': '#EEF2F6',
+        'status-chua-co-diem-text': '#505F76',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-bg text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng trái (giữ nguyên cấu trúc shell) -->
+    <aside id="sidebar" class="min-h-[1024px] w-60 shrink-0 bg-surface border-r border-border flex flex-col justify-between transition-colors duration-state-change ease-state-change" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-16 px-gutter-md border-b border-border flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded bg-primary-container border border-border flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">school</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">FPT Polytechnic</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Thanh Hóa</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle" type="button" aria-label="Thu gọn thanh điều hướng" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_open</span>
+          </button>
+        </div>
+
+        <nav aria-label="Điều hướng chính" class="p-gutter-sm flex flex-col gap-1">
+          <a href="#tong-quan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Tổng quan</span>
+          </a>
+          <a href="#quan-ly-dao-tao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">fact_check</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Quản lý đào tạo</span>
+          </a>
+          <a href="#import-du-lieu" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary-container text-on-primary-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">upload_file</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Import dữ liệu</span>
+          </a>
+          <a href="#canh-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">warning</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Cảnh báo</span>
+          </a>
+          <a href="#su-kien-bo-mon" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">event</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Sự kiện bộ môn</span>
+          </a>
+          <a href="#thong-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Thông báo</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border">
+        <div class="sidebar-label flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-accent-teal shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Khu vực nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh điều hướng trên -->
+      <header class="h-16 bg-surface border-b border-border px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <nav aria-label="Đường dẫn" class="flex items-center gap-gutter-xs min-w-0">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Trang chủ</span>
+          <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Import dữ liệu</span>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Năm học</span>
+            <select aria-label="Chọn năm học" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>2025–2026</option>
+              <option>2024–2025</option>
+            </select>
+          </label>
+
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Học kỳ</span>
+            <select aria-label="Chọn học kỳ" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>Spring</option>
+              <option>Summer</option>
+              <option>Fall</option>
+            </select>
+          </label>
+
+          <div class="h-6 border-l border-border"></div>
+
+          <button type="button" aria-label="Thông báo (3 thông báo mới)" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-error text-on-error font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" class="flex items-center gap-gutter-sm px-2 py-1.5 rounded hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="w-8 h-8 rounded-full bg-primary-container flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">person</span>
+            </div>
+            <div class="flex flex-col items-start gap-1">
+              <span class="inline-block h-3 w-20 rounded-sm bg-placeholder-bar" aria-label="Họ tên cán bộ"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Phòng Đào tạo</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Nội dung Wizard Import dữ liệu -->
+      <main class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Tiêu đề trang -->
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 data-component-id="typography-headline-md" data-component-type="typography" data-component-variant="headline" data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Import dữ liệu</h1>
+          </div>
+        </div>
+
+        <!-- Thanh tiến trình 4 bước (có thể nhấn để chuyển bước) -->
+        <nav aria-label="Các bước Import dữ liệu" class="bg-surface border border-border rounded p-gutter-md shadow-sm grid grid-cols-2 lg:grid-cols-4 gap-gutter-sm">
+          <button type="button" data-step-btn="1" class="step-btn flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary-container text-on-primary-container text-left transition-colors duration-state-change ease-state-change">
+            <span class="step-num w-7 h-7 rounded-full bg-primary text-on-primary inline-flex items-center justify-center font-label text-label-sm tabular-nums shrink-0">1</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">Chọn phạm vi</span>
+          </button>
+
+          <button type="button" data-step-btn="2" class="step-btn flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-surface-bg text-on-surface-muted hover:text-on-surface text-left transition-colors duration-state-change ease-state-change">
+            <span class="step-num w-7 h-7 rounded-full bg-surface border border-border text-on-surface-muted inline-flex items-center justify-center font-label text-label-sm tabular-nums shrink-0">2</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">Tải dữ liệu</span>
+          </button>
+
+          <button type="button" data-step-btn="3" class="step-btn flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-surface-bg text-on-surface-muted hover:text-on-surface text-left transition-colors duration-state-change ease-state-change">
+            <span class="step-num w-7 h-7 rounded-full bg-surface border border-border text-on-surface-muted inline-flex items-center justify-center font-label text-label-sm tabular-nums shrink-0">3</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">Kiểm tra</span>
+          </button>
+
+          <button type="button" data-step-btn="4" class="step-btn flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-surface-bg text-on-surface-muted hover:text-on-surface text-left transition-colors duration-state-change ease-state-change">
+            <span class="step-num w-7 h-7 rounded-full bg-surface border border-border text-on-surface-muted inline-flex items-center justify-center font-label text-label-sm tabular-nums shrink-0">4</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md whitespace-nowrap">Kết quả</span>
+          </button>
+        </nav>
+
+        <!-- BƯỚC 1: Chọn phạm vi -->
+        <section id="step-1" class="step-panel bg-surface border border-border rounded p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+          <header class="flex flex-col gap-gutter-xs border-b border-border pb-gutter-md">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Bước 1: Chọn phạm vi</h2>
+          </header>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Năm học</span>
+              <select class="w-full rounded bg-surface-bg border border-border px-3 py-2.5 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+                <option selected>2025–2026</option>
+                <option>2024–2025</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Học kỳ</span>
+              <select class="w-full rounded bg-surface-bg border border-border px-3 py-2.5 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+                <option selected>Spring</option>
+                <option>Summer</option>
+                <option>Fall</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Chuyên ngành</span>
+              <select id="import-major" class="w-full rounded bg-surface-bg border border-border px-3 py-2.5 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+                <option value="WD" selected>Lập trình web</option>
+                <option value="DM">Digital Marketing</option>
+                <option value="GD">Thiết kế đồ họa</option>
+                <option value="CN">Tiếng Trung</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Môn</span>
+              <select id="import-subject" class="w-full rounded bg-surface-bg border border-border px-3 py-2.5 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+                <option value="WEB101" data-major="WD" data-sessions="18" selected>WEB101</option>
+                <option value="WEB102" data-major="WD" data-sessions="18">WEB102</option>
+                <option value="WEB103" data-major="WD" data-sessions="18">WEB103</option>
+                <option value="MAR101" data-major="DM" data-sessions="18">MAR101</option>
+                <option value="DES101" data-major="GD" data-sessions="9">DES101</option>
+                <option value="CHI101" data-major="CN" data-sessions="9">CHI101</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Lớp</span>
+              <select id="import-class" class="w-full rounded bg-surface-bg border border-border px-3 py-2.5 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+                <option value="WD21301" data-major="WD" selected>WD21301</option>
+                <option value="DM21301" data-major="DM">DM21301</option>
+                <option value="GD21301" data-major="GD">GD21301</option>
+                <option value="CN21301" data-major="CN">CN21301</option>
+              </select>
+            </label>
+          </div>
+
+          <footer class="pt-gutter-md border-t border-border flex justify-end">
+            <button type="button" data-go-step="2" class="go-step-btn inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-primary text-on-primary font-label text-label-lg hover:bg-on-primary-container transition-colors duration-state-change ease-state-change">
+              <span data-design-text-token="label-lg">Tiếp tục</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </footer>
+        </section>
+
+        <!-- BƯỚC 2: Tải dữ liệu -->
+        <section id="step-2" class="step-panel hidden bg-surface border border-border rounded p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-border pb-gutter-md">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Bước 2: Tải dữ liệu</h2>
+            <button type="button" class="inline-flex items-center gap-1.5 text-primary hover:underline font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">download</span>
+              <span data-design-text-token="label-md">Tải file mẫu</span>
+            </button>
+          </header>
+
+          <!-- Hai tab: File Excel / Google Sheets -->
+          <div class="flex items-center gap-gutter-sm border-b border-border" role="tablist">
+            <button type="button" role="tab" aria-selected="true" data-tab="excel" class="upload-tab px-gutter-md py-2.5 border-b-2 border-primary text-primary font-label text-label-md">
+              File Excel
+            </button>
+            <button type="button" role="tab" aria-selected="false" data-tab="sheets" class="upload-tab px-gutter-md py-2.5 border-b-2 border-transparent text-on-surface-muted hover:text-on-surface font-label text-label-md">
+              Google Sheets
+            </button>
+          </div>
+
+          <!-- Tab 1: File Excel -->
+          <div id="tab-excel" class="upload-panel flex flex-col gap-gutter-md">
+            <div class="border-2 border-dashed border-border-strong rounded bg-surface-bg p-section flex flex-col items-center justify-center text-center gap-gutter-sm">
+              <div class="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center" aria-hidden="true">
+                <span class="material-symbols-outlined text-[24px] text-primary">upload_file</span>
+              </div>
+              <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+                Kéo và thả tệp <span class="font-label text-label-md">.xlsx</span> vào đây hoặc nhấn để chọn tệp
+              </p>
+              <label class="mt-gutter-xs inline-flex items-center gap-gutter-sm px-gutter-md py-2 rounded bg-surface border border-border text-on-surface hover:bg-surface-subtle font-label text-label-md cursor-pointer">
+                <span>Chọn tệp Excel</span>
+                <input type="file" accept=".xlsx" class="sr-only">
+              </label>
+            </div>
+          </div>
+
+          <!-- Tab 2: Google Sheets -->
+          <div id="tab-sheets" class="upload-panel hidden flex flex-col gap-gutter-md">
+            <label class="flex flex-col gap-1.5 max-w-2xl">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Đường dẫn Google Sheets</span>
+              <input type="url" placeholder="https://docs.google.com/spreadsheets/d/..." class="w-full px-3 py-2.5 rounded bg-surface-bg border border-border text-on-surface font-body text-body-md placeholder:text-on-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+            </label>
+          </div>
+
+          <footer class="pt-gutter-md border-t border-border flex items-center justify-between">
+            <button type="button" data-go-step="1" class="go-step-btn inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded border border-border bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_back</span>
+              <span>Quay lại</span>
+            </button>
+            <button type="button" data-go-step="3" class="go-step-btn inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-primary text-on-primary hover:bg-on-primary-container font-label text-label-lg">
+              <span>Kiểm tra dữ liệu</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_forward</span>
+            </button>
+          </footer>
+        </section>
+
+        <!-- BƯỚC 3: Kiểm tra -->
+        <section id="step-3" class="step-panel hidden bg-surface border border-border rounded p-gutter-lg shadow-sm flex flex-col gap-gutter-lg">
+          <header class="flex flex-wrap items-center justify-between gap-gutter-md border-b border-border pb-gutter-md">
+            <h2 data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Bước 3: Kiểm tra dữ liệu</h2>
+
+            <!-- Tóm tắt dòng hợp lệ / lỗi -->
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span id="preview-valid-count" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm tabular-nums whitespace-nowrap">
+                Hợp lệ: 3 dòng
+              </span>
+              <span id="preview-invalid-count" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm tabular-nums whitespace-nowrap">
+                Lỗi: 5 dòng
+              </span>
+            </div>
+          </header>
+
+          <!-- Cách nhập & chú giải trạng thái ô -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-md bg-surface-bg border border-border rounded px-gutter-md py-3">
+            <div class="flex flex-wrap items-center gap-gutter-md">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Cách nhập</span>
+              <div class="flex flex-wrap items-center gap-gutter-sm" role="radiogroup" aria-label="Cách nhập">
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-surface cursor-pointer font-label text-label-md text-on-surface">
+                  <input type="radio" name="import-mode" value="append" checked class="accent-primary">
+                  <span>Bổ sung ô trống</span>
+                </label>
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded border border-border bg-surface cursor-pointer font-label text-label-md text-on-surface">
+                  <input type="radio" name="import-mode" value="overwrite" class="accent-primary">
+                  <span>Ghi đè</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-sm">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Bổ sung</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-status-nguy-co-bg text-status-nguy-co-text font-label text-label-sm whitespace-nowrap">Ghi đè</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-surface-subtle text-on-surface-muted font-label text-label-sm whitespace-nowrap">Giữ nguyên</span>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto border border-border rounded">
+            <table class="w-full text-left border-collapse">
+              <thead id="preview-thead"></thead>
+              <tbody id="preview-tbody" class="divide-y divide-border"></tbody>
+            </table>
+          </div>
+
+          <footer class="pt-gutter-md border-t border-border flex items-center justify-between">
+            <button type="button" data-go-step="2" class="go-step-btn inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded border border-border bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-md">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">upload_file</span>
+              <span>Tải lại tệp</span>
+            </button>
+            <button id="btn-confirm-import" type="button" disabled class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-primary text-on-primary font-label text-label-lg opacity-50 cursor-not-allowed">
+              <span>Xác nhận Import</span>
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span>
+            </button>
+          </footer>
+        </section>
+
+        <!-- BƯỚC 4: Kết quả -->
+        <section id="step-4" class="step-panel hidden bg-surface border border-border rounded p-gutter-xl shadow-sm flex flex-col items-center text-center gap-gutter-lg">
+          <div class="w-14 h-14 rounded-full bg-status-dat-bg flex items-center justify-center" aria-hidden="true">
+            <span class="material-symbols-outlined text-[28px] text-status-dat-text">check_circle</span>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs max-w-md">
+            <h2 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Import dữ liệu thành công</h2>
+            <p data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">
+              Dữ liệu lớp WD21301 — môn WEB101 (Spring 2025–2026) đã được cập nhật lên hệ thống.
+            </p>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md w-full max-w-2xl">
+            <article class="bg-surface-bg border border-border rounded p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Số ô bổ sung</span>
+              <span id="res-new-cells" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-status-dat-text tabular-nums">0</span>
+            </article>
+            <article class="bg-surface-bg border border-border rounded p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Số ô ghi đè</span>
+              <span id="res-overwrite-cells" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-status-nguy-co-text tabular-nums">0</span>
+            </article>
+            <article class="bg-surface-bg border border-border rounded p-gutter-md flex flex-col gap-1">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface-muted">Số ô giữ nguyên</span>
+              <span id="res-kept-cells" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-on-surface tabular-nums">0</span>
+            </article>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-sm">
+            <button type="button" class="inline-flex items-center gap-gutter-sm px-gutter-lg py-2.5 rounded bg-primary text-on-primary hover:bg-on-primary-container font-label text-label-lg">
+              <span class="material-symbols-outlined text-[18px]" aria-hidden="true">warning</span>
+              <span data-design-text-token="label-lg">Xem cảnh báo</span>
+            </button>
+            <button type="button" data-go-step="1" class="go-step-btn inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded border border-border bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-md">
+              <span>Import tệp khác</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Hộp thoại xác nhận ghi đè (chỉ hiển thị khi chọn chế độ Ghi đè) -->
+  <div id="overwrite-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-lg" role="dialog" aria-modal="true" aria-labelledby="overwrite-modal-title">
+    <div class="bg-surface border border-border rounded w-full max-w-[440px] shadow-md flex flex-col overflow-hidden">
+      <header class="px-gutter-lg py-gutter-md border-b border-border flex items-center gap-gutter-sm">
+        <span class="material-symbols-outlined text-[22px] text-status-nguy-co-text" aria-hidden="true">warning</span>
+        <h2 id="overwrite-modal-title" data-design-text-token="title-lg" class="font-title text-title-lg text-on-surface">Xác nhận ghi đè</h2>
+      </header>
+      <div class="p-gutter-lg">
+        <p data-design-text-token="body-md" class="font-body text-body-md text-on-surface">
+          Các ô có dữ liệu từ tệp sẽ ghi đè lên giá trị hiện có trên hệ thống. Ô trống trong tệp vẫn giữ nguyên dữ liệu cũ.
+        </p>
+      </div>
+      <footer class="px-gutter-lg py-gutter-md border-t border-border bg-surface-bg flex items-center justify-end gap-gutter-sm">
+        <button id="overwrite-cancel" type="button" class="px-gutter-md py-2 rounded border border-border bg-surface text-on-surface hover:bg-surface-subtle font-label text-label-md">Hủy</button>
+        <button id="overwrite-confirm" type="button" class="px-gutter-md py-2 rounded bg-primary text-on-primary hover:bg-on-primary-container font-label text-label-md">Ghi đè</button>
+      </footer>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      // Thu gọn thanh bên
+      var sidebar = document.getElementById('sidebar');
+      var toggle = document.getElementById('sidebar-toggle');
+      if (sidebar && toggle) {
+        var collapsed = false;
+        toggle.addEventListener('click', function () {
+          collapsed = !collapsed;
+          sidebar.classList.toggle('w-60', !collapsed);
+          sidebar.classList.toggle('w-16', collapsed);
+          sidebar.querySelectorAll('.sidebar-label').forEach(function (el) {
+            el.classList.toggle('hidden', collapsed);
+          });
+          var icon = toggle.querySelector('.material-symbols-outlined');
+          if (icon) icon.textContent = collapsed ? 'menu' : 'menu_open';
+        });
+      }
+
+      // Điều hướng giữa 4 bước wizard
+      var stepBtns = document.querySelectorAll('.step-btn');
+      var stepPanels = document.querySelectorAll('.step-panel');
+
+      function setStep(step) {
+        stepPanels.forEach(function (panel) {
+          panel.classList.toggle('hidden', panel.id !== 'step-' + step);
+        });
+        stepBtns.forEach(function (btn) {
+          var s = btn.getAttribute('data-step-btn');
+          var num = btn.querySelector('.step-num');
+          var isActive = s === String(step);
+          btn.classList.toggle('bg-primary-container', isActive);
+          btn.classList.toggle('text-on-primary-container', isActive);
+          btn.classList.toggle('bg-surface-bg', !isActive);
+          btn.classList.toggle('text-on-surface-muted', !isActive);
+          if (num) {
+            num.classList.toggle('bg-primary', isActive);
+            num.classList.toggle('text-on-primary', isActive);
+            num.classList.toggle('bg-surface', !isActive);
+            num.classList.toggle('border', !isActive);
+            num.classList.toggle('border-border', !isActive);
+            num.classList.toggle('text-on-surface-muted', !isActive);
+          }
+        });
+      }
+
+      stepBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setStep(btn.getAttribute('data-step-btn'));
+        });
+      });
+
+      document.querySelectorAll('.go-step-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setStep(btn.getAttribute('data-go-step'));
+        });
+      });
+
+      // Chuyển tab File Excel / Google Sheets
+      var tabs = document.querySelectorAll('.upload-tab');
+      tabs.forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          var target = tab.getAttribute('data-tab');
+          tabs.forEach(function (t) {
+            var active = t.getAttribute('data-tab') === target;
+            t.setAttribute('aria-selected', active ? 'true' : 'false');
+            t.classList.toggle('border-primary', active);
+            t.classList.toggle('text-primary', active);
+            t.classList.toggle('border-transparent', !active);
+            t.classList.toggle('text-on-surface-muted', !active);
+          });
+          document.getElementById('tab-excel').classList.toggle('hidden', target !== 'excel');
+          document.getElementById('tab-sheets').classList.toggle('hidden', target !== 'sheets');
+        });
+      });
+
+      // Cascading Chuyên ngành > Môn > Lớp và bảng kiểm tra 9/18 buổi
+      var majorSel = document.getElementById('import-major');
+      var subjectSel = document.getElementById('import-subject');
+      var classSel = document.getElementById('import-class');
+      var previewThead = document.getElementById('preview-thead');
+      var previewTbody = document.getElementById('preview-tbody');
+      var validCountEl = document.getElementById('preview-valid-count');
+      var invalidCountEl = document.getElementById('preview-invalid-count');
+      var confirmBtn = document.getElementById('btn-confirm-import');
+      var modeRadios = document.querySelectorAll('input[name="import-mode"]');
+      var resNewEl = document.getElementById('res-new-cells');
+      var resOverwriteEl = document.getElementById('res-overwrite-cells');
+      var resKeptEl = document.getElementById('res-kept-cells');
+
+      function getImportMode() {
+        var checked = document.querySelector('input[name="import-mode"]:checked');
+        return checked ? checked.value : 'append';
+      }
+
+      function cascadeSelectors() {
+        var major = majorSel.value;
+        [subjectSel, classSel].forEach(function (sel) {
+          var firstVisible = null;
+          Array.prototype.slice.call(sel.options).forEach(function (opt) {
+            var ok = opt.getAttribute('data-major') === major;
+            opt.hidden = !ok;
+            opt.disabled = !ok;
+            if (ok && !firstVisible) firstVisible = opt.value;
+          });
+          if (sel.options[sel.selectedIndex] && sel.options[sel.selectedIndex].disabled && firstVisible) {
+            sel.value = firstVisible;
+          }
+        });
+        renderPreviewTable();
+      }
+
+      function resolveCell(existingVal, fileVal, mode, allowMakeup) {
+        if (!fileVal) {
+          return { val: existingVal || '—', state: existingVal ? 'kept' : 'empty' };
+        }
+        if (!existingVal) {
+          return { val: fileVal, state: 'new' };
+        }
+        if (existingVal === fileVal) {
+          return { val: existingVal, state: 'kept' };
+        }
+        if (mode === 'append') {
+          if (allowMakeup && existingVal === 'V' && fileVal === 'B') {
+            return { val: 'B', state: 'new' };
+          }
+          return { val: existingVal, state: 'kept' };
+        }
+        return { val: fileVal, state: 'overwrite' };
+      }
+
+      function cellClass(state) {
+        if (state === 'new') return 'bg-status-dat-bg text-status-dat-text font-label';
+        if (state === 'overwrite') return 'bg-status-nguy-co-bg text-status-nguy-co-text font-label';
+        if (state === 'kept') return 'bg-surface-subtle text-on-surface-muted';
+        return 'text-on-surface-muted';
+      }
+
+      function renderPreviewTable() {
+        var selectedOpt = subjectSel.options[subjectSel.selectedIndex];
+        var totalSessions = selectedOpt ? parseInt(selectedOpt.getAttribute('data-sessions') || '18', 10) : 18;
+        var mode = getImportMode();
+
+        var sessionHeaders = '';
+        for (var i = 1; i <= totalSessions; i++) {
+          sessionHeaders += '<th class="px-2.5 py-3 font-label text-label-sm text-on-surface-muted text-center whitespace-nowrap">B' + i + '</th>';
+        }
+        previewThead.innerHTML =
+          '<tr class="bg-surface-bg border-b border-border">' +
+            '<th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Mã SV</th>' +
+            '<th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Họ tên</th>' +
+            sessionHeaders +
+            '<th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap">Điểm danh bù</th>' +
+            '<th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap">Điểm TP</th>' +
+            '<th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap">Điểm thi</th>' +
+            '<th class="px-gutter-md py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Kết quả kiểm tra</th>' +
+          '</tr>';
+
+        // Dữ liệu mẫu: so sánh giá trị hiện có trên hệ thống và giá trị trong tệp
+        var previewRows = [
+          {
+            code: 'PA00001', w: 'w-28',
+            sysAbsent: [8, 9], fileAbsent: [9], fileMakeupSessions: [8], recordedSys: 8, recordedFile: 9,
+            sysMakeup: '1', fileMakeup: '2', sysTp: '', fileTp: '7.5', sysExam: '', fileExam: '',
+            err: ''
+          },
+          {
+            code: 'PA00006', w: 'w-28',
+            sysAbsent: [4], fileAbsent: [4], fileMakeupSessions: [], recordedSys: 8, recordedFile: 9,
+            sysMakeup: '0', fileMakeup: '0', sysTp: '7.5', fileTp: '8.0', sysExam: '', fileExam: '',
+            err: ''
+          },
+          {
+            code: 'PA00007', w: 'w-24',
+            sysAbsent: [], fileAbsent: [], fileMakeupSessions: [], recordedSys: 8, recordedFile: 9,
+            sysMakeup: '0', fileMakeup: '0', sysTp: '8.0', fileTp: '', sysExam: '', fileExam: '',
+            err: ''
+          },
+          {
+            code: 'PA00002', w: 'w-32',
+            sysAbsent: [2, 3, 5, 7], fileAbsent: [2, 3, 5, 7], fileMakeupSessions: [], recordedSys: 9, recordedFile: 9,
+            sysMakeup: '0', fileMakeup: '0', sysTp: '6.0', fileTp: '6.0', sysExam: '', fileExam: '6.5',
+            err: 'Sinh viên bị cấm thi'
+          },
+          {
+            code: 'PA00001', w: 'w-28',
+            sysAbsent: [8, 9], fileAbsent: [8, 9], fileMakeupSessions: [], recordedSys: 8, recordedFile: 9,
+            sysMakeup: '1', fileMakeup: '1', sysTp: '', fileTp: '', sysExam: '', fileExam: '',
+            err: 'Trùng mã SV'
+          },
+          {
+            code: 'SV001', w: 'w-24',
+            sysAbsent: [], fileAbsent: [], fileMakeupSessions: [], recordedSys: 0, recordedFile: 9,
+            sysMakeup: '0', fileMakeup: '0', sysTp: '', fileTp: '6.8', sysExam: '', fileExam: '7.0',
+            err: 'Sai định dạng mã SV'
+          },
+          {
+            code: 'PA00011', w: 'w-28',
+            sysAbsent: [], fileAbsent: [], fileMakeupSessions: [], recordedSys: 0, recordedFile: 9,
+            sysMakeup: '0', fileMakeup: '0', sysTp: '', fileTp: '7.5', sysExam: '', fileExam: '8.0',
+            err: 'Không thuộc lớp đã chọn'
+          },
+          {
+            code: 'PA00003', w: 'w-32',
+            sysAbsent: [], fileAbsent: [], fileMakeupSessions: [], recordedSys: 0, recordedFile: 9,
+            sysMakeup: '0', fileMakeup: '0', sysTp: '', fileTp: '11.5', sysExam: '', fileExam: '7.0',
+            err: 'Điểm ngoài 0–10'
+          }
+        ];
+
+        var validCount = 0;
+        var invalidCount = 0;
+        var newCells = 0;
+        var overwriteCells = 0;
+        var keptCells = 0;
+
+        function countState(st) {
+          if (st === 'new') newCells++;
+          else if (st === 'overwrite') overwriteCells++;
+          else if (st === 'kept') keptCells++;
+        }
+
+        previewTbody.innerHTML = previewRows.map(function (r) {
+          var isErr = !!r.err;
+          if (isErr) invalidCount++; else validCount++;
+
+          var cells = '';
+          for (var s = 1; s <= totalSessions; s++) {
+            var sysVal = '';
+            if (s <= r.recordedSys && (s <= 9 || totalSessions === 9)) {
+              sysVal = r.sysAbsent.indexOf(s) !== -1 ? 'V' : 'P';
+            }
+            var fileVal = '';
+            if (s <= r.recordedFile && (s <= 9 || totalSessions === 9)) {
+              if (r.fileMakeupSessions.indexOf(s) !== -1) fileVal = 'B';
+              else fileVal = r.fileAbsent.indexOf(s) !== -1 ? 'V' : 'P';
+            }
+            var res = resolveCell(sysVal, fileVal, mode, true);
+            if (!isErr) countState(res.state);
+            cells += '<td class="px-2.5 py-3 text-center font-body text-body-sm ' + (isErr ? 'text-on-error-container' : cellClass(res.state)) + '">' + res.val + '</td>';
+          }
+
+          var makeupRes = resolveCell(r.sysMakeup, r.fileMakeup, mode, false);
+          var tpRes = resolveCell(r.sysTp, r.fileTp, mode, false);
+          var examRes = resolveCell(r.sysExam, r.fileExam, mode, false);
+          if (!isErr) {
+            countState(makeupRes.state);
+            countState(tpRes.state);
+            countState(examRes.state);
+          }
+
+          var badge = isErr
+            ? '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-cam-thi-bg text-status-cam-thi-text font-label text-label-sm whitespace-nowrap">' + r.err + '</span>'
+            : '<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Hợp lệ</span>';
+
+          return '<tr class="' + (isErr ? 'bg-error-container' : '') + '">' +
+            '<td class="px-gutter-md py-3 font-label text-label-md ' + (isErr ? 'text-on-error-container' : 'text-on-surface') + ' tabular-nums">' + r.code + '</td>' +
+            '<td class="px-gutter-md py-3"><span class="inline-block h-3.5 ' + r.w + ' rounded-sm bg-placeholder-bar" aria-label="Họ tên sinh viên"></span></td>' +
+            cells +
+            '<td class="px-gutter-md py-3 text-right font-body text-body-md tabular-nums ' + (isErr ? 'text-on-error-container' : cellClass(makeupRes.state)) + '">' + makeupRes.val + '</td>' +
+            '<td class="px-gutter-md py-3 text-right font-body text-body-md tabular-nums ' + (isErr ? 'text-on-error-container' : cellClass(tpRes.state)) + '">' + tpRes.val + '</td>' +
+            '<td class="px-gutter-md py-3 text-right font-body text-body-md tabular-nums ' + (isErr ? 'text-on-error-container' : cellClass(examRes.state)) + '">' + examRes.val + '</td>' +
+            '<td class="px-gutter-md py-3">' + badge + '</td>' +
+          '</tr>';
+        }).join('');
+
+        if (resNewEl) resNewEl.textContent = String(newCells);
+        if (resOverwriteEl) resOverwriteEl.textContent = String(overwriteCells);
+        if (resKeptEl) resKeptEl.textContent = String(keptCells);
+
+        validCountEl.textContent = 'Hợp lệ: ' + validCount + ' dòng';
+        invalidCountEl.textContent = 'Lỗi: ' + invalidCount + ' dòng';
+        confirmBtn.disabled = invalidCount > 0;
+        confirmBtn.classList.toggle('opacity-50', invalidCount > 0);
+        confirmBtn.classList.toggle('cursor-not-allowed', invalidCount > 0);
+        confirmBtn.classList.toggle('hover:bg-on-primary-container', invalidCount === 0);
+      }
+
+      modeRadios.forEach(function (radio) {
+        radio.addEventListener('change', renderPreviewTable);
+      });
+
+      if (majorSel && subjectSel && classSel) {
+        majorSel.addEventListener('change', cascadeSelectors);
+        subjectSel.addEventListener('change', renderPreviewTable);
+        cascadeSelectors();
+      }
+
+      // Xác nhận import: chỉ mở hộp thoại khi chọn chế độ Ghi đè
+      var overwriteModal = document.getElementById('overwrite-modal');
+      confirmBtn.addEventListener('click', function () {
+        if (confirmBtn.disabled) return;
+        if (getImportMode() === 'overwrite') {
+          overwriteModal.classList.remove('hidden');
+        } else {
+          setStep(4);
+        }
+      });
+      document.getElementById('overwrite-cancel').addEventListener('click', function () {
+        overwriteModal.classList.add('hidden');
+      });
+      document.getElementById('overwrite-confirm').addEventListener('click', function () {
+        overwriteModal.classList.add('hidden');
+        setStep(4);
+      });
+    })();
+  </script>
+
+
+</body></html>

@@ -5,6 +5,7 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "create-admin": "node scripts/create-admin.js",
     "dev": "node --watch --env-file=.env index.js",
     "start": "node index.js"
   },

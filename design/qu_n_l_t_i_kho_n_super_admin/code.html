@@ -1,0 +1,495 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quản lý tài khoản — Super Admin — FPT Polytechnic Thanh Hóa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-primary': '#3B7DC4',
+        'accent-teal': '#3AA6A0',
+        'surface-bg': '#F5F8FB',
+        'surface': '#FFFFFF',
+        'on-surface': '#243447',
+        'on-surface-muted': '#506074',
+        'surface-subtle': '#F1F5F9',
+        'border': '#DDE5EE',
+        'border-strong': '#B7C8E0',
+        'placeholder-bar': '#CBD5E1',
+        'primary': '#0F60A6',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#EAF1FF',
+        'on-primary-container': '#00315B',
+        'secondary': '#006A66',
+        'on-secondary': '#FFFFFF',
+        'secondary-container': '#E0F5F4',
+        'on-secondary-container': '#003735',
+        'status-dat-bg': '#E8F5EE',
+        'status-dat-text': '#176B4B',
+        'status-nguy-co-bg': '#FEF3E2',
+        'status-nguy-co-text': '#9B4500',
+        'status-cam-thi-bg': '#FDECEC',
+        'status-cam-thi-text': '#AA3436',
+        'status-chua-co-diem-bg': '#EEF2F6',
+        'status-chua-co-diem-text': '#505F76',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-container': '#FFEDEA',
+        'on-error-container': '#93000A',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '8px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'headline': ['"Inter"', 'sans-serif'],
+        'title': ['"Inter"', 'sans-serif'],
+        'body': ['"Inter"', 'sans-serif'],
+        'label': ['"Inter"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', fontWeight: '600' }],
+        'body-lg': ['15px', { lineHeight: '22px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', fontWeight: '600' }],
+        'label-md': ['13px', { lineHeight: '18px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface-bg text-on-surface font-body antialiased">
+  <div class="min-h-[1024px] w-full flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Thanh điều hướng trái -->
+    <aside id="sidebar" class="min-h-[1024px] w-60 shrink-0 bg-surface border-r border-border flex flex-col justify-between transition-colors duration-state-change ease-state-change" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <div class="h-16 px-gutter-md border-b border-border flex items-center justify-between gap-gutter-sm">
+          <div class="flex items-center gap-gutter-sm min-w-0">
+            <div class="w-8 h-8 rounded bg-primary-container border border-border flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">school</span>
+            </div>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface truncate">FPT Polytechnic</span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted truncate">Thanh Hóa</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle" type="button" aria-label="Thu gọn thanh điều hướng" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-primary transition-colors duration-state-change ease-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">menu_open</span>
+          </button>
+        </div>
+
+        <nav aria-label="Điều hướng chính" class="p-gutter-sm flex flex-col gap-1">
+          <a href="#tong-quan" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">dashboard</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Tổng quan</span>
+          </a>
+          <a href="#quan-ly-dao-tao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">fact_check</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Quản lý đào tạo</span>
+          </a>
+          <a href="#import-du-lieu" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">upload_file</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Import dữ liệu</span>
+          </a>
+          <a href="#canh-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">warning</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Cảnh báo</span>
+          </a>
+          <a href="#su-kien-bo-mon" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">event</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Sự kiện bộ môn</span>
+          </a>
+          <a href="#thong-bao" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">notifications</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Thông báo</span>
+          </a>
+
+          <div class="my-2 border-t border-border"></div>
+          <span class="sidebar-label px-3 py-1 font-label text-label-sm text-on-surface-muted">Quản trị hệ thống</span>
+
+          <a href="#quan-ly-tai-khoan" aria-current="page" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded bg-primary-container text-on-primary-container font-label text-label-md">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">manage_accounts</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Quản lý tài khoản</span>
+          </a>
+          <a href="#phan-quyen" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">admin_panel_settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Phân quyền</span>
+          </a>
+          <a href="#cai-dat-he-thong" class="flex items-center gap-gutter-sm px-3 py-2.5 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px] shrink-0" aria-hidden="true">settings</span>
+            <span class="sidebar-label" data-design-text-token="label-md">Cài đặt hệ thống</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="p-gutter-md border-t border-border">
+        <div class="sidebar-label flex items-center gap-gutter-sm">
+          <span class="w-2 h-2 rounded-full bg-accent-teal shrink-0" aria-hidden="true"></span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Super Admin</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Khu vực nội dung chính -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Thanh điều hướng trên -->
+      <header class="h-16 bg-surface border-b border-border px-gutter-lg flex items-center justify-between gap-gutter-md sticky top-0 z-20">
+        <nav aria-label="Đường dẫn" class="flex items-center gap-gutter-xs min-w-0">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted">Trang chủ</span>
+          <span class="material-symbols-outlined text-[16px] text-on-surface-muted" aria-hidden="true">chevron_right</span>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-on-surface">Quản lý tài khoản</span>
+        </nav>
+
+        <div class="flex items-center gap-gutter-md shrink-0">
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Năm học</span>
+            <select aria-label="Chọn năm học" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>2025–2026</option>
+              <option>2024–2025</option>
+            </select>
+          </label>
+
+          <label class="flex items-center gap-gutter-xs">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Học kỳ</span>
+            <select aria-label="Chọn học kỳ" class="rounded bg-surface-bg border border-border px-2.5 py-1.5 font-label text-label-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              <option selected>Spring</option>
+              <option>Summer</option>
+              <option>Fall</option>
+            </select>
+          </label>
+
+          <div class="h-6 border-l border-border"></div>
+
+          <button type="button" aria-label="Thông báo (3 chưa đọc)" data-component-id="button-icon" data-component-type="button" data-component-variant="icon" class="relative inline-flex items-center justify-center w-9 h-9 rounded text-on-surface-muted hover:text-on-surface hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+            <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" aria-hidden="true" class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-4 h-4 px-1 rounded-full bg-error text-on-error font-label text-label-sm tabular-nums">
+              <span data-design-text-token="label-sm">3</span>
+            </span>
+          </button>
+
+          <button type="button" aria-label="Menu tài khoản" class="flex items-center gap-gutter-sm pl-2 pr-1.5 py-1 rounded hover:bg-surface-subtle transition-colors duration-state-change ease-state-change">
+            <div class="w-8 h-8 rounded-full bg-primary-container border border-border flex items-center justify-center shrink-0" aria-hidden="true">
+              <span class="material-symbols-outlined text-[18px] text-brand-primary">person</span>
+            </div>
+            <div class="flex flex-col items-start gap-1">
+              <span class="block h-2.5 w-20 rounded-sm bg-placeholder-bar" aria-label="Tên tài khoản được ẩn"></span>
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Super Admin</span>
+            </div>
+            <span class="material-symbols-outlined text-[18px] text-on-surface-muted" aria-hidden="true">expand_more</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Nội dung chính -->
+      <main class="p-gutter-lg flex flex-col gap-gutter-lg max-w-[1440px] w-full mx-auto">
+
+        <!-- Tiêu đề & Nút tạo tài khoản -->
+        <div class="flex items-start justify-between gap-gutter-md flex-wrap">
+          <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-on-surface">Quản lý tài khoản</h1>
+          <button id="btn-create-account" type="button" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center justify-center gap-gutter-xs px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary transition-colors duration-state-change ease-state-change whitespace-nowrap">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">person_add</span>
+            <span>Thêm tài khoản</span>
+          </button>
+        </div>
+
+        <!-- Bộ lọc -->
+        <section aria-label="Bộ lọc tài khoản" data-component-id="card-filter" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded p-gutter-md shadow-sm">
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Tìm kiếm</span>
+              <div class="relative">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="search-account" type="text" placeholder="Nhập mã tài khoản..." class="w-full rounded bg-surface-bg border border-border pl-9 pr-3 py-2 font-body text-body-md text-on-surface placeholder:text-on-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+              </div>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Vai trò</span>
+              <select id="filter-role" class="w-full rounded bg-surface-bg border border-border px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+                <option value="all" selected>Tất cả vai trò</option>
+                <option value="Super Admin">Super Admin</option>
+                <option value="Phòng Đào tạo">Phòng Đào tạo</option>
+                <option value="Trưởng bộ môn">Trưởng bộ môn</option>
+              </select>
+            </label>
+
+            <label class="flex flex-col gap-1.5">
+              <span data-design-text-token="label-sm" class="font-label text-label-sm text-on-surface-muted">Trạng thái</span>
+              <select id="filter-status" class="w-full rounded bg-surface-bg border border-border px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+                <option value="all" selected>Tất cả trạng thái</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="locked">Đã khóa</option>
+              </select>
+            </label>
+          </div>
+        </section>
+
+        <!-- Bảng tài khoản -->
+        <section aria-label="Danh sách tài khoản" data-component-id="card-table" data-component-type="card" data-component-variant="elevated" class="bg-surface border border-border rounded shadow-sm overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-surface-bg border-b border-border">
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Tài khoản</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Họ tên</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Vai trò</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Trạng thái</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface-muted whitespace-nowrap">Lần đăng nhập gần nhất</th>
+                  <th scope="col" class="px-3 py-3 font-label text-label-sm text-on-surface-muted text-right whitespace-nowrap">Thao tác</th>
+                </tr>
+              </thead>
+              <tbody id="account-tbody" class="divide-y divide-border font-body text-body-md">
+                <tr class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change" data-role="Super Admin" data-status="active">
+                  <td class="px-3 py-3.5 font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">admin01</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-block h-3.5 w-24 rounded-sm bg-placeholder-bar" aria-label="Họ tên được ẩn"></span>
+                  </td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm whitespace-nowrap">Super Admin</span>
+                  </td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đang hoạt động</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-on-surface-muted tabular-nums whitespace-nowrap">09/12/2026 08:15</td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-0.5">
+                      <button type="button" data-action="edit" data-account="admin01" class="px-2 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm whitespace-nowrap">Sửa</button>
+                      <button type="button" data-action="reset" data-account="admin01" class="px-2 py-1 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-sm whitespace-nowrap">Đặt lại mật khẩu</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change" data-role="Phòng Đào tạo" data-status="active">
+                  <td class="px-3 py-3.5 font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">daotao01</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-block h-3.5 w-28 rounded-sm bg-placeholder-bar" aria-label="Họ tên được ẩn"></span>
+                  </td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-container font-label text-label-sm whitespace-nowrap">Phòng Đào tạo</span>
+                  </td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đang hoạt động</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-on-surface-muted tabular-nums whitespace-nowrap">09/12/2026 09:42</td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-0.5">
+                      <button type="button" data-action="edit" data-account="daotao01" class="px-2 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm whitespace-nowrap">Sửa</button>
+                      <button type="button" data-action="lock" data-account="daotao01" class="px-2 py-1 rounded text-status-nguy-co-text hover:bg-status-nguy-co-bg font-label text-label-sm whitespace-nowrap">Khóa</button>
+                      <button type="button" data-action="reset" data-account="daotao01" class="px-2 py-1 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-sm whitespace-nowrap">Đặt lại mật khẩu</button>
+                      <button type="button" data-action="delete" data-account="daotao01" class="px-2 py-1 rounded text-status-cam-thi-text hover:bg-status-cam-thi-bg font-label text-label-sm whitespace-nowrap">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <tr class="hover:bg-surface-bg transition-colors duration-state-change ease-state-change" data-role="Trưởng bộ môn" data-status="active">
+                  <td class="px-3 py-3.5 font-label text-label-md text-on-surface tabular-nums whitespace-nowrap">tbm_cntt01</td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-block h-3.5 w-24 rounded-sm bg-placeholder-bar" aria-label="Họ tên được ẩn"></span>
+                  </td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-surface-subtle text-on-surface font-label text-label-sm whitespace-nowrap">Trưởng bộ môn</span>
+                  </td>
+                  <td class="px-3 py-3.5 whitespace-nowrap">
+                    <span class="inline-flex items-center px-2 py-0.5 rounded-full bg-status-dat-bg text-status-dat-text font-label text-label-sm whitespace-nowrap">Đang hoạt động</span>
+                  </td>
+                  <td class="px-3 py-3.5 text-on-surface-muted tabular-nums whitespace-nowrap">10/12/2026 08:40</td>
+                  <td class="px-3 py-3.5 text-right whitespace-nowrap">
+                    <div class="inline-flex items-center gap-0.5">
+                      <button type="button" data-action="edit" data-account="tbm_cntt01" class="px-2 py-1 rounded text-primary hover:bg-primary-container font-label text-label-sm whitespace-nowrap">Sửa</button>
+                      <button type="button" data-action="lock" data-account="tbm_cntt01" class="px-2 py-1 rounded text-status-nguy-co-text hover:bg-status-nguy-co-bg font-label text-label-sm whitespace-nowrap">Khóa</button>
+                      <button type="button" data-action="reset" data-account="tbm_cntt01" class="px-2 py-1 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface font-label text-label-sm whitespace-nowrap">Đặt lại mật khẩu</button>
+                      <button type="button" data-action="delete" data-account="tbm_cntt01" class="px-2 py-1 rounded text-status-cam-thi-text hover:bg-status-cam-thi-bg font-label text-label-sm whitespace-nowrap">Xóa</button>
+                    </div>
+                  </td>
+                </tr>
+
+              </tbody>
+            </table>
+          </div>
+
+          <footer class="px-gutter-md py-3 border-t border-border bg-surface-bg flex items-center justify-between gap-gutter-md">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-on-surface-muted tabular-nums">Hiển thị 1–3 trên 3 tài khoản</span>
+            <div class="flex items-center gap-1">
+              <button type="button" class="px-2.5 py-1 rounded border border-border bg-surface text-on-surface-muted font-label text-label-sm hover:bg-surface-subtle">Trước</button>
+              <button type="button" aria-current="page" class="px-2.5 py-1 rounded bg-primary text-on-primary font-label text-label-sm tabular-nums">1</button>
+              <button type="button" class="px-2.5 py-1 rounded border border-border bg-surface text-on-surface-muted font-label text-label-sm hover:bg-surface-subtle">Sau</button>
+            </div>
+          </footer>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Hộp thoại Thêm / Sửa tài khoản -->
+  <div id="account-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-md">
+    <div class="bg-surface border border-border rounded shadow-lg w-full max-w-md overflow-hidden">
+      <header class="px-gutter-lg py-4 border-b border-border flex items-center justify-between">
+        <h2 id="modal-title" class="font-title text-title-md text-on-surface">Thêm tài khoản</h2>
+        <button id="modal-close" type="button" aria-label="Đóng hộp thoại" class="w-8 h-8 rounded inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-subtle">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+        </button>
+      </header>
+      <form id="account-form" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-muted">Tài khoản</span>
+          <input id="form-username" type="text" placeholder="Ví dụ: daotao02" class="w-full rounded bg-surface-bg border border-border px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+        </label>
+        <div class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-muted">Họ tên</span>
+          <div class="w-full rounded bg-surface-bg border border-border px-3 py-2.5 flex items-center">
+            <span class="inline-block h-3.5 w-36 rounded-sm bg-placeholder-bar" aria-label="Họ tên được ẩn"></span>
+          </div>
+        </div>
+        <label class="flex flex-col gap-1.5">
+          <span class="font-label text-label-sm text-on-surface-muted">Vai trò</span>
+          <select id="form-role" class="w-full rounded bg-surface-bg border border-border px-3 py-2 font-body text-body-md text-on-surface focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus:border-brand-primary">
+            <option>Super Admin</option>
+            <option selected>Phòng Đào tạo</option>
+            <option>Trưởng bộ môn</option>
+          </select>
+        </label>
+        <div class="flex items-center justify-end gap-gutter-sm pt-2">
+          <button id="modal-cancel" type="button" class="px-4 py-2 rounded border border-border bg-surface text-on-surface font-label text-label-md hover:bg-surface-subtle">Hủy</button>
+          <button type="submit" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">Lưu tài khoản</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Hộp thoại xác nhận thao tác -->
+  <div id="confirm-modal" class="hidden fixed inset-0 z-50 bg-on-surface/40 flex items-center justify-center p-gutter-md">
+    <div class="bg-surface border border-border rounded shadow-lg w-full max-w-sm overflow-hidden">
+      <div class="p-gutter-lg flex flex-col gap-gutter-sm">
+        <h2 id="confirm-title" class="font-title text-title-md text-on-surface">Xác nhận thao tác</h2>
+        <p id="confirm-message" class="font-body text-body-md text-on-surface-muted">Bạn có chắc chắn muốn thực hiện thao tác này?</p>
+      </div>
+      <div class="px-gutter-lg py-3 bg-surface-bg border-t border-border flex items-center justify-end gap-gutter-sm">
+        <button id="confirm-cancel" type="button" class="px-4 py-2 rounded border border-border bg-surface text-on-surface font-label text-label-md hover:bg-surface-subtle">Hủy</button>
+        <button id="confirm-ok" type="button" class="px-4 py-2 rounded bg-primary text-on-primary font-label text-label-md hover:opacity-95">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const sidebar = document.getElementById('sidebar');
+    const sidebarToggle = document.getElementById('sidebar-toggle');
+    sidebarToggle?.addEventListener('click', () => {
+      const collapsed = sidebar.classList.toggle('w-60');
+      sidebar.classList.toggle('w-16', !collapsed);
+      document.querySelectorAll('.sidebar-label').forEach((el) => el.classList.toggle('hidden', !collapsed));
+    });
+
+    const searchInput = document.getElementById('search-account');
+    const roleFilter = document.getElementById('filter-role');
+    const statusFilter = document.getElementById('filter-status');
+    const rows = Array.from(document.querySelectorAll('#account-tbody tr'));
+
+    function applyFilters() {
+      const q = (searchInput.value || '').trim().toLowerCase();
+      const role = roleFilter.value;
+      const status = statusFilter.value;
+      rows.forEach((row) => {
+        const account = row.querySelector('td')?.textContent.toLowerCase() || '';
+        const matchQ = !q || account.includes(q);
+        const matchRole = role === 'all' || row.dataset.role === role;
+        const matchStatus = status === 'all' || row.dataset.status === status;
+        row.classList.toggle('hidden', !(matchQ && matchRole && matchStatus));
+      });
+    }
+
+    searchInput?.addEventListener('input', applyFilters);
+    roleFilter?.addEventListener('change', applyFilters);
+    statusFilter?.addEventListener('change', applyFilters);
+
+    const accountModal = document.getElementById('account-modal');
+    const modalTitle = document.getElementById('modal-title');
+    const formUsername = document.getElementById('form-username');
+    document.getElementById('btn-create-account')?.addEventListener('click', () => {
+      modalTitle.textContent = 'Thêm tài khoản';
+      formUsername.value = '';
+      accountModal.classList.remove('hidden');
+    });
+    document.getElementById('modal-close')?.addEventListener('click', () => accountModal.classList.add('hidden'));
+    document.getElementById('modal-cancel')?.addEventListener('click', () => accountModal.classList.add('hidden'));
+    document.getElementById('account-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      accountModal.classList.add('hidden');
+    });
+
+    const confirmModal = document.getElementById('confirm-modal');
+    const confirmTitle = document.getElementById('confirm-title');
+    const confirmMessage = document.getElementById('confirm-message');
+    document.getElementById('account-tbody')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const acc = btn.dataset.account;
+      if (action === 'edit') {
+        modalTitle.textContent = `Sửa tài khoản (${acc})`;
+        formUsername.value = acc;
+        accountModal.classList.remove('hidden');
+      } else if (action === 'reset') {
+        confirmTitle.textContent = 'Đặt lại mật khẩu';
+        confirmMessage.textContent = `Đặt lại mật khẩu mặc định cho tài khoản ${acc}? Người dùng sẽ phải đổi mật khẩu ở lần đăng nhập tiếp theo.`;
+        confirmModal.classList.remove('hidden');
+      } else if (action === 'lock') {
+        confirmTitle.textContent = 'Khóa tài khoản';
+        confirmMessage.textContent = `Khóa tài khoản ${acc}? Người dùng sẽ không thể đăng nhập cho đến khi được mở khóa.`;
+        confirmModal.classList.remove('hidden');
+      } else if (action === 'unlock') {
+        confirmTitle.textContent = 'Mở khóa tài khoản';
+        confirmMessage.textContent = `Mở khóa tài khoản ${acc} để cho phép đăng nhập trở lại?`;
+        confirmModal.classList.remove('hidden');
+      } else if (action === 'delete') {
+        confirmTitle.textContent = 'Xóa tài khoản';
+        confirmMessage.textContent = `Xóa vĩnh viễn tài khoản ${acc} khỏi hệ thống? Thao tác này không thể hoàn tác.`;
+        confirmModal.classList.remove('hidden');
+      }
+    });
+    document.getElementById('confirm-cancel')?.addEventListener('click', () => confirmModal.classList.add('hidden'));
+    document.getElementById('confirm-ok')?.addEventListener('click', () => confirmModal.classList.add('hidden'));
+  </script>
+
+
+</body></html>

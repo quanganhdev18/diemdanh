@@ -10,6 +10,7 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ROLES, required: true },
     mustChangePassword: { type: Boolean, default: true },
     isLocked: { type: Boolean, default: false },
+    sessionVersion: { type: Number, default: 0 },
     lastLoginAt: Date,
   },
   { timestamps: true },
