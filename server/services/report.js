@@ -1,0 +1,22 @@
+import CourseClass from '../models/CourseClass.js'
+import Enrollment from '../models/Enrollment.js'
+import Major from '../models/Major.js'
+import Student from '../models/Student.js'
+import StudentGroup from '../models/StudentGroup.js'
+import Subject from '../models/Subject.js'
+import { buildRows, filterRows } from '../rules/report.js'
+import { httpError } from './errors.js'
+
+export async function semesterRows(query) {
+  const { schoolYear, term } = query
+  if (!schoolYear || !term) throw httpError(400, 'Cần schoolYear và term')
+  const classes = await CourseClass.find({ schoolYear: String(schoolYear), term: String(term) }).lean()
+  const enrollments = await Enrollment.find({ class: { $in: classes.map((c) => c._id) } }).lean()
+  const [students, subjects, majors, groups] = await Promise.all([
+    Student.find({ _id: { $in: enrollments.map((e) => e.student) } }).lean(),
+    Subject.find().lean(),
+    Major.find().lean(),
+    StudentGroup.find().lean(),
+  ])
+  return filterRows(buildRows({ enrollments, students, classes, subjects, majors, groups }), query)
+}
