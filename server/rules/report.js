@@ -19,6 +19,7 @@ export function buildRows({ enrollments, students, classes, subjects, majors, gr
     const hasExam = result.status === STATUS.PASSED || result.status === STATUS.FAILED
     return {
       ...result,
+      sessions: toSessions(e.attendance, subject.totalSessions),
       studentId: String(student._id),
       studentCode: student.code,
       fullName: student.fullName,

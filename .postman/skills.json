@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "origin": "bundled",
+  "source": "bundled",
+  "fetchedAt": "2026-12-11T03:18:45.430Z",
+  "skills": {
+    "api-builder": {
+      "files": {
+        "SKILL.md": {
+          "source": "f94d330bee0bdfa6ad8cc0c408811524b6802d4ffd000c49d0adfd55d6021386",
+          "written": "aa6c853f4d03a6e9d7d213cbaee7b1576101bec362430dba232e303c9e004cf6"
+        },
+        "reference/collection_schema_v3.md": {
+          "source": "37ef0c8b74da937c6c2b2a2a6d200a4c2bf1bbef5ac26e3e7ea1412cc79cc95d",
+          "written": "37ef0c8b74da937c6c2b2a2a6d200a4c2bf1bbef5ac26e3e7ea1412cc79cc95d"
+        }
+      }
+    }
+  }
+}

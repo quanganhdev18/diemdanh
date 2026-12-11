@@ -1,0 +1,9 @@
+$kind: http-request
+name: options
+method: GET
+url: '{{baseUrl}}/api/options'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Yêu cầu đăng nhập", () => pm.response.to.have.status(401));

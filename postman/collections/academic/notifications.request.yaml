@@ -1,0 +1,9 @@
+$kind: http-request
+name: notifications
+method: GET
+url: '{{baseUrl}}/api/notifications'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Yêu cầu đăng nhập", () => pm.response.to.have.status(401));

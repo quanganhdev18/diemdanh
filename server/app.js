@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+import academic from './routes/academic.js'
 import express from 'express'
 import cookieParser from 'cookie-parser'
 import { authenticate, requireChangedPassword } from './middleware/auth.js'
@@ -20,6 +22,7 @@ export function createApp({ secret = process.env.JWT_SECRET, secure = process.en
   app.get('/api/health', (req, res) => res.json({ ok: true }))
   app.use('/api/auth', auth())
   app.use('/api', authenticate, requireChangedPassword)
+  app.use('/api', academic)
   const admin = allowRoles('super_admin')
   app.use('/api/users', admin, users)
   app.use('/api/settings', admin, settings)
@@ -28,6 +31,13 @@ export function createApp({ secret = process.env.JWT_SECRET, secure = process.en
   app.use('/api/dashboard', dashboard)
   app.use('/api/warnings', warnings)
   app.use('/api/export', exportRoute)
+
+  app.use('/api', (req, res) => res.status(404).json({ error: 'Không tìm thấy API' }))
+  if (process.env.NODE_ENV === 'production') {
+    const dist = fileURLToPath(new URL('../client/dist/', import.meta.url))
+    app.use(express.static(dist))
+    app.get('/{*path}', (req, res) => res.sendFile('index.html', { root: dist }))
+  }
 
   app.use((err, req, res, next) => {
     if (err.code === 11000) return res.status(409).json({ error: 'Dữ liệu đã tồn tại' })
