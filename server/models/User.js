@@ -1,0 +1,18 @@
+import mongoose from 'mongoose'
+
+export const ROLES = ['super_admin', 'training', 'student_affairs']
+
+const userSchema = new mongoose.Schema(
+  {
+    username: { type: String, required: true, unique: true, trim: true, lowercase: true },
+    passwordHash: { type: String, required: true, select: false },
+    fullName: { type: String, trim: true },
+    role: { type: String, enum: ROLES, required: true },
+    mustChangePassword: { type: Boolean, default: true },
+    isLocked: { type: Boolean, default: false },
+    lastLoginAt: Date,
+  },
+  { timestamps: true },
+)
+
+export default mongoose.model('User', userSchema)
