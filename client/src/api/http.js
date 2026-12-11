@@ -15,20 +15,21 @@ export async function api(path, { method = 'GET', body, signal } = {}) {
   return data
 }
 
-export function useLoad(path, version = 0) {
+export function useLoad(path, version = 0, { keepPrevious = false } = {}) {
   const key = JSON.stringify([path, version])
   const [result, setResult] = useState(null)
   useEffect(() => {
     if (!path) return
     const controller = new AbortController()
     api(path, { signal: controller.signal }).then(data => {
-      if (!controller.signal.aborted) setResult({ key, data })
+      if (!controller.signal.aborted) setResult({ key, path, data })
     }).catch(error => {
       if (!controller.signal.aborted) setResult({ key, error: error.message })
     })
     return () => controller.abort()
   }, [path, key])
-  return result?.key === key ? result : { loading: Boolean(path) }
+  if (result?.key === key || (keepPrevious && result?.path === path && result?.data)) return result
+  return { loading: Boolean(path) }
 }
 
 export function query(values) {

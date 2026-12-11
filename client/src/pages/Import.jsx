@@ -7,23 +7,27 @@ export default function ImportPage() {
   const {schoolYear,term,options,refresh,setYear,setTerm} = useWorkspace()
   const [type,setType] = useState('classes')
   const [source,setSource] = useState('file')
-  const [preview,setPreview] = useState(null)
+  const [report,setReport] = useState(null)
+  const scope = JSON.stringify([schoolYear,term])
+  const preview = report?.scope === scope ? report.result : null
   const [pending,setPending] = useState(null)
   const [busy,setBusy] = useState(false)
   const [error,setError] = useState('')
-  function clear() {setPreview(null);setPending(null);setError('')}
+  function clear() {setReport(null);setPending(null);setError('')}
   async function submit(e) {
     e.preventDefault()
     const data = new FormData(e.currentTarget)
     clear()
     setBusy(true)
-    try { const result = await api('/import/'+type,{method:'POST',body:data}); setPreview(result);setPending(data) }
+    try { const result = await api('/import/'+type,{method:'POST',body:data}); setReport({scope,result});setPending(data) }
     catch(err){setError(err.message)} finally{setBusy(false)}
   }
   async function confirm() {
     setBusy(true)
     pending.set('commit','true')
-    try { const result = await api('/import/'+type,{method:'POST',body:pending});setPreview(result);setPending(null)
+    try { const result = await api('/import/'+type,{method:'POST',body:pending})
+      const confirmedScope = JSON.stringify([pending.get('schoolYear'),pending.get('term')])
+      setReport({ scope: result.committed ? confirmedScope : scope, result });setPending(null)
       if(result.committed){setYear(pending.get('schoolYear'));setTerm(pending.get('term'));refresh()} }
     catch(err){setError(err.message)} finally{setBusy(false)}
   }

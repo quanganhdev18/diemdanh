@@ -28,7 +28,7 @@ test('API đăng nhập và phân quyền', async t => {
   })
   t.mock.method(User, 'findOne', ({ username }) => lookup(users.find(u => u.username === username)))
   t.mock.method(User, 'findById', id => lookup(byId(id)))
-  t.mock.method(User, 'find', () => ({ sort: () => users }))
+  t.mock.method(User, 'find', filter => ({ sort: () => users.filter(u => filter.role.$in.includes(u.role)) }))
   t.mock.method(User, 'create', fields => {
     const user = new User(fields)
     users.push(user)
@@ -43,9 +43,11 @@ test('API đăng nhập và phân quyền', async t => {
   }
   t.mock.method(User, 'findOneAndUpdate', (filter, changes) => {
     const user = byId(filter._id)
-    return user && !user.isLocked && user.passwordHash === filter.passwordHash ? update(user._id, changes) : null
+    if (!user || !filter.role.$in.includes(user.role)) return null
+    if (filter.passwordHash && (user.isLocked || user.passwordHash !== filter.passwordHash)) return null
+    return update(user._id, changes)
   })
-  t.mock.method(User, 'findByIdAndUpdate', update)
+
   t.mock.method(User, 'exists', filter => lookup(users.find(u =>
     String(u._id) !== String(filter._id.$ne) && u.role === 'super_admin' && !u.isLocked)))
   t.mock.method(mongoose.connection, 'transaction', callback => callback(null))
@@ -73,6 +75,38 @@ test('API đăng nhập và phân quyền', async t => {
     cookies[role] = cookieOf(res)
   }
   const admin = cookies.super_admin
+  await t.test('chỉ hai vai trò được cấp tài khoản và sử dụng phiên', async () => {
+    assert.deepEqual(ROLES, ['super_admin', 'training'])
+    const account = new User({ username: 'retired', role: 'training', passwordHash, mustChangePassword: false })
+    users.push(account)
+    try {
+      const cookie = cookieOf(await login(account.username))
+      account.role = 'retired_role'
+      assert.equal((await login(account.username)).status, 401)
+      assert.equal((await call('/auth/me', 'GET', cookie)).status, 401)
+      assert.equal((await call('/dashboard', 'GET', cookie)).status, 401)
+      const accounts = await (await call('/users', 'GET', admin)).json()
+      assert.ok(accounts.every(u => ROLES.includes(u.role)))
+      assert.equal((await call('/users', 'POST', admin, { username: 'test', password, role: account.role })).status, 400)
+      assert.equal((await call('/users/' + users[1]._id, 'PATCH', admin, { role: account.role })).status, 400)
+      assert.equal((await call('/users/' + account._id + '/reset-password', 'POST', admin, { password })).status, 404)
+    } finally {
+      users.splice(users.indexOf(account), 1)
+    }
+  })
+  await t.test('hồ sơ sinh viên cho cả hai vai trò, kể cả khi chưa ghi danh', async t => {
+    const student = { _id: new mongoose.Types.ObjectId().toString(), code: 'PA00000' }
+    t.mock.method(Student, 'findById', id => ({ lean: () => id === student._id ? student : null }))
+    const path = '/catalog/students/' + student._id
+    assert.equal((await call(path)).status, 401)
+    for (const cookie of Object.values(cookies)) {
+      const response = await call(path, 'GET', cookie)
+      assert.equal(response.status, 200)
+      assert.deepEqual(await response.json(), student)
+    }
+    const missing = '/catalog/students/' + new mongoose.Types.ObjectId()
+    assert.equal((await call(missing, 'GET', cookies.training)).status, 404)
+  })
   await t.test('401 cho yêu cầu thiếu phiên, cookie sai và các API nghiệp vụ', async () => {
     for (const path of ['/users', '/settings', '/catalog/students', '/dashboard', '/export', '/warnings', '/auth/me']) {
       assert.equal((await call(path)).status, 401)
@@ -80,7 +114,7 @@ test('API đăng nhập và phân quyền', async t => {
     assert.equal((await call('/import/classes', 'POST')).status, 401)
     assert.equal((await call('/auth/me', 'GET', 'session=invalid')).status, 401)
   })
-  await t.test('ma trận quyền trên API cho cả ba vai trò', async () => {
+  await t.test('ma trận quyền trên API cho cả hai vai trò', async () => {
     for (const role of ROLES) {
       const cookie = cookies[role]
       for (const path of ['/dashboard', '/warnings', '/export']) {
@@ -92,10 +126,10 @@ test('API đăng nhập và phân quyền', async t => {
       // Danh mục giả trả 404 sau khi qua middleware. Import thiếu file trả 400.
       for (const method of ['POST','PATCH','DELETE']) {
         const path = method === 'POST' ? '/catalog/test' : '/catalog/test/id'
-        assert.equal((await call(path, method, cookie, {})).status, role === 'student_affairs' ? 403 : 404)
+        assert.equal((await call(path, method, cookie, {})).status, 404)
       }
       for (const commit of [false, true]) {
-        assert.equal((await call('/import/classes', 'POST', cookie, { commit })).status, role === 'student_affairs' ? 403 : 400)
+        assert.equal((await call('/import/classes', 'POST', cookie, { commit })).status, 400)
       }
     }
   })
@@ -136,8 +170,10 @@ test('API đăng nhập và phân quyền', async t => {
     const user = users[1]
     t.mock.method(user, 'save', () => user)
     const path = '/users/' + user._id
-    assert.equal((await call(path, 'PATCH', admin, { role: 'student_affairs' })).status, 200)
-    assert.equal((await call('/import/classes', 'POST', cookies.training, {})).status, 403)
+    assert.equal((await call(path, 'PATCH', admin, { role: 'super_admin' })).status, 200)
+    assert.equal((await call('/settings', 'GET', cookies.training)).status, 200)
+    assert.equal((await call(path, 'PATCH', admin, { role: 'training' })).status, 200)
+    assert.equal((await call('/settings', 'GET', cookies.training)).status, 403)
     assert.equal((await call(path, 'PATCH', admin, { isLocked: true })).status, 200)
     assert.equal((await call('/auth/me', 'GET', cookies.training)).status, 401)
     assert.equal((await login('training')).status, 401)
@@ -149,8 +185,8 @@ test('API đăng nhập và phân quyền', async t => {
     assert.equal((await login('training')).status, 401)
   })
   await t.test('5 lần sai chặn lần tiếp theo cho đúng tài khoản và IP', async () => {
-    for (let i = 0; i < 5; i++) assert.equal((await login('student_affairs', 'wrong')).status, 401)
-    const blocked = await login(' STUDENT_AFFAIRS ')
+    for (let i = 0; i < 5; i++) assert.equal((await login('temp', 'wrong')).status, 401)
+    const blocked = await login(' TEMP ')
     assert.equal(blocked.status, 429)
     assert.ok(Number(blocked.headers.get('retry-after')) > 0)
     assert.equal((await login('super_admin')).status, 200)

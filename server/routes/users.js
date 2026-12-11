@@ -19,7 +19,7 @@ function accountFields(body) {
   return fields
 }
 
-router.get('/', async (req, res) => res.json((await User.find().sort({ username: 1 })).map(publicUser)))
+router.get('/', async (req, res) => res.json((await User.find({ role: { $in: ROLES } }).sort({ username: 1 })).map(publicUser)))
 router.post('/', async (req, res) => {
   const fields = accountFields(req.body ?? {})
   const passwordHash = await hashPassword(req.body?.password)
@@ -33,7 +33,7 @@ async function modifyAccount(req, remove) {
     if (!actor || actor.isLocked || actor.sessionVersion !== req.user.sessionVersion) throw httpError(401, 'Cần đăng nhập')
     if (actor.role !== 'super_admin') throw httpError(403, 'Không đủ quyền')
     const user = await User.findById(req.params.id).session(session)
-    if (!user) throw httpError(404, 'Không tìm thấy tài khoản')
+    if (!user || !ROLES.includes(user.role)) throw httpError(404, 'Không tìm thấy tài khoản')
     const wasActiveAdmin = user.role === 'super_admin' && !user.isLocked
     user.set(fields)
     if (wasActiveAdmin && (remove || user.role !== 'super_admin' || user.isLocked)) {
@@ -52,9 +52,9 @@ router.delete('/:id', async (req, res) => {
 })
 router.post('/:id/reset-password', async (req, res) => {
   const passwordHash = await hashPassword(req.body?.password)
-  const user = await User.findByIdAndUpdate(req.params.id,
+  const user = await User.findOneAndUpdate({ _id: req.params.id, role: { $in: ROLES } },
     { $set: { passwordHash, mustChangePassword: true }, $inc: { sessionVersion: 1 } }, { returnDocument: 'after' })
-  if (!user) throw httpError(404, 'Không tìm thấy tài khoản')
+  if (!user || !ROLES.includes(user.role)) throw httpError(404, 'Không tìm thấy tài khoản')
   res.json(publicUser(user))
 })
 export default router

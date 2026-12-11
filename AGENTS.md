@@ -27,11 +27,11 @@
 - Mọi trạng thái tính bằng `server/rules/`. Không tính lại ở frontend, không lưu vào database.
 
 ## Phân quyền (không có vai trò sinh viên)
-| Quyền | super_admin | training (Phòng Đào tạo) | student_affairs (Phòng QLSV) |
-|---|---|---|---|
-| Xem, dashboard, export, thông báo | có | có | có |
-| Thêm/sửa/xóa danh mục, hồ sơ SV; import | có | có | không |
-| Tài khoản, phân quyền, cài đặt | có | không | không |
+| Quyền | super_admin | training (Phòng Đào tạo) |
+|---|---|---|
+| Xem, dashboard, export, thông báo | có | có |
+| Thêm/sửa/xóa danh mục, hồ sơ SV; import | có | có |
+| Tài khoản, phân quyền, cài đặt | có | không |
 
 Phải kiểm tra quyền ở API, không chỉ ẩn nút trên giao diện.
 
@@ -40,7 +40,7 @@ Phải kiểm tra quyền ở API, không chỉ ẩn nút trên giao diện.
 - Script tạo super admin đầu tiên, lấy tài khoản và mật khẩu từ biến môi trường.
 - Super admin tạo, sửa, khóa, xóa, đặt lại mật khẩu; nhập mật khẩu tạm khi tạo hoặc đặt lại. Không có đăng ký.
 - Đổi mật khẩu lần đầu, bật/tắt được trong cài đặt (`Setting.forcePasswordChange`).
-- Khi xong: sai quyền trả 403, chưa đăng nhập trả 401, có kiểm thử API cho cả 3 vai trò.
+- Khi xong: sai quyền trả 403, chưa đăng nhập trả 401, có kiểm thử API cho cả 2 vai trò.
 
 ## Giai đoạn 2: Giao diện
 - Tham chiếu thiết kế Stitch trong `design/`. Chuyển thành component React, dùng dữ liệu từ API, không để dữ liệu mẫu viết cứng.

@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken'
-import User from '../models/User.js'
+import User, { ROLES } from '../models/User.js'
 import { forceChangeEnabled } from '../services/accounts.js'
 import { httpError } from '../services/errors.js'
 
@@ -17,7 +17,7 @@ export async function authenticate(req, res, next) {
     throw httpError(401, 'Cần đăng nhập')
   }
   const user = await User.findById(claims.sub)
-  if (!user || user.isLocked || claims.version !== (user.sessionVersion ?? 0)) throw httpError(401, 'Cần đăng nhập')
+  if (!user || !ROLES.includes(user.role) || user.isLocked || claims.version !== (user.sessionVersion ?? 0)) throw httpError(401, 'Cần đăng nhập')
   req.user = user
   next()
 }

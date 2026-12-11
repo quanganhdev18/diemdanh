@@ -19,12 +19,12 @@ export default function AppLayout({ user, logout }) {
   const [version, setVersion] = useState(0)
   const [year, setYear] = useState('')
   const [term, setTerm] = useState('')
-  const options = useLoad('/options', version)
+  const options = useLoad('/options', version, { keepPrevious: true })
   const notices = useLoad('/notifications', version)
   const { pathname } = useLocation()
   const schoolYear = year || options.data?.years[0] || ''
   const semester = term || options.data?.classes.find(c => c.schoolYear === schoolYear)?.term || 'Spring'
-  const canWrite = user.role !== 'student_affairs'
+  const canWrite = ['super_admin', 'training'].includes(user.role)
   const admin = user.role === 'super_admin'
   const visible = links.filter(([path]) => (path !== '/import' || canWrite) &&
     (!['/accounts','/settings','/permissions'].includes(path) || admin))

@@ -19,6 +19,32 @@
     }
   ],
   "paths": {
+    "/api/catalog/students/{id}": {
+      "get": {
+        "summary": "Hồ sơ sinh viên",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "Hồ sơ sinh viên",
+            "content": { "application/json": { "schema": {
+              "type": "object",
+              "properties": {
+                "_id": { "type": "string" },
+                "code": { "type": "string" },
+                "fullName": { "type": "string" },
+                "group": { "type": "string", "nullable": true }
+              }
+            } } }
+          },
+          "400": { "description": "ID không hợp lệ" },
+          "401": { "description": "Cần đăng nhập" },
+          "403": { "description": "Cần đổi mật khẩu" },
+          "404": { "description": "Không tìm thấy sinh viên" }
+        }
+      }
+    },
     "/api/options": {
       "get": {
         "summary": "Danh mục cho bộ lọc",

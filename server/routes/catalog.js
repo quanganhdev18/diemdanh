@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import Student from '../models/Student.js'
 import { allowRoles } from '../middleware/role.js'
 import { getResource, pickFields, removeItem } from '../services/catalog.js'
 import { httpError } from '../services/errors.js'
@@ -19,6 +20,12 @@ router.get('/:resource', async (req, res) => {
     model.countDocuments(filter),
   ])
   res.json({ items, total })
+})
+
+router.get('/students/:id', async (req, res) => {
+  const student = await Student.findById(req.params.id).lean()
+  if (!student) throw httpError(404, 'Không tìm thấy sinh viên')
+  res.json(student)
 })
 
 router.use(allowRoles('super_admin', 'training'))

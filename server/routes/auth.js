@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
-import User from '../models/User.js'
+import User, { ROLES } from '../models/User.js'
 import { authenticate, issueCookie } from '../middleware/auth.js'
 import { forceChangeEnabled, hashPassword, publicUser } from '../services/accounts.js'
 import { httpError } from '../services/errors.js'
@@ -32,7 +32,7 @@ export default function auth() {
     entry.pending++
     try {
       const account = await User.findOne({ username: name }).select('+passwordHash')
-      if (!account || account.isLocked || bcrypt.truncates(password) || !await bcrypt.compare(password, account.passwordHash)) {
+      if (!account || !ROLES.includes(account.role) || account.isLocked || bcrypt.truncates(password) || !await bcrypt.compare(password, account.passwordHash)) {
         const time = Date.now()
         entry.failures.push(time)
         if (entry.failures.length >= 5) entry.until = time + windowMs
@@ -43,7 +43,7 @@ export default function auth() {
         throw httpError(401, 'Sai tài khoản hoặc mật khẩu')
       }
       const user = await User.findOneAndUpdate(
-        { _id: account._id, isLocked: { $ne: true }, passwordHash: account.passwordHash },
+        { _id: account._id, role: { $in: ROLES }, isLocked: { $ne: true }, passwordHash: account.passwordHash },
         { $set: { lastLoginAt: new Date() } }, { returnDocument: 'after' })
       if (!user) throw httpError(401, 'Cần đăng nhập lại')
       entry.failures = []
@@ -66,7 +66,7 @@ export default function auth() {
         !await bcrypt.compare(currentPassword, user.passwordHash)) throw httpError(401, 'Sai mật khẩu hiện tại')
     if (currentPassword === newPassword) throw httpError(400, 'Mật khẩu mới cần khác mật khẩu hiện tại')
     const passwordHash = await hashPassword(newPassword)
-    const updated = await User.findOneAndUpdate({ _id: user._id, passwordHash: user.passwordHash, isLocked: { $ne: true } },
+    const updated = await User.findOneAndUpdate({ _id: user._id, passwordHash: user.passwordHash, role: { $in: ROLES }, isLocked: { $ne: true } },
       { $set: { passwordHash, mustChangePassword: false }, $inc: { sessionVersion: 1 } }, { returnDocument: 'after' })
     if (!updated) throw httpError(401, 'Cần đăng nhập lại')
     issueCookie(req, res, updated)
