@@ -1,12 +1,12 @@
 import mongoose from 'mongoose'
 
-export const MAJORS = ['WD', 'DM', 'GD', 'CN']
-
 const subjectSchema = new mongoose.Schema(
   {
-    code: { type: String, required: true, unique: true, uppercase: true, trim: true },
-    major: { type: String, enum: MAJORS, required: true },
-    totalSessions: { type: Number, enum: [9, 18], required: true },
+    code: { type: String, required: true, unique: true, uppercase: true, trim: true }, // Mã môn
+    name: { type: String, trim: true }, // Tên môn
+    convertedCode: { type: String, uppercase: true, trim: true }, // Mã Chuyển đổi
+    major: { type: mongoose.Schema.Types.ObjectId, ref: 'Major' },
+    totalSessions: { type: Number, enum: [9, 18], default: 18 },
   },
   { timestamps: true },
 )

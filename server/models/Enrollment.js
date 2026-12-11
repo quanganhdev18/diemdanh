@@ -1,13 +1,27 @@
 import mongoose from 'mongoose'
 
+const { Schema } = mongoose
+
+const attendanceSchema = new Schema(
+  {
+    date: { type: Date, required: true }, // Ngày học
+    shift: { type: Number, required: true }, // Ca học
+    status: { type: String, enum: ['present', 'absent', 'makeup'], required: true },
+    teacher: { type: Schema.Types.ObjectId, ref: 'Teacher' },
+    room: { type: Schema.Types.ObjectId, ref: 'Room' },
+    note: String, // ghi chú
+    lessonNote: String, // ghi chú buổi học
+  },
+  { _id: false },
+)
+
 const score = { type: Number, min: 0, max: 10, default: null }
 
-const enrollmentSchema = new mongoose.Schema(
+const enrollmentSchema = new Schema(
   {
-    student: { type: mongoose.Schema.Types.ObjectId, ref: 'Student', required: true },
-    class: { type: mongoose.Schema.Types.ObjectId, ref: 'Class', required: true },
-    // phần tử thứ i là buổi i+1, null = chưa học
-    sessions: [{ type: String, enum: ['present', 'absent', 'makeup', null] }],
+    student: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
+    class: { type: Schema.Types.ObjectId, ref: 'CourseClass', required: true },
+    attendance: [attendanceSchema],
     componentScore: score,
     examScore: score,
   },

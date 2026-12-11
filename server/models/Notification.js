@@ -6,7 +6,7 @@ const notificationSchema = new mongoose.Schema(
     message: { type: String, required: true },
     recipient: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     student: { type: mongoose.Schema.Types.ObjectId, ref: 'Student' },
-    class: { type: mongoose.Schema.Types.ObjectId, ref: 'Class' },
+    class: { type: mongoose.Schema.Types.ObjectId, ref: 'CourseClass' },
     readAt: { type: Date, default: null },
   },
   { timestamps: true },
