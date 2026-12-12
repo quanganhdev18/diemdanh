@@ -4,7 +4,7 @@ export default function Permissions() {
   const rows = [
     {name:'Xem dữ liệu và xuất báo cáo toàn trường',allow:['super_admin','training']},
     {name:'Xem và quản lý tất cả sự kiện',allow:['super_admin','training']},
-    {name:'Xem và cập nhật ảnh sự kiện được giao trực tiếp',allow:Object.keys(roles)},
+    {name:'Thêm, sửa, xóa thư mục và ảnh trong sự kiện được phép truy cập',allow:Object.keys(roles)},
     {name:'Giao sự kiện',allow:['super_admin','training']},
     {name:'Phân công bộ môn và chuyên ngành',allow:['super_admin']},
     {name:'Quản lý danh mục, hồ sơ sinh viên, import',allow:['super_admin','training']},

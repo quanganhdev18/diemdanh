@@ -7,5 +7,7 @@ const schema = new Schema({
   assignee: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   photo: { type: image, select: false },
   photoUpdatedAt: Date,
+  folders: [{ name: { type: String, required: true, maxlength: 120 } }],
+  galleryRevision: { type: Number, select: false },
 }, { timestamps: true })
 export default mongoose.model('AcademicEvent', schema)

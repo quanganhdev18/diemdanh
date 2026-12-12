@@ -1,0 +1,9 @@
+$kind: http-request
+name: delete-event-folders
+method: DELETE
+url: '{{baseUrl}}/api/events/000000000000000000000001/folders/000000000000000000000001'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Yêu cầu đăng nhập", () => pm.response.to.have.status(401));

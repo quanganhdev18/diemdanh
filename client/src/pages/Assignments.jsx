@@ -1,3 +1,4 @@
+import EventGallery from '../components/EventGallery'
 import { useEffect, useState } from 'react'
 import { api, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
@@ -37,10 +38,6 @@ export default function Assignments({ departments = false }) {
     if(departments) body.majors = form.getAll('majors')
     send(base+(edit._id?'/'+edit._id:''),edit._id?(departments?'PUT':'PATCH'):'POST',body)
   }
-  function photo(e,id) {
-    e.preventDefault()
-    send('/events/'+id+'/photo','PUT',new FormData(e.currentTarget))
-  }
   const person = id => {
     if (heads.loading) return 'Đang tải…'
     const assigned = heads.data?.find(h=>h._id===id)
@@ -54,9 +51,8 @@ export default function Assignments({ departments = false }) {
     {list.data?.map(item=><section className="panel" key={item._id}><div className="page-head"><h2>{item.name}</h2>
     {canWrite && <button onClick={()=>{setError('');setEdit(item)}}>Phân công</button>}</div>
     <p>Phụ trách · {canWrite ? person(departments?item.head:item.assignee) : [user.fullName,user.username].filter(Boolean).join(' · ')}</p>
-    {departments ? <p>Chuyên ngành · {options.majors.filter(m=>item.majors.includes(m._id)).map(m=>m.name).join(', ') || '—'}</p> : <>
-    {item.photoUpdatedAt && <img style={{maxWidth:'100%',maxHeight:320}} alt={'Ảnh '+item.name} src={'/api/events/'+item._id+'/photo?v='+encodeURIComponent(item.photoUpdatedAt)}/>}
-    <form onSubmit={e=>photo(e,item._id)}><label>Ảnh sự kiện (PNG hoặc JPEG, tối đa 5 MB)<input type="file" name="photo" accept="image/png,image/jpeg" required/></label><button disabled={busy}>Cập nhật ảnh</button></form></>}</section>)}
+    {departments ? <p>Chuyên ngành · {options.majors.filter(m=>item.majors.includes(m._id)).map(m=>m.name).join(', ') || '—'}</p> :
+      <EventGallery event={item} version={version} refresh={()=>setVersion(v=>v+1)}/>}</section>)}
     {edit && <Modal title={edit._id?'Phân công':'Thêm '+label.toLowerCase()} close={()=>setEdit(null)}><form onSubmit={save}>
       {(!edit._id || departments) && <label>Tên {label.toLowerCase()}<input name="name" required defaultValue={edit.name}/></label>}
       <label>Trưởng bộ môn<select name={departments?'head':'assignee'} required={!departments} defaultValue={edit.head || edit.assignee || ''}>

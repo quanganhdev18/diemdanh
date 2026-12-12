@@ -374,6 +374,397 @@
             "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
           }
         }
+      },
+      "delete": {
+        "summary": "Xóa ảnh bìa cũ",
+        "responses": {
+          "204": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/gallery": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Danh sách ảnh và thư mục sự kiện",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/folders": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Thêm thư mục",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/folders/{folderId}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "folderId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "summary": "Đổi tên thư mục",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Xóa thư mục và ảnh trong thư mục",
+        "responses": {
+          "204": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Số lượng ảnh đã thay đổi"
+          }
+        },
+        "parameters": [
+          {
+            "name": "count",
+            "in": "query",
+            "description": "Số ảnh được xác nhận khi xóa",
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ]
+      }
+    },
+    "/api/events/{id}/photos": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Tải tối đa 10 ảnh PNG hoặc JPEG, mỗi ảnh tối đa 5 MB",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "photos"
+                ],
+                "properties": {
+                  "photos": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "format": "binary"
+                    },
+                    "minItems": 1,
+                    "maxItems": 10
+                  },
+                  "folder": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/photos/{photoId}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        },
+        {
+          "name": "photoId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Xem ảnh",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Đổi tên và chuyển thư mục ảnh",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "folder": {
+                    "type": "string",
+                    "nullable": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      },
+      "put": {
+        "summary": "Thay ảnh",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "photo"
+                ],
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Xóa ảnh",
+        "responses": {
+          "204": {
+            "description": "Thành công"
+          },
+          "400": {
+            "description": "Dữ liệu không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "404": {
+            "description": "Không tìm thấy trong phạm vi được giao"
+          },
+          "409": {
+            "description": "Trùng tên thư mục"
+          }
+        }
       }
     }
   }

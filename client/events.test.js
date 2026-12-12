@@ -22,3 +22,18 @@ test('Trưởng bộ môn chỉ thấy sự kiện được giao và nút đăng
     assert.match(render(path),/<main[^>]*><\/main>/,path)
   }
 })
+
+test('Thư viện sự kiện giữ ảnh bìa cũ và cho phép thay, xóa', async t => {
+  const vite = await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {default:Gallery} = await vite.ssrLoadModule('/src/components/EventGallery.jsx')
+  const event = {_id:'test',name:'Ngày hội'}
+  const empty = renderToStaticMarkup(h(Gallery,{event}))
+  assert.match(empty,/Thư viện ảnh/)
+  assert.match(empty,/Thêm ảnh bìa/)
+  event.photoUpdatedAt='2026-12-12'
+  const cover = renderToStaticMarkup(h(Gallery,{event}))
+  assert.match(cover,/Thay ảnh bìa/)
+  assert.match(cover,/Xóa ảnh bìa/)
+  assert.ok(cover.includes('/api/events/test/photo?v=2026-12-12'))
+})

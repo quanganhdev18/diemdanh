@@ -1,3 +1,4 @@
+import { registerGallery } from './gallery.js'
 import { Router } from 'express'
 import multer from 'multer'
 import mongoose from 'mongoose'
@@ -68,4 +69,5 @@ eventAccess.put('/events/:id/photo',upload.single('photo'), async (req,res) => {
   if (!result.matchedCount) throw httpError(404,'Không tìm thấy sự kiện')
   res.status(204).end()
 })
+registerGallery(eventAccess, eventFilter)
 export default router

@@ -14,13 +14,22 @@ Lệnh dùng kết nối MongoDB trong `server/.env`. Khi tạo mới, terminal 
 |---|---|---|
 | `superadmin` | Super admin | Quản trị hệ thống, tạo bộ môn, gán chuyên ngành và người phụ trách |
 | `quanlydaotao` | Quản lý đào tạo | Dữ liệu học vụ toàn trường, import và giao sự kiện |
-| `truongbomon` | Trưởng bộ môn | Chỉ xem và cập nhật ảnh sự kiện được giao trực tiếp |
+| `truongbomon` | Trưởng bộ môn | Chỉ xem sự kiện được giao trực tiếp và quản lý thư mục, ảnh trong các sự kiện đó |
 
 **Phân công sau khi tạo tài khoản**
 
 1. Đăng nhập bằng Super admin, mở **Bộ môn → Thêm bộ môn**. Nhập tên thật, chọn các chuyên ngành và chọn tài khoản Trưởng bộ môn. Dùng **Phân công** để cập nhật.
 2. Super Admin hoặc Quản lý đào tạo mở **Sự kiện → Thêm sự kiện**, nhập tên và chọn người phụ trách. Có thể giao lại bằng **Phân công**.
-3. Trưởng bộ môn mở **Sự kiện**, chọn ảnh JPEG hoặc PNG (tối đa 5 MB) và bấm **Cập nhật ảnh**. Khi chưa có phân công, danh sách sẽ trống. Danh sách gồm mọi sự kiện được giao cho tài khoản đang đăng nhập, kể cả sự kiện cũ. Khi chuyển người phụ trách, người cũ mất quyền xem và cập nhật ảnh. Danh sách tự tải lại khi quay lại cửa sổ hoặc mỗi 30 giây khi trang đang mở. Bấm **Làm mới** để kiểm tra ngay.
+3. Trưởng bộ môn mở **Sự kiện được giao**. Khi chưa có phân công, danh sách sẽ trống. Danh sách gồm mọi sự kiện được giao cho tài khoản đang đăng nhập, kể cả sự kiện cũ. Khi chuyển người phụ trách, người cũ mất quyền xem và cập nhật ảnh. Danh sách tự tải lại khi quay lại cửa sổ hoặc mỗi 30 giây khi trang đang mở. Bấm **Làm mới** để kiểm tra ngay.
+
+### Thư viện ảnh sự kiện
+
+Cả ba vai trò có thể quản lý ảnh trong phạm vi sự kiện được phép truy cập. Các thay đổi được chia sẻ giữa những người có quyền với sự kiện.
+
+1. Mở **Thư viện ảnh → ＋ Thư mục** để tạo thư mục. Chọn thư mục rồi bấm **Tải ảnh lên**. Mỗi lần tối đa 10 ảnh PNG hoặc JPEG, mỗi ảnh tối đa 5 MB. Có thể chọn **Chưa phân loại**.
+2. Bấm ảnh để xem lớn, **Sửa** để đổi tên hoặc chuyển thư mục, **Thay ảnh** để thay nội dung và giữ tên. Ảnh cũ trước bản nâng cấp được giữ làm ảnh bìa.
+3. Chọn thư mục để đổi tên hoặc xóa. Xóa thư mục sẽ xóa vĩnh viễn tất cả ảnh bên trong sau khi xác nhận. Có thể chuyển ảnh cần giữ sang thư mục khác trước khi xóa.
+4. Máy chủ cần MongoDB Atlas hoặc replica set để lưu các thay đổi thư viện trong giao dịch.
 
 
 ## Tài khoản đăng nhập của tôi là gì?

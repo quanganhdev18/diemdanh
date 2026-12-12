@@ -1,0 +1,17 @@
+.gallery { margin-top:16px; overflow-wrap:anywhere }
+.gallery-cover { display:flex; align-items:center; gap:16px; margin-bottom:16px; flex-wrap:wrap }
+.gallery-cover img { max-height:200px; border-radius:8px; max-width:100% }
+.gallery .remove { color:#ab203a }
+.gallery [role=status] { color:#106553; margin-top:12px }
+.gallery-body { border-top:1px solid var(--line); margin-top:16px; padding-top:16px }
+.gallery .tabs button { max-width:100%; white-space:normal; overflow-wrap:anywhere }
+.gallery .tabs button[aria-pressed=true] { background:#e6f1fb; color:#175fa5 }
+.photo-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(min(215px,100%),1fr)); gap:14px; margin-top:14px }
+.photo-grid article { border-radius:10px; border:1px solid var(--line); overflow:hidden }
+.photo-grid strong { display:block; padding:10px; font-size:13px }
+.photo-grid .actions { padding:0 10px 12px; gap:6px }
+.photo-grid .preview { width:100%; border:0; padding:0; border-radius:0; background:#eff4fa; cursor:zoom-in }
+.photo-grid img { width:100%; aspect-ratio:4/3; object-fit:cover }
+.gallery dialog:has(>a) { width:min(960px,94vw) }
+.gallery dialog img { margin:auto; max-height:70vh; object-fit:contain }
+.gallery dialog input { max-width:100%; min-width:0 }
