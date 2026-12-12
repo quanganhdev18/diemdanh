@@ -7,4 +7,6 @@ const roomSchema = new mongoose.Schema({
   description: { type: String, trim: true },
 })
 
+roomSchema.add({ importMeta: { type: mongoose.Schema.Types.Mixed, select: false } })
+
 export default mongoose.model('Room', roomSchema)

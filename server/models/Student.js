@@ -10,4 +10,6 @@ const studentSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
+studentSchema.add({ importMeta: { type: mongoose.Schema.Types.Mixed, select: false } })
+
 export default mongoose.model('Student', studentSchema)

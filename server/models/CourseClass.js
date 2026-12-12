@@ -27,4 +27,6 @@ const courseClassSchema = new Schema(
 
 courseClassSchema.index({ name: 1, subject: 1, schoolYear: 1, term: 1, block: 1 }, { unique: true })
 
+courseClassSchema.add({ importMeta: { type: mongoose.Schema.Types.Mixed, select: false } })
+
 export default mongoose.model('CourseClass', courseClassSchema)

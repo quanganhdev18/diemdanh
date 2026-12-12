@@ -30,4 +30,6 @@ const enrollmentSchema = new Schema(
 
 enrollmentSchema.index({ student: 1, class: 1 }, { unique: true })
 
+enrollmentSchema.add({ importMeta: { type: mongoose.Schema.Types.Mixed, select: false } })
+
 export default mongoose.model('Enrollment', enrollmentSchema)

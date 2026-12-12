@@ -78,6 +78,11 @@ test('API đăng nhập và phân quyền', async t => {
     cookies[role] = cookieOf(res)
   }
   const admin = cookies.super_admin
+  await t.test('quyền xem và hoàn tác lịch sử import', async () => {
+    assert.equal((await call('/import/history', 'GET', cookies.department_head)).status, 403)
+    assert.equal((await call('/import/history/id/undo', 'POST', cookies.training, {})).status, 403)
+    assert.equal((await call('/import/history?uploadedDate=2026-02-30', 'GET', admin)).status, 400)
+  })
   await t.test('trưởng bộ môn chỉ đọc hồ sơ và sự kiện trong phạm vi được giao', async t => {
     const cookie = cookies.department_head
     const own = new mongoose.Types.ObjectId().toString()

@@ -11,4 +11,6 @@ const subjectSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
+subjectSchema.add({ importMeta: { type: mongoose.Schema.Types.Mixed, select: false } })
+
 export default mongoose.model('Subject', subjectSchema)

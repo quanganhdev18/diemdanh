@@ -1,0 +1,9 @@
+$kind: http-request
+name: undoImport
+method: POST
+url: '{{baseUrl}}/api/import/history/000000000000000000000001/undo'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test('Yêu cầu đăng nhập', () => pm.response.to.have.status(401));

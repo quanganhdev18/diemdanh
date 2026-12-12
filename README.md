@@ -120,3 +120,19 @@ Kiểm tra danh sách trước khi commit, đặc biệt các file mới như `s
 Mở URL HTTPS Render cấp, thêm `/api/health` vào cuối đường dẫn. Kết quả mong đợi là `{"ok":true}`. Mở lại trang gốc, đăng nhập và thử tải lại trang `/warnings`. Nếu database mới chưa có tài khoản, chạy bước tạo tài khoản ở đầu tài liệu từ máy có quyền truy cập Atlas và trỏ đúng database.
 
 Nếu dịch vụ đã được tạo thủ công bằng **Web Service**, vào **Settings**, để trống **Root Directory**, sao chép Build Command và Start Command từ `render.yaml`, đặt **Health Check Path** là `/api/health`. Trong **Environment**, đặt đủ bốn biến ở bước 2, tự tạo giá trị ngẫu nhiên riêng cho `JWT_SECRET`. Lưu rồi triển khai lại.
+
+## Nhập dữ liệu theo ngày
+
+Super admin và Quản lý đào tạo vào **Import dữ liệu**, chọn năm học, học kỳ rồi nhập lần lượt lớp môn, điểm danh và điểm. Hỗ trợ Excel, CSV hoặc Google Sheets.
+
+- **Ngày dữ liệu** là ngày chốt của file, mặc định là hôm nay theo giờ Việt Nam. Khi nhập lại file cũ, chọn đúng ngày chốt cũ. **Ngày upload** là thời điểm máy chủ nhận lần xác nhận, được ghi tự động.
+- **Bổ sung ô trống** giữ giá trị đã có, cho phép đổi Vắng thành Bù. **Ghi đè** cho phép thay đổi giá trị đã có khi ngày dữ liệu bằng hoặc mới hơn. File cũ vẫn có thể bổ sung buổi hoặc điểm còn thiếu. Ô tùy chọn trống không xóa dữ liệu.
+- Mỗi trường được so sánh riêng. Khi file mới hơn xác nhận cùng giá trị, hệ thống cập nhật mốc ngày của trường đó. Dữ liệu có trước bản nâng cấp chưa có mốc ngày, nên xem kỹ trước khi chọn ghi đè.
+- Bấm **Xem trước** để so sánh dữ liệu cũ, nội dung file và kết quả dự kiến. Nếu có dòng lỗi, sửa file rồi xem lại. Bấm **Xác nhận nhập** để lưu toàn bộ trong một giao dịch MongoDB (Atlas hoặc replica set).
+- Mở **Lịch sử import** để lọc theo ngày upload, năm học, học kỳ hoặc loại dữ liệu. Chỉ Super admin được hoàn tác. Nếu bản ghi đã thay đổi hoặc hoàn tác làm mất liên kết, hệ thống từ chối cả lần hoàn tác.
+
+### Tự kiểm tra trên dữ liệu mẫu
+
+Dùng lớp môn thử nghiệm có lịch học bao gồm ngày 10 và 12 tháng 12 năm 2026. Với cùng sinh viên PA00001 và cùng lớp môn, nhập trạng thái 0 vào ngày 10/12, rồi nhập file ngày 12/12 cũng có trạng thái 0. Kiểm tra tổng vắng là 2. Nhập lại file thứ hai, tổng vẫn là 2. Đổi trạng thái ngày 12/12 thành 1 và chọn Ghi đè với cùng ngày dữ liệu, tổng còn 1. Hoàn tác lần sửa này để trở về 2.
+
+Mỗi buổi được nhận diện theo sinh viên, lớp môn, ngày học và ca. Hai ca khác nhau trong cùng ngày là hai buổi. Trạng thái 0 là vắng, 1 là có mặt, 2 là bù.

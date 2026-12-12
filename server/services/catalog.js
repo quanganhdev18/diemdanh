@@ -34,7 +34,7 @@ export function getResource(name) {
 
 // Chỉ nhận các trường có trong schema
 export function pickFields(model, body = {}) {
-  const blocked = ['_id', '__v', 'createdAt', 'updatedAt']
+  const blocked = ['importMeta', '_id', '__v', 'createdAt', 'updatedAt']
   return Object.fromEntries(
     Object.entries(body).filter(([key]) => model.schema.paths[key] && !blocked.includes(key)),
   )

@@ -1,0 +1,532 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Academic imports",
+    "version": "1.0.0"
+  },
+  "components": {
+    "securitySchemes": {
+      "session": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "session"
+      }
+    }
+  },
+  "security": [
+    {
+      "session": []
+    }
+  ],
+  "paths": {
+    "/api/import/{type}": {
+      "post": {
+        "summary": "Preview or confirm an import",
+        "operationId": "importData",
+        "parameters": [
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "classes",
+                "attendance",
+                "scores"
+              ]
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "Provide file or Google Sheets url. Pass previewId with commit=true to reject stale previews.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "schoolYear": {
+                    "type": "string"
+                  },
+                  "term": {
+                    "type": "string",
+                    "enum": [
+                      "Spring",
+                      "Summer",
+                      "Fall"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fill",
+                      "overwrite"
+                    ]
+                  },
+                  "dataDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "commit": {
+                    "type": "boolean"
+                  },
+                  "previewId": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "schoolYear",
+                  "term"
+                ]
+              }
+            },
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "url": {
+                    "type": "string"
+                  },
+                  "schoolYear": {
+                    "type": "string"
+                  },
+                  "term": {
+                    "type": "string",
+                    "enum": [
+                      "Spring",
+                      "Summer",
+                      "Fall"
+                    ]
+                  },
+                  "mode": {
+                    "type": "string",
+                    "enum": [
+                      "fill",
+                      "overwrite"
+                    ]
+                  },
+                  "dataDate": {
+                    "type": "string",
+                    "format": "date"
+                  },
+                  "commit": {
+                    "type": "boolean"
+                  },
+                  "previewId": {
+                    "type": "string"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                },
+                "required": [
+                  "schoolYear",
+                  "term"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "previewId": {
+                      "type": "string"
+                    },
+                    "committed": {
+                      "type": "boolean"
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "added": {
+                          "type": "integer"
+                        },
+                        "overwritten": {
+                          "type": "integer"
+                        },
+                        "kept": {
+                          "type": "integer"
+                        },
+                        "invalid": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "valid": {
+                          "type": "integer"
+                        },
+                        "blocked": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "rows": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "line": {
+                            "type": "integer"
+                          },
+                          "action": {
+                            "type": "string"
+                          },
+                          "errors": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            }
+                          },
+                          "changes": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "field": {
+                                  "type": "string"
+                                },
+                                "action": {
+                                  "type": "string"
+                                },
+                                "blocked": {
+                                  "type": "boolean"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/history": {
+      "get": {
+        "summary": "List imports by Vietnam upload date",
+        "operationId": "importHistory",
+        "parameters": [
+          {
+            "name": "uploadedDate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "schoolYear",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "Spring",
+                "Summer",
+                "Fall"
+              ]
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "classes",
+                "attendance",
+                "scores"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "_id": {
+                            "type": "string"
+                          },
+                          "schoolYear": {
+                            "type": "string"
+                          },
+                          "term": {
+                            "type": "string",
+                            "enum": [
+                              "Spring",
+                              "Summer",
+                              "Fall"
+                            ]
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "fill",
+                              "overwrite"
+                            ]
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "classes",
+                              "attendance",
+                              "scores"
+                            ]
+                          },
+                          "dataDate": {
+                            "type": "string",
+                            "format": "date"
+                          },
+                          "uploadedAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "username": {
+                            "type": "string"
+                          },
+                          "summary": {
+                            "type": "object",
+                            "properties": {
+                              "added": {
+                                "type": "integer"
+                              },
+                              "overwritten": {
+                                "type": "integer"
+                              },
+                              "kept": {
+                                "type": "integer"
+                              },
+                              "invalid": {
+                                "type": "integer"
+                              },
+                              "total": {
+                                "type": "integer"
+                              },
+                              "valid": {
+                                "type": "integer"
+                              },
+                              "blocked": {
+                                "type": "integer"
+                              }
+                            }
+                          },
+                          "changedDocuments": {
+                            "type": "integer"
+                          },
+                          "undoneAt": {
+                            "type": "string",
+                            "format": "date-time"
+                          },
+                          "undoneBy": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    },
+                    "hasMore": {
+                      "type": "boolean"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/import/history/{id}/undo": {
+      "post": {
+        "summary": "Undo an import as super_admin",
+        "operationId": "undoImport",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string"
+                    },
+                    "schoolYear": {
+                      "type": "string"
+                    },
+                    "term": {
+                      "type": "string",
+                      "enum": [
+                        "Spring",
+                        "Summer",
+                        "Fall"
+                      ]
+                    },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "fill",
+                        "overwrite"
+                      ]
+                    },
+                    "type": {
+                      "type": "string",
+                      "enum": [
+                        "classes",
+                        "attendance",
+                        "scores"
+                      ]
+                    },
+                    "dataDate": {
+                      "type": "string",
+                      "format": "date"
+                    },
+                    "uploadedAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "username": {
+                      "type": "string"
+                    },
+                    "summary": {
+                      "type": "object",
+                      "properties": {
+                        "added": {
+                          "type": "integer"
+                        },
+                        "overwritten": {
+                          "type": "integer"
+                        },
+                        "kept": {
+                          "type": "integer"
+                        },
+                        "invalid": {
+                          "type": "integer"
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "valid": {
+                          "type": "integer"
+                        },
+                        "blocked": {
+                          "type": "integer"
+                        }
+                      }
+                    },
+                    "changedDocuments": {
+                      "type": "integer"
+                    },
+                    "undoneAt": {
+                      "type": "string",
+                      "format": "date-time"
+                    },
+                    "undoneBy": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
