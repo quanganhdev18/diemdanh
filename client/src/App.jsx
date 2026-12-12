@@ -4,6 +4,7 @@ import { api } from './api/http'
 import Login from './pages/Login'
 import AppLayout from './components/layout/AppLayout'
 import './App.css'
+import './priority.css'
 
 export default function App() {
   const [user,setUser] = useState(undefined)

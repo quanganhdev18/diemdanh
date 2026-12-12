@@ -1,0 +1,74 @@
+.priority-status:empty { display:none }
+.priority-link, .dropout-tag {
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+  border-radius:20px;
+  color:#9d2435;
+  background:#ffebed;
+  padding:5px 10px;
+  font-size:13px;
+  line-height:1.45;
+  font-weight:650;
+  text-decoration:none;
+}
+.priority-link::before {
+  content:'';
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#bc2440;
+}
+.priority-link:hover { background:#ffdde1 }
+.bell-priority { color:#b01d37 }
+.dropout-tag { margin-right:8px; white-space:nowrap }
+.metrics article.metric-urgent { border-top-color:#bf2942; background:#fff5f6 }
+.metric-urgent strong, .metric-urgent span, .tabs .tab-priority { color:#a71e36 }
+.tabs .tab-priority[aria-pressed=true] { background:#ffedef; border-color:#e89aa7; color:#931d31 }
+.dropout-panel {
+  background:white;
+  border:1px solid #edb6bf;
+  border-left:4px solid #bd2841;
+  border-radius:12px;
+  overflow:hidden;
+  margin-bottom:20px;
+}
+.dropout-head, .dropout-detail {
+  padding:16px 20px;
+  background:#fff4f5;
+  color:#932035;
+}
+.dropout-head { display:flex; align-items:center; gap:12px }
+.dropout-head svg { flex:none }
+.dropout-panel h2 { margin:0; font-size:18px; line-height:1.4 }
+.dropout-head p { font-size:13px; margin:3px 0 0; color:#774650 }
+.dropout-head .button { margin-left:auto; color:#922339; border-color:#eeb9c1; white-space:nowrap }
+.dropout-panel li {
+  padding:13px 20px;
+  border-top:1px solid #f3dfe2;
+  display:grid;
+  grid-template-columns:minmax(170px,1fr) 2fr auto;
+  gap:16px;
+  align-items:center;
+  line-height:1.55;
+}
+.dropout-panel li:hover { background:#fffafb }
+.dropout-panel li a { text-decoration:none; font-weight:600 }
+.dropout-panel li a:hover { text-decoration:underline }
+.dropout-panel li span { display:block; color:#52657a; font-weight:400; font-size:13px }
+.dropout-panel li p { margin:0; overflow-wrap:anywhere }
+.dropout-panel li p + p { margin-top:4px }
+.panel .dropout-panel { margin-bottom:0 }
+@media(max-width:900px) {
+  .semester { flex-wrap:wrap; justify-content:flex-end; max-width:100% }
+  .priority-status:not(:empty) { order:1; width:100%; text-align:right }
+  .dropout-head { flex-wrap:wrap; padding:14px; gap:8px }
+  .dropout-head div { flex:1 1 160px }
+  .dropout-head .button { font-size:13px; padding:6px 9px }
+  .dropout-panel li { grid-template-columns:1fr auto; padding:12px 14px; gap:6px }
+  .dropout-panel li div { grid-column:1 / -1; grid-row:2 }
+  .student-link { font-size:13px }
+  .dropout-panel h2 { font-size:16px }
+}
+
+.priority-classes { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:13px; margin-top:3px }
