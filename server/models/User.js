@@ -1,6 +1,6 @@
 import mongoose from 'mongoose'
 
-export const ROLES = ['super_admin', 'training']
+export const ROLES = ['super_admin', 'training', 'department_head']
 
 const userSchema = new mongoose.Schema(
   {

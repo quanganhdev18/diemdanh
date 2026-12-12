@@ -10,7 +10,7 @@ const router = Router()
 router.get('/', async (req, res) => {
   const type = req.query.type ? String(req.query.type) : null
   if (type && !Object.hasOwn(WARNING_TYPES, type)) throw httpError(400, 'type không hợp lệ')
-  let rows = await semesterRows(req.query)
+  let rows = await semesterRows(req.query, req.scope)
   if (type) rows = rows.filter(WARNING_TYPES[type])
 
   const header = ['Mã SV', 'Họ tên', 'Lớp SV', 'Lớp môn', 'Mã môn', 'Số buổi vắng', 'Tổng số buổi',

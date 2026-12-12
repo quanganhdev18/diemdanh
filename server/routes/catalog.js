@@ -11,7 +11,8 @@ const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 router.get('/:resource', async (req, res) => {
   const { model, search } = getResource(req.params.resource)
   const { q, page = 1, limit = 20, ...query } = req.query
-  const filter = pickFields(model, query)
+  const searchFilter = pickFields(model, query)
+  const filter = req.scope ? { $and: [req.scope[req.params.resource], searchFilter] } : searchFilter
   if (q) filter.$or = search.map((f) => ({ [f]: new RegExp(escapeRegex(String(q)), 'i') }))
   const size = Math.min(Math.max(Number(limit) || 20, 1), 200)
   const skip = (Math.max(Number(page) || 1, 1) - 1) * size
@@ -23,7 +24,7 @@ router.get('/:resource', async (req, res) => {
 })
 
 router.get('/students/:id', async (req, res) => {
-  const student = await Student.findById(req.params.id).lean()
+  const student = await (req.scope ? Student.findOne({ _id: req.params.id, ...req.scope.students }) : Student.findById(req.params.id)).lean()
   if (!student) throw httpError(404, 'Không tìm thấy sinh viên')
   res.json(student)
 })

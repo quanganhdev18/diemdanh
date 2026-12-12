@@ -1,0 +1,10 @@
+import mongoose from 'mongoose'
+const { Schema } = mongoose
+const image = new Schema({ data: Buffer, type: String }, { _id: false })
+const schema = new Schema({
+  name: { type: String, trim: true, required: true },
+  assignee: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
+  photo: { type: image, select: false },
+  photoUpdatedAt: Date,
+}, { timestamps: true })
+export default mongoose.model('AcademicEvent', schema)

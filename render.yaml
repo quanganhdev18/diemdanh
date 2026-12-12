@@ -3,9 +3,8 @@ services:
     name: diemdanh-app
     runtime: node
     plan: free
-    rootDir: server
-    buildCommand: npm ci
-    startCommand: npm start
+    buildCommand: npm --prefix server ci && npm --prefix client ci --include=dev && npm --prefix client run build
+    startCommand: npm --prefix server start
     healthCheckPath: /api/health
     envVars:
       - key: NODE_ENV

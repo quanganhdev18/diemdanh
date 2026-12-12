@@ -5,6 +5,7 @@ import { useLoad } from '../../api/http'
 import Reports from '../../pages/Dashboard'
 import Catalog from '../../pages/Catalog'
 import ImportPage from '../../pages/Import'
+import Assignments from '../../pages/Assignments'
 import Accounts from '../../pages/admin/Accounts'
 import Settings from '../../pages/admin/Settings'
 import Permissions from '../../pages/admin/Permissions'
@@ -13,7 +14,7 @@ import DataTable from '../ui/DataTable'
 
 const links = [['/', 'Tổng quan','▦'],['/warnings','Cảnh báo','△'],['/catalog','Quản lý đào tạo','▤'],
   ['/import','Import dữ liệu','⇧'],['/notifications','Thông báo','♧'],
-  ['/accounts','Tài khoản','◎'],['/permissions','Phân quyền','⊞'],['/settings','Cài đặt','⚙']]
+  ['/events','Sự kiện','▣'],['/departments','Bộ môn','▤'],['/accounts','Tài khoản','◎'],['/permissions','Phân quyền','⊞'],['/settings','Cài đặt','⚙']]
 export default function AppLayout({ user, logout }) {
   const [collapsed, setCollapsed] = useState(false)
   const [version, setVersion] = useState(0)
@@ -27,7 +28,7 @@ export default function AppLayout({ user, logout }) {
   const canWrite = ['super_admin', 'training'].includes(user.role)
   const admin = user.role === 'super_admin'
   const visible = links.filter(([path]) => (path !== '/import' || canWrite) &&
-    (!['/accounts','/settings','/permissions'].includes(path) || admin))
+    (!['/accounts','/settings','/permissions','/departments'].includes(path) || admin))
   const title = links.find(([path]) => path === pathname)?.[1] ?? 'Chi tiết'
   const unread = notices.data?.filter(n => !n.readAt).length
   const value = { user, canWrite, options: options.data, schoolYear, term:semester, setYear, setTerm,
@@ -47,6 +48,8 @@ export default function AppLayout({ user, logout }) {
     <Route path="/classes/:id" element={<Detail key="class" course/>}/>
     <Route path="/notifications" element={<><h1>Thông báo</h1>{notices.error ? <p role="alert">{notices.error}</p> : notices.loading ? <p>Đang tải…</p> :
     <DataTable rows={notices.data} columns={ [['Nội dung','message'],['Ngày tạo',r=>new Date(r.createdAt).toLocaleString('vi-VN')],['Trạng thái',r=>r.readAt?'Đã đọc':'Chưa đọc']] }/>}</>}/>
+    <Route path="/events" element={<Assignments key="events"/>}/>
+    {admin && <Route path="/departments" element={<Assignments key="departments" departments/>}/>}
     {canWrite && <Route path="/import" element={<ImportPage/>}/>}
     {admin && <><Route path="/accounts" element={<Accounts/>}/><Route path="/permissions" element={<Permissions/>}/><Route path="/settings" element={<Settings/>}/></>}
     <Route path="*" element={<Navigate to="/" replace/>}/></Routes>}</main></div></div></Workspace.Provider>

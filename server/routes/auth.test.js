@@ -5,6 +5,8 @@ import { randomBytes } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 import User, { ROLES } from '../models/User.js'
+import Department from '../models/Department.js'
+import AcademicEvent from '../models/AcademicEvent.js'
 import Setting from '../models/Setting.js'
 import Major from '../models/Major.js'
 import CourseClass from '../models/CourseClass.js'
@@ -57,6 +59,7 @@ test('API đăng nhập và phân quyền', async t => {
     t.mock.method(model, 'find', () => ({ lean: () => [] }))
   }
 
+  for (const model of [Department,Subject,StudentGroup,CourseClass,Enrollment]) t.mock.method(model,'distinct',async () => [])
   const server = createApp({ secret: randomBytes(32).toString('hex'), secure: true }).listen(0, '127.0.0.1')
   t.after(() => new Promise(resolve => server.close(resolve)))
   await once(server, 'listening')
@@ -75,8 +78,55 @@ test('API đăng nhập và phân quyền', async t => {
     cookies[role] = cookieOf(res)
   }
   const admin = cookies.super_admin
-  await t.test('chỉ hai vai trò được cấp tài khoản và sử dụng phiên', async () => {
-    assert.deepEqual(ROLES, ['super_admin', 'training'])
+  await t.test('trưởng bộ môn chỉ đọc hồ sơ và sự kiện trong phạm vi được giao', async t => {
+    const cookie = cookies.department_head
+    const own = new mongoose.Types.ObjectId().toString()
+    const other = new mongoose.Types.ObjectId().toString()
+    const caller = users.find(u => u.role === 'department_head')
+    t.mock.method(Department, 'distinct', async (field, filter) => {
+      assert.equal(String(filter.head), String(caller._id))
+      return [own]
+    })
+    t.mock.method(Subject, 'distinct', async (_,filter) => {
+      assert.deepEqual(filter.major.$in, [own])
+      return [own]
+    })
+    t.mock.method(CourseClass, 'distinct', async (_,filter) => {
+      assert.deepEqual(filter.subject.$in, [own])
+      return [own]
+    })
+    t.mock.method(Enrollment, 'distinct', async (_,filter) => {
+      assert.deepEqual(filter.class.$in, [own])
+      return [own]
+    })
+    t.mock.method(Student, 'findOne', filter => ({ lean: () => {
+      assert.deepEqual(filter.$or[1]._id.$in,[own])
+      return filter._id === own ? { _id: own } : null
+    } }))
+    for (const [id,status] of [[own,200],[other,404]]) {
+      assert.equal((await call('/catalog/students/'+id,'GET',cookie)).status,status)
+    }
+    t.mock.method(AcademicEvent, 'find', filter => {
+      assert.equal(String(filter.assignee),String(caller._id))
+      return { sort: () => ({ lean: () => [] }) }
+    })
+    assert.equal((await call('/events','GET',cookie)).status,200)
+    assert.equal((await call('/events','POST',cookie,{})).status,403)
+    assert.equal((await call('/departments','POST',cookie,{})).status,403)
+    assert.equal((await call('/departments','POST',cookies.training,{})).status,403)
+    t.mock.method(AcademicEvent, 'updateOne', async filter => {
+      assert.equal(String(filter.assignee),String(caller._id))
+      return { matchedCount: filter._id === own ? 1 : 0 }
+    })
+    for (const [id,status] of [[own,204],[other,404]]) {
+      const payload = new FormData()
+      payload.set('photo',new Blob([Buffer.from('89504e470d0a1a0a','hex')]),'test.png')
+      const response = await fetch(url+'/events/'+id+'/photo',{ method:'PUT',headers:{ cookie },body:payload })
+      assert.equal(response.status,status)
+    }
+  })
+  await t.test('chỉ ba vai trò được cấp tài khoản và sử dụng phiên', async () => {
+    assert.deepEqual(ROLES, ['super_admin', 'training', 'department_head'])
     const account = new User({ username: 'retired', role: 'training', passwordHash, mustChangePassword: false })
     users.push(account)
     try {
@@ -94,12 +144,12 @@ test('API đăng nhập và phân quyền', async t => {
       users.splice(users.indexOf(account), 1)
     }
   })
-  await t.test('hồ sơ sinh viên cho cả hai vai trò, kể cả khi chưa ghi danh', async t => {
+  await t.test('hồ sơ sinh viên toàn trường cho quản trị và đào tạo, kể cả khi chưa ghi danh', async t => {
     const student = { _id: new mongoose.Types.ObjectId().toString(), code: 'PA00000' }
     t.mock.method(Student, 'findById', id => ({ lean: () => id === student._id ? student : null }))
     const path = '/catalog/students/' + student._id
     assert.equal((await call(path)).status, 401)
-    for (const cookie of Object.values(cookies)) {
+    for (const cookie of [admin,cookies.training]) {
       const response = await call(path, 'GET', cookie)
       assert.equal(response.status, 200)
       assert.deepEqual(await response.json(), student)
@@ -114,7 +164,7 @@ test('API đăng nhập và phân quyền', async t => {
     assert.equal((await call('/import/classes', 'POST')).status, 401)
     assert.equal((await call('/auth/me', 'GET', 'session=invalid')).status, 401)
   })
-  await t.test('ma trận quyền trên API cho cả hai vai trò', async () => {
+  await t.test('ma trận quyền trên API cho cả ba vai trò', async () => {
     for (const role of ROLES) {
       const cookie = cookies[role]
       for (const path of ['/dashboard', '/warnings', '/export']) {
@@ -126,10 +176,10 @@ test('API đăng nhập và phân quyền', async t => {
       // Danh mục giả trả 404 sau khi qua middleware. Import thiếu file trả 400.
       for (const method of ['POST','PATCH','DELETE']) {
         const path = method === 'POST' ? '/catalog/test' : '/catalog/test/id'
-        assert.equal((await call(path, method, cookie, {})).status, 404)
+        assert.equal((await call(path, method, cookie, {})).status, role === 'department_head' ? 403 : 404)
       }
       for (const commit of [false, true]) {
-        assert.equal((await call('/import/classes', 'POST', cookie, { commit })).status, 400)
+        assert.equal((await call('/import/classes', 'POST', cookie, { commit })).status, role === 'department_head' ? 403 : 400)
       }
     }
   })

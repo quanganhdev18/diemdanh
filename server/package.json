@@ -5,6 +5,8 @@
   "main": "index.js",
   "scripts": {
     "test": "node --test",
+    "seed:demo": "node --env-file-if-exists=.env scripts/seed-demo.js",
+    "create-accounts": "node --env-file-if-exists=.env scripts/create-accounts.js",
     "create-admin": "node scripts/create-admin.js",
     "dev": "node --watch --env-file=.env index.js",
     "start": "node index.js"

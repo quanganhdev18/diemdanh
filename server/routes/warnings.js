@@ -9,7 +9,7 @@ const router = Router()
 router.get('/', async (req, res) => {
   const type = String(req.query.type ?? 'risk')
   if (!Object.hasOwn(WARNING_TYPES, type)) throw httpError(400, 'type: risk, failed hoặc dropout')
-  const rows = (await semesterRows(req.query)).filter(WARNING_TYPES[type])
+  const rows = (await semesterRows(req.query, req.scope)).filter(WARNING_TYPES[type])
   res.json(rows.map((r) => ({ ...r, reason: reasonOf(r, type) })))
 })
 

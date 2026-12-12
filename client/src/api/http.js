@@ -2,15 +2,28 @@ import { useEffect, useState } from 'react'
 
 export async function api(path, { method = 'GET', body, signal } = {}) {
   const form = body instanceof FormData
-  const res = await fetch('/api' + path, { method, signal, credentials: 'same-origin',
-    headers: body && !form ? { 'Content-Type': 'application/json' } : {},
-    body: form ? body : JSON.stringify(body) })
+  let res
+  try {
+    res = await fetch('/api' + path, { method, signal, credentials: 'same-origin',
+      headers: body && !form ? { 'Content-Type': 'application/json' } : {},
+      body: form ? body : JSON.stringify(body) })
+  } catch (error) {
+    if (error.name === 'AbortError') throw error
+    throw new Error('Không kết nối được máy chủ. Kiểm tra kết nối rồi thử lại.', { cause: error })
+  }
   if (res.status === 204) return null
-  const data = await res.json()
+  if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-ended'))
+  let data
+  try {
+    data = await res.json()
+  } catch (error) {
+    if (error.name === 'AbortError') throw error
+    const message = res.status >= 500 ? 'Máy chủ tạm thời không phản hồi đúng.' : 'API trả về dữ liệu không hợp lệ.'
+    throw new Error(`${message} (HTTP ${res.status})`, { cause: error })
+  }
   if (!res.ok) {
-    if (res.status === 401 && !path.startsWith('/auth/')) window.dispatchEvent(new Event('session-ended'))
-    if (res.status === 403 && data.error === 'Cần đổi mật khẩu') window.dispatchEvent(new Event('password-required'))
-    throw new Error(data.error || 'Yêu cầu thất bại')
+    if (res.status === 403 && data?.error === 'Cần đổi mật khẩu') window.dispatchEvent(new Event('password-required'))
+    throw new Error(data?.error || `Yêu cầu thất bại (HTTP ${res.status})`)
   }
   return data
 }

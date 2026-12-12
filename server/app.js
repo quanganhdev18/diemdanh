@@ -1,4 +1,6 @@
 import { fileURLToPath } from 'node:url'
+import assignments from './routes/assignments.js'
+import { departmentScope } from './services/departmentScope.js'
 import academic from './routes/academic.js'
 import express from 'express'
 import cookieParser from 'cookie-parser'
@@ -22,6 +24,11 @@ export function createApp({ secret = process.env.JWT_SECRET, secure = process.en
   app.get('/api/health', (req, res) => res.json({ ok: true }))
   app.use('/api/auth', auth())
   app.use('/api', authenticate, requireChangedPassword)
+  app.use('/api', assignments)
+  app.use(['/api/options','/api/records','/api/dashboard','/api/warnings','/api/export','/api/catalog','/api/notifications'], async (req,res,next) => {
+    req.scope = await departmentScope(req.user)
+    next()
+  })
   app.use('/api', academic)
   const admin = allowRoles('super_admin')
   app.use('/api/users', admin, users)

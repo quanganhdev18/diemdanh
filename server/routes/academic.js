@@ -11,18 +11,18 @@ import { semesterRows } from '../services/report.js'
 const router = Router()
 router.get('/options', async (req, res) => {
   const [classes, subjects, majors, groups, teachers, rooms] = await Promise.all([
-    CourseClass.find().select('name subject term schoolYear').sort('name').lean(),
-    Subject.find().select('code name major').sort('code').lean(),
-    Major.find().select('name').sort('name').lean(),
-    StudentGroup.find().select('code major').sort('code').lean(),
-    Teacher.find().select('username fullName').sort('username').lean(),
-    Room.find().select('code').sort('code').lean(),
+    CourseClass.find(req.scope?.classes ?? {}).select('name subject term schoolYear').sort('name').lean(),
+    Subject.find(req.scope?.subjects ?? {}).select('code name major').sort('code').lean(),
+    Major.find(req.scope?.majors ?? {}).select('name').sort('name').lean(),
+    StudentGroup.find(req.scope?.groups ?? {}).select('code major').sort('code').lean(),
+    Teacher.find(req.scope?.teachers ?? {}).select('username fullName').sort('username').lean(),
+    Room.find(req.scope?.rooms ?? {}).select('code').sort('code').lean(),
   ])
   const years = [...new Set(classes.map(item => item.schoolYear))].sort().reverse()
   res.json({ classes, subjects, majors, groups, teachers, rooms, years })
 })
-router.get('/records', async (req, res) => res.json(await semesterRows(req.query)))
+router.get('/records', async (req, res) => res.json(await semesterRows(req.query, req.scope)))
 router.get('/notifications', async (req, res) => {
-  res.json(await Notification.find({ recipient: req.user._id }).sort({ createdAt: -1 }).lean())
+  res.json(await Notification.find({ recipient: req.user._id, ...req.scope?.notifications }).sort({ createdAt: -1 }).lean())
 })
 export default router
