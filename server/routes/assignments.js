@@ -14,7 +14,7 @@ const admin = allowRoles('super_admin')
 const managers = allowRoles('super_admin', 'training')
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } })
 function eventFilter(req) {
-  return req.user.role === 'department_head' ? { assignee: req.user._id, createdByRole: 'training' } : {}
+  return req.user.role === 'department_head' ? { assignee: req.user._id } : {}
 }
 function title(value) {
   if (typeof value !== 'string' || !value.trim()) throw httpError(400, 'Thiếu tên')
@@ -42,7 +42,10 @@ async function saveDepartment(req,res) {
 }
 router.post('/departments',admin,saveDepartment)
 router.put('/departments/:id',admin,saveDepartment)
-eventAccess.get('/events', async (req,res) => res.json(await AcademicEvent.find(eventFilter(req)).sort({createdAt:-1}).lean()))
+eventAccess.get('/events', async (req,res) => {
+  const events = await AcademicEvent.find(eventFilter(req)).sort({createdAt:-1}).lean()
+  res.set('Cache-Control','private, no-store').json(events)
+})
 router.post('/events', managers, async (req,res) => {
   res.status(201).json(await AcademicEvent.create({ createdByRole: req.user.role, name: title(req.body?.name), assignee: await head(req.body?.assignee) }))
 })

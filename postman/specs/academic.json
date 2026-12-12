@@ -208,7 +208,7 @@
     },
     "/api/events": {
       "get": {
-        "summary": "Trưởng bộ môn chỉ thấy sự kiện do đào tạo tạo và giao cho mình",
+        "summary": "Trưởng bộ môn thấy tất cả sự kiện được giao trực tiếp, kể cả sự kiện cũ và sự kiện do Super Admin tạo",
         "responses": {
           "200": {
             "description": "Thành công"

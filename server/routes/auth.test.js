@@ -90,13 +90,18 @@ test('API đăng nhập và phân quyền', async t => {
     }
     assert.equal((await call('/departments','POST',cookies.training,{})).status,403)
   })
-  await t.test('chỉ xem và cập nhật ảnh sự kiện do đào tạo tạo, giao đúng người', async t => {
+  await t.test('trưởng bộ môn chỉ xem và cập nhật ảnh sự kiện được giao, kể cả sự kiện cũ và do quản trị tạo', async t => {
     const cookie = cookies.department_head
     const caller = users.find(u => u.role === 'department_head')
     const assignee = String(caller._id)
     const id = () => String(new mongoose.Types.ObjectId())
     const events = []
-    t.mock.method(User,'exists',async filter => filter._id === assignee)
+    const other = id()
+    t.mock.method(User,'exists',async filter => [assignee,other].includes(filter._id))
+    t.mock.method(AcademicEvent,'findByIdAndUpdate',async (eventId,update) => {
+      const event = events.find(e=>e._id===eventId)
+      return Object.assign(event,update.$set)
+    })
     t.mock.method(AcademicEvent,'create', async fields => {
       const event = {_id:id(),...fields}
       events.push(event)
@@ -107,7 +112,7 @@ test('API đăng nhập và phân quyền', async t => {
       assert.equal(response.status,201)
       assert.equal((await response.json()).createdByRole,role)
     }
-    events.push({_id:id(),assignee}, {_id:id(),assignee:id(),createdByRole:'training'})
+    events.push({_id:id(),assignee}, {_id:id(),assignee:other,createdByRole:'training'})
     const own = events[0]._id
     const matches = filter => events.filter(event => Object.entries(filter).every(([k,v])=>event[k]===String(v)))
     t.mock.method(AcademicEvent,'find',filter=>({sort:()=>({lean:()=>matches(filter)})}))
@@ -115,23 +120,29 @@ test('API đăng nhập và phân quyền', async t => {
       ? {photo:{type:'image/png',data:Buffer.from('89504e470d0a1a0a','hex')}} : null}))
     t.mock.method(AcademicEvent,'updateOne',async filter=>({matchedCount:matches(filter).length}))
     const list = async session => (await call('/events','GET',session)).json()
-    assert.deepEqual(await list(cookie),[events[0]])
+    assert.deepEqual(await list(cookie),events.slice(0,3))
     assert.equal((await list(admin)).length,4)
     assert.equal((await list(cookies.training)).length,4)
     assert.equal((await call('/events','POST',cookie,{})).status,403)
     assert.equal((await call('/events/'+own,'PATCH',cookie,{assignee})).status,403)
     assert.equal((await call('/events/'+own,'DELETE',cookie)).status,403)
-    for (const {_id} of events) {
+    for (const {_id,assignee:assigned} of events) {
       const path = '/events/'+_id+'/photo'
-      assert.equal((await call(path,'GET',cookie)).status,_id===own ? 200 : 404)
+      assert.equal((await call(path,'GET',cookie)).status,assigned===assignee ? 200 : 404)
       const payload = new FormData()
       payload.set('photo',new Blob([Buffer.from('89504e470d0a1a0a','hex')]),'test.png')
       const response = await fetch(url+path,{method:'PUT',headers:{cookie},body:payload})
-      assert.equal(response.status,_id===own ? 204 : 404)
+      assert.equal(response.status,assigned===assignee ? 204 : 404)
     }
-    events[0].assignee = id()
+    for (const event of events.slice(0,3)) {
+      assert.equal((await call('/events/'+event._id,'PATCH',admin,{assignee:other})).status,200)
+      assert.equal((await call('/events/'+event._id+'/photo','GET',cookie)).status,404)
+    }
     assert.deepEqual(await list(cookie),[])
-    assert.equal((await call('/events/'+own+'/photo','GET',cookie)).status,404)
+    const adminEvent = events[1]
+    assert.equal((await call('/events/'+adminEvent._id,'PATCH',admin,{assignee})).status,200)
+    assert.deepEqual(await list(cookie),[adminEvent])
+    assert.equal(adminEvent.createdByRole,'super_admin')
   })
   await t.test('chỉ ba vai trò được cấp tài khoản và sử dụng phiên', async () => {
     assert.deepEqual(ROLES, ['super_admin', 'training', 'department_head'])

@@ -16,6 +16,7 @@ test('Trưởng bộ môn chỉ thấy sự kiện được giao và nút đăng
   const page = render('/events')
   assert.match(page,/Sự kiện được giao/)
   assert.match(page,/Đăng xuất/)
+  assert.match(page,/Làm mới/)
   assert.doesNotMatch(page,/Thêm sự kiện|Phân công|Tổng quan|Thông báo|Học kỳ|Năm học|Cảnh báo|Import|<nav/)
   for (const path of ['/','/warnings','/notifications','/catalog','/import','/students/123','/accounts']) {
     assert.match(render(path),/<main[^>]*><\/main>/,path)
