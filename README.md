@@ -14,13 +14,13 @@ Lệnh dùng kết nối MongoDB trong `server/.env`. Khi tạo mới, terminal 
 |---|---|---|
 | `superadmin` | Super admin | Quản trị hệ thống, tạo bộ môn, gán chuyên ngành và người phụ trách |
 | `quanlydaotao` | Quản lý đào tạo | Dữ liệu học vụ toàn trường, import và giao sự kiện |
-| `truongbomon` | Trưởng bộ môn | Xem và xuất dữ liệu học vụ thuộc bộ môn được giao, xem và cập nhật ảnh sự kiện được giao trực tiếp |
+| `truongbomon` | Trưởng bộ môn | Chỉ xem và cập nhật ảnh sự kiện do phòng Đào tạo thêm và giao trực tiếp |
 
 **Phân công sau khi tạo tài khoản**
 
 1. Đăng nhập bằng Super admin, mở **Bộ môn → Thêm bộ môn**. Nhập tên thật, chọn các chuyên ngành và chọn tài khoản Trưởng bộ môn. Dùng **Phân công** để cập nhật.
-2. Super admin hoặc Quản lý đào tạo mở **Sự kiện → Thêm sự kiện**, nhập tên và chọn người phụ trách. Có thể giao lại bằng **Phân công**.
-3. Trưởng bộ môn mở **Sự kiện**, chọn ảnh JPEG hoặc PNG (tối đa 5 MB) và bấm **Cập nhật ảnh**. Khi chưa có phân công, danh sách tương ứng sẽ trống.
+2. Quản lý đào tạo mở **Sự kiện → Thêm sự kiện**, nhập tên và chọn người phụ trách. Có thể giao lại bằng **Phân công**.
+3. Trưởng bộ môn mở **Sự kiện**, chọn ảnh JPEG hoặc PNG (tối đa 5 MB) và bấm **Cập nhật ảnh**. Khi chưa có phân công, danh sách sẽ trống. Sự kiện do Super admin tạo hoặc sự kiện cũ chưa ghi nhận vai trò người tạo chỉ hiển thị với quản trị và đào tạo. Phân công lại không thay đổi nguồn tạo sự kiện.
 
 
 ## Tài khoản đăng nhập của tôi là gì?
@@ -88,7 +88,7 @@ Trong thư mục dự án, chạy `npm --prefix server run seed:demo`. Lệnh th
 
 Mở **Tổng quan**, chọn **2026-2027 → Fall → Chuyên ngành mẫu 01**. Bộ mẫu có 7 sinh viên (PA99001–PA99007), 2 lớp môn (DEMO01.01 và DEMO02.01) và 8 lượt ghi danh. Số liệu dự kiến là 2 sinh viên nguy cơ trượt, 3 sinh viên trượt hoặc cấm thi và 2 sinh viên nguy cơ bỏ học. Các nhóm cảnh báo có thể trùng nhau.
 
-Super admin và Quản lý đào tạo xem được bộ mẫu. Nếu cần cho Trưởng bộ môn xem, Super admin vào **Bộ môn → Phân công** rồi gán chuyên ngành mẫu cho bộ môn tương ứng.
+Super admin và Quản lý đào tạo xem được bộ mẫu. Trưởng bộ môn không xem được dữ liệu học vụ, kể cả khi đã được phân công bộ môn.
 
 ## Triển khai React và Express trên Render
 

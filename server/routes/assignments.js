@@ -9,11 +9,12 @@ import { allowRoles } from '../middleware/role.js'
 import { httpError } from '../services/errors.js'
 
 const router = Router()
+export const eventAccess = Router()
 const admin = allowRoles('super_admin')
 const managers = allowRoles('super_admin', 'training')
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } })
 function eventFilter(req) {
-  return req.user.role === 'department_head' ? { assignee: req.user._id } : {}
+  return req.user.role === 'department_head' ? { assignee: req.user._id, createdByRole: 'training' } : {}
 }
 function title(value) {
   if (typeof value !== 'string' || !value.trim()) throw httpError(400, 'Thiếu tên')
@@ -41,21 +42,21 @@ async function saveDepartment(req,res) {
 }
 router.post('/departments',admin,saveDepartment)
 router.put('/departments/:id',admin,saveDepartment)
-router.get('/events', async (req,res) => res.json(await AcademicEvent.find(eventFilter(req)).sort({createdAt:-1}).lean()))
+eventAccess.get('/events', async (req,res) => res.json(await AcademicEvent.find(eventFilter(req)).sort({createdAt:-1}).lean()))
 router.post('/events', managers, async (req,res) => {
-  res.status(201).json(await AcademicEvent.create({ name: title(req.body?.name), assignee: await head(req.body?.assignee) }))
+  res.status(201).json(await AcademicEvent.create({ createdByRole: req.user.role, name: title(req.body?.name), assignee: await head(req.body?.assignee) }))
 })
 router.patch('/events/:id', managers, async (req,res) => {
   const item = await AcademicEvent.findByIdAndUpdate(req.params.id,{ $set: { assignee: await head(req.body?.assignee) } },{returnDocument:'after'})
   if (!item) throw httpError(404,'Không tìm thấy sự kiện')
   res.json(item)
 })
-router.get('/events/:id/photo', async (req,res) => {
+eventAccess.get('/events/:id/photo', async (req,res) => {
   const event = await AcademicEvent.findOne({ _id:req.params.id,...eventFilter(req) }).select('+photo')
   if (!event?.photo) throw httpError(404,'Không tìm thấy ảnh')
   res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}).type(event.photo.type).send(event.photo.data)
 })
-router.put('/events/:id/photo',upload.single('photo'), async (req,res) => {
+eventAccess.put('/events/:id/photo',upload.single('photo'), async (req,res) => {
   const bytes = req.file?.buffer
   const png = bytes?.subarray(0,8).toString('hex') === '89504e470d0a1a0a'
   if (!png && bytes?.subarray(0,3).toString('hex') !== 'ffd8ff') throw httpError(400,'Chọn ảnh PNG hoặc JPEG')

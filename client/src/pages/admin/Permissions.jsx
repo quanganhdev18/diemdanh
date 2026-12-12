@@ -3,8 +3,8 @@ import { roles } from '../../context/AuthContext'
 export default function Permissions() {
   const rows = [
     {name:'Xem dữ liệu và xuất báo cáo toàn trường',allow:['super_admin','training']},
-    {name:'Xem dữ liệu và xuất báo cáo bộ môn phụ trách',allow:Object.keys(roles)},
-    {name:'Cập nhật ảnh sự kiện được giao',allow:Object.keys(roles)},
+    {name:'Xem và quản lý tất cả sự kiện',allow:['super_admin','training']},
+    {name:'Xem và cập nhật ảnh sự kiện do phòng Đào tạo thêm và giao trực tiếp',allow:Object.keys(roles)},
     {name:'Giao sự kiện',allow:['super_admin','training']},
     {name:'Phân công bộ môn và chuyên ngành',allow:['super_admin']},
     {name:'Quản lý danh mục, hồ sơ sinh viên, import',allow:['super_admin','training']},

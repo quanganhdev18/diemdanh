@@ -12,7 +12,7 @@ export default function Assignments({ departments = false }) {
   const base = departments ? '/departments' : '/events'
   const list = useLoad(base,version)
   const heads = useLoad(canWrite ? '/department-heads' : null,version)
-  const label = departments ? 'Bộ môn' : 'Sự kiện'
+  const label = departments ? 'Bộ môn' : canWrite ? 'Sự kiện' : 'Sự kiện được giao'
   async function send(path,method,body) {
     setError(''); setBusy(true)
     try { await api(path,{method,body}); setEdit(null); setVersion(v=>v+1) }
@@ -38,11 +38,15 @@ export default function Assignments({ departments = false }) {
     {list.loading && <p>Đang tải…</p>}{list.data?.length===0 && <p className="empty">Chưa có {label.toLowerCase()}</p>}
     {list.data?.map(item=><section className="panel" key={item._id}><div className="page-head"><h2>{item.name}</h2>
     {canWrite && <button onClick={()=>{setError('');setEdit(item)}}>Phân công</button>}</div>
+    {!departments && canWrite && item.createdByRole !== 'training' &&
+      <p>Chỉ hiển thị với quản trị và đào tạo · {item.createdByRole === 'super_admin' ? 'Do Super admin tạo' : 'Chưa rõ người tạo'}</p>}
     <p>Phụ trách · {canWrite ? person(departments?item.head:item.assignee) : user.fullName || user.username}</p>
     {departments ? <p>Chuyên ngành · {options.majors.filter(m=>item.majors.includes(m._id)).map(m=>m.name).join(', ') || '—'}</p> : <>
     {item.photoUpdatedAt && <img style={{maxWidth:'100%',maxHeight:320}} alt={'Ảnh '+item.name} src={'/api/events/'+item._id+'/photo?v='+encodeURIComponent(item.photoUpdatedAt)}/>}
-    <form onSubmit={e=>photo(e,item._id)}><label>Ảnh sự kiện<input type="file" name="photo" accept="image/png,image/jpeg" required/></label><button disabled={busy}>Cập nhật ảnh</button></form></>}</section>)}
+    <form onSubmit={e=>photo(e,item._id)}><label>Ảnh sự kiện (PNG hoặc JPEG, tối đa 5 MB)<input type="file" name="photo" accept="image/png,image/jpeg" required/></label><button disabled={busy}>Cập nhật ảnh</button></form></>}</section>)}
     {edit && <Modal title={edit._id?'Phân công':'Thêm '+label.toLowerCase()} close={()=>setEdit(null)}><form onSubmit={save}>
+      {!departments && !edit._id && user.role === 'super_admin' &&
+        <p>Trưởng bộ môn chỉ thấy sự kiện do phòng Đào tạo thêm và giao cho mình.</p>}
       {(!edit._id || departments) && <label>Tên {label.toLowerCase()}<input name="name" required defaultValue={edit.name}/></label>}
       <label>Trưởng bộ môn<select name={departments?'head':'assignee'} required={!departments} defaultValue={edit.head || edit.assignee || ''}>
       <option value="">{departments?'Chưa phân công':'Chọn người phụ trách'}</option>{heads.data?.map(h=><option key={h._id} value={h._id}>{h.fullName || h.username}</option>)}</select></label>

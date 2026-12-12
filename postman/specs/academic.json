@@ -23,25 +23,53 @@
       "get": {
         "summary": "Hồ sơ sinh viên",
         "parameters": [
-          { "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
         ],
         "responses": {
           "200": {
             "description": "Hồ sơ sinh viên",
-            "content": { "application/json": { "schema": {
-              "type": "object",
-              "properties": {
-                "_id": { "type": "string" },
-                "code": { "type": "string" },
-                "fullName": { "type": "string" },
-                "group": { "type": "string", "nullable": true }
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "_id": {
+                      "type": "string"
+                    },
+                    "code": {
+                      "type": "string"
+                    },
+                    "fullName": {
+                      "type": "string"
+                    },
+                    "group": {
+                      "type": "string",
+                      "nullable": true
+                    }
+                  }
+                }
               }
-            } } }
+            }
           },
-          "400": { "description": "ID không hợp lệ" },
-          "401": { "description": "Cần đăng nhập" },
-          "403": { "description": "Cần đổi mật khẩu" },
-          "404": { "description": "Không tìm thấy sinh viên" }
+          "400": {
+            "description": "ID không hợp lệ"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
+          },
+          "404": {
+            "description": "Không tìm thấy sinh viên"
+          }
         }
       }
     },
@@ -63,7 +91,7 @@
             "description": "Cần đăng nhập"
           },
           "403": {
-            "description": "Cần đổi mật khẩu"
+            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
           }
         }
       }
@@ -147,7 +175,7 @@
             "description": "Cần đăng nhập"
           },
           "403": {
-            "description": "Cần đổi mật khẩu"
+            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
           }
         }
       }
@@ -173,7 +201,177 @@
             "description": "Cần đăng nhập"
           },
           "403": {
-            "description": "Cần đổi mật khẩu"
+            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
+          }
+        }
+      }
+    },
+    "/api/events": {
+      "get": {
+        "summary": "Trưởng bộ môn chỉ thấy sự kiện do đào tạo tạo và giao cho mình",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
+          }
+        }
+      },
+      "post": {
+        "summary": "Quản trị hoặc đào tạo tạo sự kiện, máy chủ ghi nhận vai trò người tạo",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "assignee": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "assignee",
+                  "name"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
+          }
+        }
+      }
+    },
+    "/api/events/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "summary": "Quản trị hoặc đào tạo thay đổi người phụ trách",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "assignee": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "assignee"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/photo": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Xem ảnh trong phạm vi sự kiện được phép",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
+          }
+        }
+      },
+      "put": {
+        "summary": "Cập nhật ảnh PNG hoặc JPEG tối đa 5 MB trong phạm vi sự kiện được phép",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "photo"
+                ],
+                "properties": {
+                  "photo": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
           }
         }
       }

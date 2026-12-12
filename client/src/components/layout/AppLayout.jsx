@@ -17,6 +17,25 @@ const links = [['/', 'Tổng quan','▦'],['/warnings','Cảnh báo','△'],['/c
   ['/import','Import dữ liệu','⇧'],['/notifications','Thông báo','♧'],
   ['/events','Sự kiện','▣'],['/departments','Bộ môn','▤'],['/accounts','Tài khoản','◎'],['/permissions','Phân quyền','⊞'],['/settings','Cài đặt','⚙']]
 export default function AppLayout({ user, logout }) {
+  if (user.role === 'department_head') {
+    return <Workspace.Provider value={{user,canWrite:false}}>
+      <header className="topbar event-header">
+        <div className="brand-line"><span className="brand-symbol">▤</span><strong>FPT Polytechnic<small>Thanh Hóa</small></strong></div>
+        <div className="event-user"><b>{user.fullName || user.username}</b><small>{roles[user.role]}</small></div>
+        <button onClick={logout}>Đăng xuất</button>
+      </header>
+      <main className="content event-content">
+        <Routes>
+          <Route path="/events" element={<Assignments/>}/>
+          <Route path="*" element={<Navigate to="/events" replace/>}/>
+        </Routes>
+      </main>
+    </Workspace.Provider>
+  }
+  return <AcademicLayout user={user} logout={logout}/>
+}
+
+function AcademicLayout({ user, logout }) {
   const [collapsed, setCollapsed] = useState(false)
   const [version, setVersion] = useState(0)
   const [year, setYear] = useState('')
