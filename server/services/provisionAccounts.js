@@ -6,19 +6,21 @@ const accounts = [
   ['superadmin', 'super_admin'], ['quanlydaotao', 'training'], ['truongbomon', 'department_head'],
 ]
 export function provisionAccounts() {
-  return accountTransaction(async session => {
-    const credentials = []
-    for (const [username,role] of accounts) {
-      const existing = await User.findOne({ username }).session(session)
-      if (existing) {
-        if (existing.role !== role) throw new Error('Tên đăng nhập đã thuộc vai trò khác: ' + username)
-        continue
-      }
-      const password = randomBytes(20).toString('base64url') + 'aA1'
-      const passwordHash = await hashPassword(password)
-      await User.create([{ username, role, passwordHash, mustChangePassword:true }], { session })
-      credentials.push({ username,password })
+  return accountTransaction(session => ensureAccounts(session))
+}
+
+export async function ensureAccounts(session, additional = []) {
+  const credentials = []
+  for (const [username,role] of [...accounts,...additional]) {
+    const existing = await User.findOne({ username }).session(session)
+    if (existing) {
+      if (existing.role !== role) throw new Error('Tên đăng nhập đã thuộc vai trò khác: ' + username)
+      continue
     }
-    return credentials
-  })
+    const password = randomBytes(20).toString('base64url') + 'aA1'
+    const passwordHash = await hashPassword(password)
+    await User.create([{ username, role, passwordHash, mustChangePassword:true }], { session })
+    credentials.push({ username,password })
+  }
+  return credentials
 }

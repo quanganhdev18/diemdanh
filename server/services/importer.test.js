@@ -6,7 +6,7 @@ import { writeWorkbook } from './excel.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
-import { importAttendance, importClasses, importScores } from './importer.js'
+import { detectImport, importAttendance, importClasses, importScores } from './importer.js'
 import { undoBatch } from './importHistory.js'
 import ImportHistory, { ImportChange } from '../models/ImportHistory.js'
 import Setting from '../models/Setting.js'
@@ -22,6 +22,25 @@ const run = (type, rows, day, extra = {}) => ({ classes:importClasses, attendanc
   [{ rows }], { type, schoolYear:'2026-2027', term:'Fall', dataDate:'2026-12-' + day,
     user:{username:'admin'}, batch:new mongoose.Types.ObjectId(), uploadedAt:new Date(), dryRun:false, ...extra })
 const attend = (day, rows, options) => run('attendance', [header,...rows], day, options)
+
+test('Tự nhận cả ba mẫu, từ chối bảng lạ và bảng nhập nhằng',()=>{
+  const attendance = [[...header.slice(0,-1),'Trạng Thái (1 là điểm danh, 0 là vắng)'],lesson(10)]
+  for(const [type,rows] of Object.entries({classes,attendance,scores:scores(6,7)})){
+    assert.equal(detectImport([{rows}]),type)
+  }
+  assert.throws(()=>detectImport([{rows:[header]}]),{status:400})
+  assert.throws(()=>detectImport([{rows:classes},{rows:attendance}]),{status:400})
+  assert.throws(()=>detectImport([{rows:[header.concat(classes[0].slice(2)),lesson(10)]}]),{status:400})
+})
+
+test('Không ghi khi khác lớp, môn hoặc Block đã chọn',async t=>{
+  const db=await fixture(t)
+  for(const scope of [{block:2},{classId:String(new mongoose.Types.ObjectId())},{subjectId:String(new mongoose.Types.ObjectId())}]){
+    const result=await attend(10,[lesson(10)],{...scope,dryRun:true})
+    assert.equal(result.summary.invalid,1)
+    assert.equal(db.Enrollment.size,0)
+  }
+})
 
 // In-memory storage with real Mongoose casting, change tracking and validation.
 async function fixture(t) {
@@ -127,22 +146,28 @@ test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn 
   t.after(() => new Promise(resolve => server.close(resolve)))
   await once(server, 'listening')
   const base = 'http://127.0.0.1:' + server.address().port + '/api/import/'
-  for (const [day,ext] of [[10,'csv'],[12,'xlsx']]) {
-    const rows = [header,lesson(day)]
+  for (const [type,rows,day,ext] of [
+    ['classes',classes,10,'xlsx'],
+    ['attendance',[header,lesson(10)],10,'csv'],
+    ['scores',scores(8,7),11,'xlsx'],
+    ['attendance',[header,lesson(12)],12,'xlsx'],
+  ]) {
     const contents = ext === 'csv' ? rows.map(row=>row.join(',')).join('\n') : writeWorkbook('Demo', rows)
     const body = new FormData()
     body.set('file',new Blob([contents]),'demo.'+ext)
     body.set('schoolYear','2026-2027')
     body.set('term','Fall')
     body.set('dataDate','2026-12-'+day)
-    const send = async () => (await fetch(base+'attendance',{method:'POST',headers:{cookie},body})).json()
+    const send = async () => (await fetch(base+'auto',{method:'POST',headers:{cookie},body})).json()
     const preview = await send()
+    assert.equal(preview.type,type)
     assert.equal(preview.committed,false)
     body.set('commit','true')
     body.set('previewId',preview.previewId)
     assert.equal((await send()).committed,true)
   }
   assert.equal(db.current().attendance.length,2)
+  assert.equal(db.current().componentScore,8)
   const latest = db.history.at(-1)
   t.mock.method(ImportHistory,'find',filter => {
     assert.equal(filter.uploadedAt.$gte.toISOString(),'2026-12-11T17:00:00.000Z')

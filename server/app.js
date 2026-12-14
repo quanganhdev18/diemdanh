@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import assignments, { eventAccess } from './routes/assignments.js'
+import { departmentScope } from './services/departmentScope.js'
 import academic from './routes/academic.js'
 import express from 'express'
 import cookieParser from 'cookie-parser'
@@ -23,18 +24,22 @@ export function createApp({ secret = process.env.JWT_SECRET, secure = process.en
   app.get('/api/health', (req, res) => res.json({ ok: true }))
   app.use('/api/auth', auth())
   app.use('/api', authenticate, requireChangedPassword)
-  // Only the assigned event list and photos are available to department heads.
   app.use('/api', eventAccess)
-  app.use('/api', allowRoles('super_admin', 'training'))
   app.use('/api', assignments)
+  const managers = allowRoles('super_admin','training')
+  app.use(['/api/options','/api/records','/api/catalog','/api/warnings'],async (req,res,next)=>{
+    req.scope = await departmentScope(req.user)
+    next()
+  })
   app.use('/api', academic)
+  app.use('/api/catalog', catalog)
+  app.use('/api/warnings', allowRoles('super_admin','training','department_head'), warnings)
+  app.use('/api', managers)
   const admin = allowRoles('super_admin')
   app.use('/api/users', admin, users)
   app.use('/api/settings', admin, settings)
-  app.use('/api/catalog', catalog)
   app.use('/api/import', allowRoles('super_admin', 'training'), importRoute)
   app.use('/api/dashboard', dashboard)
-  app.use('/api/warnings', warnings)
   app.use('/api/export', exportRoute)
 
   app.use('/api', (req, res) => res.status(404).json({ error: 'Không tìm thấy API' }))

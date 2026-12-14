@@ -1,3 +1,4 @@
+import { period } from '../../period'
 import { Link } from 'react-router-dom'
 import { useWorkspace } from '../../context/AuthContext'
 
@@ -11,7 +12,7 @@ export default function DropoutPanel({ students, compact = false, allLink = "/wa
         <path d="M10.3 4a2 2 0 0 1 3.4 0l8.1 14a2 2 0 0 1-1.7 3H3.9a2 2 0 0 1-1.7-3zM12 9v4m0 4h.01"/>
       </svg>
       <div><h2>{students.length} sinh viên có nguy cơ bỏ học</h2>
-        <p>Ưu tiên liên hệ · {term} · {schoolYear}</p></div>
+        <p>Ưu tiên liên hệ · {period(schoolYear,term)}</p></div>
       {compact && <Link to={allLink} className="button">Xem tất cả →</Link>}
     </div>
     <ul>{visible.map(student => <li key={student.id}>

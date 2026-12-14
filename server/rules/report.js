@@ -19,6 +19,7 @@ export function buildRows({ enrollments, students, classes, subjects, majors, gr
     const hasExam = result.status === STATUS.PASSED || result.status === STATUS.FAILED
     return {
       ...result,
+      subjectWarning: WARNING_TYPES.risk(result) || WARNING_TYPES.failed(result),
       sessions: toSessions(e.attendance, subject.totalSessions),
       studentId: String(student._id),
       studentCode: student.code,
@@ -27,6 +28,7 @@ export function buildRows({ enrollments, students, classes, subjects, majors, gr
       groupCode: g.get(String(student.group))?.code ?? '',
       classId: String(courseClass._id),
       className: courseClass.name,
+      block: courseClass.block,
       subjectId: String(subject._id),
       subjectCode: subject.code,
       totalSessions: subject.totalSessions,
@@ -56,7 +58,7 @@ export function buildRows({ enrollments, students, classes, subjects, majors, gr
 
 export function filterRows(rows, query) {
   const keys = ['majorId', 'subjectId', 'classId', 'groupId', 'studentId']
-  return rows.filter((r) => keys.every((k) => !query[k] || r[k] === query[k]))
+  return rows.filter((r) => keys.every((k) => !query[k] || r[k] === query[k]) && (!query.block || String(r.block)===String(query.block)))
 }
 
 const isFailed = (r) => r.status === STATUS.BANNED || r.status === STATUS.FAILED

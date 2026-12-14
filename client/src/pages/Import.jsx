@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useWorkspace } from '../context/AuthContext'
 import { api } from '../api/http'
 import DataTable from '../components/ui/DataTable'
+import {terms,period,rangeYear} from '../period'
 import ImportHistory from './ImportHistory'
 
 const actions = { added:'Thêm mới', overwritten:'Cập nhật', kept:'Bỏ qua', invalid:'Lỗi' }
@@ -30,10 +31,19 @@ export default function ImportPage() {
   const {schoolYear,term,options,refresh,setYear,setTerm} = useWorkspace()
   const [today] = useState(() => new Date(Date.now()+7*3600000).toISOString().slice(0,10))
   const [history,setHistory] = useState(false)
-  const [type,setType] = useState('classes')
-  const [source,setSource] = useState('file')
+  const [year,changeYear] = useState(period(schoolYear,term)?.split(' ')[1] || today.slice(0,4))
+  const [semester,changeTerm] = useState(term || 'Fall')
+  const [block,setBlock] = useState('')
+  const [subject,setSubject] = useState('')
+  const [course,setCourse] = useState('')
+  const range = rangeYear(year,semester)
+  const subjects = options.subjects.filter(s=>!block || !s.block || String(s.block)===block ||
+    options.classes.some(c=>c.subject===s._id && c.schoolYear===range && c.term===semester && String(c.block)===block))
+  const classes = options.classes.filter(c=>c.schoolYear===range && c.term===semester &&
+    (!block || String(c.block)===block) && (!subject || c.subject===subject))
+  function resetSubjects(){setSubject('');setCourse('')}
   const [report,setReport] = useState(null)
-  const scope = JSON.stringify([schoolYear,term])
+  const scope = JSON.stringify([range,semester,block,subject,course])
   const preview = report?.scope === scope ? report.result : null
   const [pending,setPending] = useState(null)
   const [busy,setBusy] = useState(false)
@@ -44,7 +54,7 @@ export default function ImportPage() {
     const data = new FormData(e.currentTarget)
     clear()
     setBusy(true)
-    try { const result = await api('/import/'+type,{method:'POST',body:data}); setReport({scope,result});setPending(data) }
+    try { const result = await api('/import/auto',{method:'POST',body:data}); setReport({scope,result});setPending(data) }
     catch(err){setError(err.message)} finally{setBusy(false)}
   }
   async function confirm() {
@@ -52,9 +62,8 @@ export default function ImportPage() {
     setError('')
     pending.set('commit','true')
     pending.set('previewId', preview.previewId)
-    try { const result = await api('/import/'+type,{method:'POST',body:pending})
-      const confirmedScope = JSON.stringify([pending.get('schoolYear'),pending.get('term')])
-      setReport({ scope: result.committed ? confirmedScope : scope, result });setPending(null)
+    try { const result = await api('/import/auto',{method:'POST',body:pending})
+      setReport({scope,result});setPending(null)
       if(result.committed){setYear(pending.get('schoolYear'));setTerm(pending.get('term'));refresh()} }
     catch(err){setError(err.message)} finally{setBusy(false)}
   }
@@ -64,22 +73,25 @@ export default function ImportPage() {
       <button disabled={busy} aria-pressed={history} onClick={()=>{clear();setHistory(true)}}>Lịch sử import</button>
     </div>
     {history ? <ImportHistory types={types}/> : <><form className="panel" onSubmit={submit} onChange={clear}><fieldset disabled={busy}>
-    <div className="tabs">{Object.entries(types).map(([key,name],i)=><button key={key} type="button" aria-pressed={type===key} onClick={()=>{setType(key);clear()}}>{i+1}. {name}</button>)}</div>
-    <div className="filters"><label>Năm học<input key={schoolYear} list="years" name="schoolYear" defaultValue={schoolYear} pattern="[0-9]{4}-[0-9]{4}" placeholder="YYYY-YYYY" required/><datalist id="years">{options.years.map(y=><option key={y}>{y}</option>)}</datalist></label>
-    <label>Học kỳ<select key={term} name="term" defaultValue={term}>{['Spring','Summer','Fall'].map(t=><option key={t}>{t}</option>)}</select></label>
+    <input type="hidden" name="schoolYear" value={range}/>
+    <div className="filters">
+    <label>Năm học<input type="number" min="1901" max="9998" required value={year} onChange={e=>{changeYear(e.target.value);setBlock('');resetSubjects()}}/></label>
+    <label>Học kỳ<select name="term" value={semester} onChange={e=>{changeTerm(e.target.value);setBlock('');resetSubjects()}}>{terms.map(t=><option key={t}>{t}</option>)}</select></label>
+    <label>Block<select name="block" value={block} onChange={e=>{setBlock(e.target.value);resetSubjects()}}><option value="">Theo tệp</option><option value="1">Block 1</option><option value="2">Block 2</option></select></label>
+    <label>Môn<select name="subjectId" value={subject} onChange={e=>{setSubject(e.target.value);setCourse('')}}><option value="">Theo tệp</option>{subjects.map(s=><option key={s._id} value={s._id}>{s.code} · {s.name}</option>)}</select></label>
+    <label>Lớp môn<select name="classId" value={course} onChange={e=>setCourse(e.target.value)}><option value="">Theo tệp</option>{classes.map(c=><option key={c._id} value={c._id}>{c.name} · {options.subjects.find(s=>s._id===c.subject)?.code} {c.block && '· Block '+c.block}</option>)}</select></label>
     <label>Ngày dữ liệu<input type="date" name="dataDate" required
       defaultValue={today}/></label>
     <label>Cách nhập<select name="mode"><option value="fill">Bổ sung ô trống</option><option value="overwrite">Ghi đè</option></select></label></div>
     <p>Chọn ngày chốt dữ liệu của file. File cũ chỉ bổ sung thông tin còn thiếu. Ngày upload được ghi tự động theo giờ Việt Nam.</p>
-    <label>Nguồn dữ liệu<select value={source} onChange={e=>setSource(e.target.value)}><option value="file">Tệp Excel / CSV</option><option value="url">Google Sheets</option></select></label>
-    {source==='file'?<label>Chọn tệp<input required type="file" name="file" accept=".xlsx,.csv"/></label>:<label>Liên kết Google Sheets<input required type="url" name="url"/></label>}
+    <label>Chọn Excel hoặc CSV · Tự nhận diện lớp môn, điểm danh hoặc điểm số<input required type="file" name="file" accept=".xlsx,.csv"/></label>
     <button className="primary">Xem trước</button></fieldset></form>
-    {error && <p role="alert">{error}</p>}{busy && <p>Đang xử lý…</p>}{preview && <section className="panel"><h2>{preview.committed?'Đã nhập dữ liệu':'Kết quả xem trước'}</h2>
+    {error && <p role="alert">{error}</p>}{busy && <p>Đang xử lý…</p>}{preview && <section className="panel"><h2>{preview.committed?'Đã nhập dữ liệu':'Kết quả xem trước'} · {types[preview.type]}</h2>
     <p>{preview.summary.total} dòng · {preview.summary.added} thêm mới · {preview.summary.overwritten} cập nhật · {preview.summary.kept} bỏ qua · {preview.summary.invalid} lỗi</p>
     {preview.summary.blocked > 0 && <p>{preview.summary.blocked} dòng có thông tin mới hơn được giữ lại.</p>}
     <DataTable rows={preview.rows} columns={[
       ['Dòng','line'], ['Mã SV','studentCode'], ['Lớp môn','className'], ['Mã môn','subjectCode'],
-      ...(type==='attendance' ? [['Ngày học',r=>r.date?.slice(0,10).split('-').reverse().join('/')],['Ca','shift']] : []),
+      ...(preview.type==='attendance' ? [['Ngày học',r=>r.date?.slice(0,10).split('-').reverse().join('/')],['Ca','shift']] : []),
       ['Dữ liệu cũ',r=>values(r,'before')], ['Trong file',r=>values(r,'incoming')], ['Sau khi nhập',r=>r.errors.length?'—':values(r,'after')], ['Xử lý',decision],
     ]}/>
     {pending && <button className="primary" disabled={busy || preview.summary.invalid>0} onClick={confirm}>Xác nhận nhập</button>}

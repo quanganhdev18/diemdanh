@@ -7,7 +7,7 @@ import StudentGroup from '../models/StudentGroup.js'
 import Subject from '../models/Subject.js'
 import Teacher from '../models/Teacher.js'
 import { findCourseClass } from '../rules/findCourseClass.js'
-import { clean, parseDate, parseScore, readTable } from '../rules/parse.js'
+import { clean, headerKey, parseDate, parseScore, readTable } from '../rules/parse.js'
 import { evaluateSubject, STATUS, SUBJECT_TYPES } from '../rules/status.js'
 import { toSessions } from '../rules/toSessions.js'
 import { httpError } from './errors.js'
@@ -15,9 +15,36 @@ import { httpError } from './errors.js'
 const upper = (v) => clean(v).toUpperCase()
 const lower = (v) => clean(v).toLowerCase()
 const className = (v) => upper(v).replace(/\.(\d)$/, '.0$1')
+const headers = {
+  classes: ['tên lớp', 'mã môn', 'ngày bắt đầu', 'ngày kết thúc'],
+  attendance: ['mã sinh viên', 'họ và tên', 'tên lớp', 'mã môn', 'ngày học', 'ca học', 'trạng thái'],
+  scores: ['mã sinh viên', 'mã môn', 'lớp môn', 'điểm thành phần', 'điểm thi'],
+}
+export function detectImport(sheets) {
+  const matches=[]
+  for (const sheet of sheets) {
+    const keys = (sheet.rows[0]??[]).map(headerKey)
+    if (!sheet.rows.some((row,i)=>i>0 && row.some(cell=>clean(cell)))) continue
+    for(const [type,columns] of Object.entries(headers)){
+      if(columns.every(c=>keys.includes(c))){
+        if(columns.some(c=>keys.indexOf(c)!==keys.lastIndexOf(c)))throw httpError(400,'Tệp có cột bắt buộc trùng tên')
+        matches.push(type)
+      }
+    }
+  }
+  if(matches.length!==1) throw httpError(400,matches.length
+    ? 'Tệp có nhiều bảng phù hợp. Mỗi lần chỉ nhập một bảng.'
+    : 'Không nhận diện được mẫu lớp môn, điểm danh hoặc điểm số. Kiểm tra dòng tiêu đề.')
+  return matches[0]
+}
+function inScope(course,options){
+  return (!options.block || String(course.block)===String(options.block))
+    && (!options.subjectId || String(course.subject)===options.subjectId)
+    && (!options.classId || String(course._id)===options.classId)
+}
 function open(sheets, required, { schoolYear, term }) {
   if (!/^\d{4}-\d{4}$/.test(schoolYear ?? '') || !['Spring', 'Summer', 'Fall'].includes(term)) {
-    throw httpError(400, 'Chọn năm học (2026-2027) và học kỳ (Spring, Summer, Fall)')
+    throw httpError(400, 'Chọn năm học (theo kỳ) và học kỳ (Spring, Summer, Fall)')
   }
   const rows = readTable(sheets, required)
   if (!rows?.length) throw httpError(400, `File phải có dữ liệu và các cột: ${required.join(', ')}`)
@@ -25,7 +52,7 @@ function open(sheets, required, { schoolYear, term }) {
 }
 
 export async function importClasses(sheets, options) {
-  const rows = open(sheets, ['tên lớp', 'mã môn', 'ngày bắt đầu', 'ngày kết thúc'], options)
+  const rows = open(sheets, headers.classes, options)
   const { schoolYear, term } = options
   options.labels = new Map()
   const subjects = await cache(Subject, (d) => d.code, options)
@@ -41,7 +68,7 @@ export async function importClasses(sheets, options) {
     const code = upper(get['mã môn'])
     const startDate = parseDate(get['ngày bắt đầu'])
     const endDate = parseDate(get['ngày kết thúc'])
-    const block = Number(clean(get['block']).replace(/\D/g, '')) || null
+    const block = Number(clean(get['block']).replace(/\D/g, '')) || options.block || null
     if (!name || !code) errors.push('Thiếu tên lớp hoặc mã môn')
     if (!startDate || !endDate || startDate > endDate) errors.push('Ngày bắt đầu, kết thúc không hợp lệ')
     if (block && ![1, 2].includes(block)) errors.push('Block chỉ là 1 hoặc 2')
@@ -61,6 +88,7 @@ export async function importClasses(sheets, options) {
     const item = classes.get([name, subject._id, schoolYear, term, block].join('|'), {
       name, subject: subject._id, schoolYear, term, block,
     })
+    if (!inScope(item,options)) errors.push('Lớp, môn hoặc Block không khớp lựa chọn')
     row.created = item.isNew
     merge(item, {
       externalId: Number(get['id lớp']) || null,
@@ -84,7 +112,7 @@ export async function importClasses(sheets, options) {
 const STATUS_CODES = { 1: 'present', 0: 'absent', 2: 'makeup' }
 
 export async function importAttendance(sheets, options) {
-  const rows = open(sheets, ['mã sinh viên', 'họ và tên', 'tên lớp', 'mã môn', 'ngày học', 'ca học', 'trạng thái'], options)
+  const rows = open(sheets, headers.attendance, options)
   const { schoolYear, term } = options
   options.labels = new Map()
   const subjects = await cache(Subject, (d) => d.code, options)
@@ -93,7 +121,7 @@ export async function importAttendance(sheets, options) {
   const groups = await cache(StudentGroup, (d) => d.code, options)
   const students = await cache(Student, (d) => d.code, options)
   const enrollments = await cache(Enrollment, (d) => `${d.student}|${d.class}`, options)
-  const classes = await CourseClass.find({ schoolYear, term }).session(options.session ?? null)
+  const classes = (await CourseClass.find({ schoolYear, term }).session(options.session ?? null)).filter(c=>inScope(c,options))
   const teacherName = new Map([...teachers.map.values()].map((t) => [String(t._id), t.username]))
   const candidates = classes.map((doc) => ({
     id: doc._id, name: doc.name, subject: String(doc.subject), shift: doc.shift,
@@ -127,13 +155,16 @@ export async function importAttendance(sheets, options) {
     if (!subject) errors.push('Mã môn chưa có, hãy import danh sách lớp môn trước')
     if (errors.length) continue
 
-    const ofSubject = candidates.filter((c) => c.subject === String(subject._id))
+    const courseCode = className(get['mã lớp môn'] || get['lớp môn'])
+    const ofSubject = candidates.filter(c => c.subject === String(subject._id) && (!courseCode || courseCode===c.name))
     const known = students.map.get(code)
     // Ưu tiên lớp sinh viên đã được ghi danh
     const enrolled = ofSubject.filter(
       (c) => known && enrollments.map.has(`${known._id}|${c.id}`) && c.startDate <= date && date <= c.endDate,
     )
-    const target = enrolled.length === 1 ? enrolled[0] : findCourseClass(ofSubject, { date, shift, teacher: username })
+    const explicit = options.classId && ofSubject.find(c=>String(c.id)===options.classId &&
+      (!c.startDate || c.startDate<=date) && (!c.endDate || date<=c.endDate))
+    const target = explicit || (enrolled.length === 1 ? enrolled[0] : findCourseClass(ofSubject, { date, shift, teacher: username }))
     if (!target) {
       errors.push('Không xác định được lớp môn theo ngày, ca, giảng viên')
       continue
@@ -189,13 +220,13 @@ export async function importAttendance(sheets, options) {
 }
 
 export async function importScores(sheets, options) {
-  const rows = open(sheets, ['mã sinh viên', 'mã môn', 'lớp môn', 'điểm thành phần', 'điểm thi'], options)
+  const rows = open(sheets, headers.scores, options)
   const { schoolYear, term } = options
   options.labels = new Map()
   const subjects = await cache(Subject, (d) => d.code, options)
   const students = await cache(Student, (d) => d.code, options)
   const enrollments = await cache(Enrollment, (d) => `${d.student}|${d.class}`, options)
-  const classes = await CourseClass.find({ schoolYear, term }).session(options.session ?? null)
+  const classes = (await CourseClass.find({ schoolYear, term }).session(options.session ?? null)).filter(c=>inScope(c,options))
   const seen = new Set()
   const report = []
 
@@ -213,7 +244,9 @@ export async function importScores(sheets, options) {
     const subject = subjects.map.get(subjectCode)
     const student = students.map.get(code)
     const matches = classes.filter((c) => c.name === name && String(c.subject) === String(subject?._id))
-    const enrollment = student && matches.map((c) => enrollments.map.get(`${student._id}|${c._id}`)).find(Boolean)
+    const choices = student ? matches.map(c=>enrollments.map.get([student._id,c._id].join('|'))).filter(Boolean) : []
+    if(choices.length>1) errors.push('Có nhiều lớp trùng tên. Chọn Block và lớp cụ thể.')
+    const enrollment=choices[0]
     if (!enrollment) errors.push('Sinh viên chưa có trong lớp môn này')
     else if (seen.has(enrollment)) errors.push('Trùng sinh viên trong file')
     if (errors.length) continue

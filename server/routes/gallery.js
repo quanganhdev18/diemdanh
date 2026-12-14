@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import multer from 'multer'
 import AcademicEvent from '../models/AcademicEvent.js'
+import EventArchive from '../models/EventArchive.js'
 import EventPhoto from '../models/EventPhoto.js'
 import { httpError } from '../services/errors.js'
 
@@ -63,7 +64,8 @@ export function registerGallery(router, eventFilter) {
 
   router.get(root+'/gallery',access, async (req,res) => {
     const photos = await EventPhoto.find({ event:req.params.id }).sort({createdAt:-1}).lean()
-    res.json({folders:req.academicEvent.folders,photos})
+    const archives=await EventArchive.find({event:req.params.id}).sort({createdAt:-1}).lean()
+    res.json({folders:req.academicEvent.folders,photos,archives})
   })
   router.post(root+'/folders',modify(async (req,event,session) => {
     const folder = { _id:new mongoose.Types.ObjectId(), name:folderName(event,req.body?.name) }
@@ -79,6 +81,9 @@ export function registerGallery(router, eventFilter) {
   router.delete(root+'/folders/:folderId',modify(async (req,event,session) => {
     const id = req.params.folderId
     if (!event.folders.id(id)) throw missing()
+    if(await EventArchive.exists({event:event._id,folder:id}).session(session)) {
+      throw httpError(409,'Thư mục đang chứa hồ sơ ZIP, không thể xóa')
+    }
     const result = await EventPhoto.deleteMany({event:event._id,folder:id},{session})
     if (req.query.count !== undefined && result.deletedCount !== Number(req.query.count)) {
       throw httpError(409,'Số ảnh đã thay đổi. Hãy làm mới trước khi xóa thư mục.')

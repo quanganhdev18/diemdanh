@@ -5,6 +5,7 @@ import mongoose from 'mongoose'
 import jwt from 'jsonwebtoken'
 import { createApp } from '../app.js'
 import AcademicEvent from '../models/AcademicEvent.js'
+import EventArchive from '../models/EventArchive.js'
 import EventPhoto from '../models/EventPhoto.js'
 import User from '../models/User.js'
 
@@ -18,6 +19,8 @@ test('Thư viện ảnh sự kiện qua HTTP',async t=>{
     new User({_id:id(),role,mustChangePassword:false}))
   const [admin,training,head,other] = users
   const event = new AcademicEvent({name:'Demo',assignee:head._id})
+  t.mock.method(EventArchive,'find',()=>({sort:()=>({lean:async()=>[]})}))
+  t.mock.method(EventArchive,'exists',()=>({session:async()=>false}))
   const photos = new Map()
   const visible = filter => event._id.equals(filter._id) && (!filter.assignee || event.assignee.equals(filter.assignee))
   const lookup = filter => {

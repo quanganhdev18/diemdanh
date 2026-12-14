@@ -6,8 +6,7 @@ import { Router } from 'express'
 import multer from 'multer'
 import { readSheets } from '../services/excel.js'
 import { httpError } from '../services/errors.js'
-import { downloadSheet } from '../services/googleSheet.js'
-import { importAttendance, importClasses, importScores } from '../services/importer.js'
+import { detectImport, importAttendance, importClasses, importScores } from '../services/importer.js'
 
 const router = Router()
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
@@ -33,20 +32,25 @@ router.post('/history/:id/undo', allowRoles('super_admin'), async (req, res) => 
 })
 
 router.post('/:type', upload.single('file'), async (req, res) => {
-  if (!Object.hasOwn(importers, req.params.type)) throw httpError(404, 'Không có loại import này')
-  const { url, schoolYear, term, mode, commit } = req.body ?? {}
-  if (!req.file && !url) throw httpError(400, 'Thiếu file hoặc đường dẫn Google Sheets')
-  const buffer = req.file ? req.file.buffer : await downloadSheet(url)
-  const sheets = readSheets(buffer)
-  const type = req.params.type
+  const {schoolYear,term,mode,commit,subjectId,classId,block} = req.body ?? {}
+  if (!req.file || req.body?.url) throw httpError(400,'Hãy chọn tệp Excel hoặc CSV')
+  if (block && !['1','2'].includes(block)) throw httpError(400,'Block không hợp lệ')
+  if ([subjectId,classId].some(id=>id&&!mongoose.isObjectIdOrHexString(id))) throw httpError(400,'Môn hoặc lớp không hợp lệ')
+  if (!/\.(xlsx|csv)$/i.test(req.file.originalname)) throw httpError(400,'Chỉ nhận tệp XLSX hoặc CSV')
+  let sheets
+  try { sheets = readSheets(req.file.buffer) }
+  catch { throw httpError(400,'Không đọc được tệp. Kiểm tra định dạng XLSX hoặc CSV.') }
+  const type = detectImport(sheets)
+  if(req.params.type!=='auto' && req.params.type!==type) throw httpError(400,'Loại tệp không khớp')
   const options = {
+    subjectId,classId,block:Number(block)||null,
     schoolYear, term, type, user: req.user, uploadedAt: new Date(),
     dataDate: checkedDate(req.body?.dataDate ?? dateInVietnam()),
-    batch: new mongoose.Types.ObjectId(), sourceHash: digest(sheets),
+    batch: new mongoose.Types.ObjectId(), sourceHash: digest([sheets,block,subjectId,classId]),
     overwrite: mode === 'overwrite', dryRun: String(commit) !== 'true',
     previewId: req.body?.previewId,
   }
   const run = session => importers[type](sheets, { ...options, session })
-  res.json(options.dryRun ? await run(null) : await transaction(run))
+  res.json({type,...(options.dryRun ? await run(null) : await transaction(run))})
 })
 export default router

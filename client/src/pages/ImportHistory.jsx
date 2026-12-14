@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { api, query, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
+import {period,terms} from '../period'
 import DataTable from '../components/ui/DataTable'
 
 const dateTime = date => new Date(date).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
@@ -36,7 +37,7 @@ export default function ImportHistory({ types }) {
   const columns = [
     ['Ngày upload', r => dateTime(r.uploadedAt)], ['Người nhập','username'],
     ['Ngày dữ liệu', r => r.dataDate.split('-').reverse().join('/')],
-    ['Năm học','schoolYear'], ['Học kỳ','term'], ['Loại', r => types[r.type]],
+    ['Học kỳ',r=>period(r.schoolYear,r.term)], ['Loại', r => types[r.type]],
     ['Cách nhập', r => r.mode === 'overwrite' ? 'Ghi đè' : 'Bổ sung'],
     ['Thêm', r => r.summary.added], ['Sửa', r => r.summary.overwritten],
     ['Bỏ qua', r => r.summary.kept], ['Trạng thái', status],
@@ -44,12 +45,11 @@ export default function ImportHistory({ types }) {
   return <section className="panel">
     <div className="filters">
       <label>Ngày upload<input type="date" name="uploadedDate" onChange={filter}/></label>
-      <label>Năm học<input name="schoolYear" list="history-years" placeholder="Tất cả" onChange={filter}/>
-        <datalist id="history-years">{options.years.map(year => <option key={year}>{year}</option>)}</datalist>
-      </label>
-      <label>Học kỳ<select name="term" onChange={filter}>
-        <option value="">Tất cả</option>{['Spring','Summer','Fall'].map(term => <option key={term}>{term}</option>)}
-      </select></label>
+      <label>Học kỳ<select onChange={e=>{
+        const [schoolYear,term='']=e.target.value.split('|')
+        setFilters({...filters,schoolYear,term,page:1})
+      }}><option value="">Tất cả</option>{options.years.flatMap(y=>terms.map(t=>
+        <option key={y+t} value={y+'|'+t}>{period(y,t)}</option>))}</select></label>
       <label>Loại<select name="type" onChange={filter}>
         <option value="">Tất cả</option>{Object.entries(types).map(([key,name]) => <option key={key} value={key}>{name}</option>)}
       </select></label>

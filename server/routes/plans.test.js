@@ -1,0 +1,86 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import jwt from 'jsonwebtoken'
+import mongoose from 'mongoose'
+import {createApp} from '../app.js'
+import AcademicEvent from '../models/AcademicEvent.js'
+import Department from '../models/Department.js'
+import EventArchive from '../models/EventArchive.js'
+import User from '../models/User.js'
+import {writeWorkbook} from '../services/excel.js'
+
+test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đúng phiên bản',async t=>{
+  const secret='test-only'
+  const users=['department_head','lecturer','lecturer','department_head'].map(role=>
+    new User({role,mustChangePassword:false}))
+  const [head,lecturer,other,anotherHead]=users
+  const folder=new mongoose.Types.ObjectId()
+  let event,file
+  t.mock.method(User,'findById',async id=>users.find(u=>u._id.equals(id)))
+  t.mock.method(User,'exists',async query=>lecturer._id.equals(query._id))
+  t.mock.method(Department,'exists',async query=>head._id.equals(query.head)&&lecturer._id.equals(query.lecturers))
+  t.mock.method(Department,'distinct',async (_,query)=>lecturer._id.equals(query.lecturers)?[head._id]:[])
+  t.mock.method(mongoose.connection,'transaction',work=>work(null))
+  t.mock.method(AcademicEvent,'create',async fields=>{
+    event=new AcademicEvent({...fields,folders:[{name:'ZIP',_id:folder}]})
+    await event.validate()
+    return event
+  })
+  t.mock.method(AcademicEvent,'findOneAndUpdate',async (filter,change)=>{
+    if(!event._id.equals(filter._id))return null
+    if(filter.lecturer && (!event.lecturer.equals(filter.lecturer)||!filter.assignee.$in.some(id=>event.assignee.equals(id))))return null
+    if(!filter.lecturer && !event.assignee.equals(filter.assignee))return null
+    if(filter.planFile && !event.planFile?.equals(filter.planFile))return null
+    if(filter.planState && !(filter.planState.$in??[filter.planState]).includes(event.planState))return null
+    if(change.$set)event.set(change.$set)
+    return event
+  })
+  t.mock.method(EventArchive,'create',async ([fields])=>{
+    file=new EventArchive(fields)
+    await file.validate()
+    return [file]
+  })
+  t.mock.method(EventArchive,'exists',async q=>file.event.equals(q.event)&&file.author.equals(q.author)&&file._id.equals(q._id))
+  const server=createApp({secret}).listen(0,'127.0.0.1')
+  t.after(()=>server.close())
+  await once(server,'listening')
+  const base='http://127.0.0.1:'+server.address().port+'/api/events'
+  async function post(user,path,body,expected){
+    const headers={cookie:'session='+jwt.sign({version:0},secret,{subject:String(user._id)})}
+    if(!(body instanceof FormData)){
+      headers['content-type']='application/json'
+      body=JSON.stringify(body)
+    }
+    const response=await fetch(base+path,{method:'POST',headers,body})
+    assert.equal(response.status,expected,path)
+    return response.json()
+  }
+  await post(head,'',{name:'Test',lecturer:other.id},400)
+  await post(head,'',{name:'Test',lecturer:lecturer.id},201)
+  assert.ok(event.assignee.equals(head._id))
+  const root='/'+event.id
+  await post(lecturer,root+'/folders',{name:'Test'},403)
+  function zip(bytes){
+    const form=new FormData()
+    form.set('folder',String(folder))
+    form.set('archive',new Blob([bytes]),'test.zip')
+    return form
+  }
+  await post(lecturer,root+'/archives',zip('invalid'),400)
+  const bytes=writeWorkbook('Test',[[1]])
+  await post(other,root+'/archives',zip(bytes),404)
+  await post(lecturer,root+'/archives',zip(bytes),200)
+  assert.deepEqual(Buffer.from(file.data),bytes)
+  const plan=(user,action,status,fileId=file.id)=>post(user,root+'/plan',{action,fileId},status)
+  await plan(other,'submit',404)
+  await plan(lecturer,'submit',200)
+  await plan(lecturer,'approve',403)
+  await plan(anotherHead,'approve',409)
+  await plan(head,'approve',409,String(folder))
+  await plan(head,'return',200)
+  await plan(lecturer,'submit',200)
+  await plan(head,'approve',200)
+  await plan(lecturer,'submit',409)
+  assert.equal(event.planState,'approved')
+})

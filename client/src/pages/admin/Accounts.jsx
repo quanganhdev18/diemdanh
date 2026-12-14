@@ -30,7 +30,7 @@ export default function Accounts() {
     <section className="panel"><input type="search" aria-label="Tìm tài khoản" placeholder="Tìm tài khoản" value={filter} onChange={e=>setFilter(e.target.value)}/>
     {(list.error || (!editor && error)) && <p role="alert">{list.error || error}</p>}{list.loading ? <p>Đang tải…</p> : <DataTable rows={list.data?.filter(r=>(r.username+' '+(r.fullName||'')).toLowerCase().includes(filter.toLowerCase()))} columns={columns}/>}</section>
     {editor && <Modal title={{create:'Thêm tài khoản',edit:'Sửa tài khoản',reset:'Đặt lại mật khẩu'}[editor.kind]} close={()=>setEditor(null)}><form onSubmit={save}>
-    {editor.kind!=='reset' && <><label>Tài khoản<input name="username" required defaultValue={editor.user.username}/></label><label>Họ tên<input name="fullName" defaultValue={editor.user.fullName}/></label>
+    {editor.kind!=='reset' && <><label>Tài khoản<input name="username" required defaultValue={editor.user.username}/><small>Giảng viên dùng tên tài khoản trùng với danh mục giảng viên.</small></label><label>Họ tên<input name="fullName" defaultValue={editor.user.fullName}/></label>
     <label>Vai trò<select required name="role" defaultValue={editor.user.role || ''}><option value="">Chọn vai trò</option>{Object.entries(roles).map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label></>}
     {editor.kind!=='edit' && <label>Mật khẩu tạm<input required minLength="8" type="password" autoComplete="new-password" name="password"/></label>}
     {error && <p role="alert">{error}</p>}<button className="primary" disabled={busy}>Lưu</button></form></Modal>}</>

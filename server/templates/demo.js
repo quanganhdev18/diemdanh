@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto'
 import mongoose from 'mongoose'
 
-function id(key) {
+export function id(key) {
   const hex = createHash('sha256').update('diemdanh-demo-v1/' + key).digest('hex').slice(0,24)
   return new mongoose.Types.ObjectId(hex)
 }

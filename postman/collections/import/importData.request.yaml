@@ -1,7 +1,7 @@
 $kind: http-request
 name: importData
 method: POST
-url: '{{baseUrl}}/api/import/attendance'
+url: '{{baseUrl}}/api/import/auto'
 scripts:
   - type: afterResponse
     language: text/javascript

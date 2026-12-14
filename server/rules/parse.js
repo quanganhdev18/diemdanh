@@ -34,13 +34,14 @@ export function readTable(sheets, required) {
   for (const { rows } of sheets) {
     const header = (rows[0] ?? []).map(headerKey)
     if (!required.every((c) => header.includes(c))) continue
-    return rows
+    const values = rows
       .slice(1)
       .map((cells, i) => ({
         line: i + 2,
         get: Object.fromEntries(header.map((h, j) => [h, cells[j] ?? ''])),
       }))
       .filter((r) => Object.values(r.get).some((v) => clean(v) !== ''))
+    if (values.length) return values
   }
   return null
 }

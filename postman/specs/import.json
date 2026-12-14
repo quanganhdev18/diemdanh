@@ -33,64 +33,20 @@
               "enum": [
                 "classes",
                 "attendance",
-                "scores"
+                "scores",
+                "auto"
               ]
             }
           }
         ],
         "requestBody": {
           "required": true,
-          "description": "Provide file or Google Sheets url. Pass previewId with commit=true to reject stale previews.",
+          "description": "Tải tệp, chọn học kỳ, Block, môn và lớp. Gửi previewId khi xác nhận nhập.",
           "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "url": {
-                    "type": "string"
-                  },
-                  "schoolYear": {
-                    "type": "string"
-                  },
-                  "term": {
-                    "type": "string",
-                    "enum": [
-                      "Spring",
-                      "Summer",
-                      "Fall"
-                    ]
-                  },
-                  "mode": {
-                    "type": "string",
-                    "enum": [
-                      "fill",
-                      "overwrite"
-                    ]
-                  },
-                  "dataDate": {
-                    "type": "string",
-                    "format": "date"
-                  },
-                  "commit": {
-                    "type": "boolean"
-                  },
-                  "previewId": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "schoolYear",
-                  "term"
-                ]
-              }
-            },
             "multipart/form-data": {
               "schema": {
                 "type": "object",
                 "properties": {
-                  "url": {
-                    "type": "string"
-                  },
                   "schoolYear": {
                     "type": "string"
                   },
@@ -122,11 +78,27 @@
                   "file": {
                     "type": "string",
                     "format": "binary"
+                  },
+                  "classId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "subjectId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "block": {
+                    "type": "integer",
+                    "enum": [
+                      1,
+                      2
+                    ]
                   }
                 },
                 "required": [
                   "schoolYear",
-                  "term"
+                  "term",
+                  "file"
                 ]
               }
             }
@@ -276,7 +248,8 @@
               "enum": [
                 "classes",
                 "attendance",
-                "scores"
+                "scores",
+                "auto"
               ]
             }
           },
@@ -328,7 +301,8 @@
                             "enum": [
                               "classes",
                               "attendance",
-                              "scores"
+                              "scores",
+                              "auto"
                             ]
                           },
                           "dataDate": {
@@ -455,7 +429,8 @@
                       "enum": [
                         "classes",
                         "attendance",
-                        "scores"
+                        "scores",
+                        "auto"
                       ]
                     },
                     "dataDate": {

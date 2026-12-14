@@ -3,7 +3,10 @@ const { Schema } = mongoose
 const image = new Schema({ data: Buffer, type: String }, { _id: false })
 const schema = new Schema({
   name: { type: String, trim: true, required: true },
-  createdByRole: { type: String, enum: ['training', 'super_admin'], required: true, immutable: true },
+  createdByRole: { type: String, enum: ['training', 'super_admin', 'department_head'], required: true, immutable: true },
+  planState:{type:String,enum:['draft','pending','approved','returned'],default:'draft'},
+  planFile:{type:Schema.Types.ObjectId,ref:'EventArchive'},
+  lecturer: { type:Schema.Types.ObjectId, ref:'User', default:null },
   assignee: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
   photo: { type: image, select: false },
   photoUpdatedAt: Date,

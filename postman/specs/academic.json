@@ -65,7 +65,7 @@
             "description": "Cần đăng nhập"
           },
           "403": {
-            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
+            "description": "Không đủ quyền"
           },
           "404": {
             "description": "Không tìm thấy sinh viên"
@@ -91,7 +91,7 @@
             "description": "Cần đăng nhập"
           },
           "403": {
-            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
+            "description": "Không đủ quyền"
           }
         }
       }
@@ -175,7 +175,7 @@
             "description": "Cần đăng nhập"
           },
           "403": {
-            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
+            "description": "Không đủ quyền"
           }
         }
       }
@@ -201,7 +201,7 @@
             "description": "Cần đăng nhập"
           },
           "403": {
-            "description": "Trưởng bộ môn không có quyền truy cập dữ liệu học vụ"
+            "description": "Không đủ quyền"
           }
         }
       }
@@ -763,6 +763,228 @@
           },
           "409": {
             "description": "Trùng tên thư mục"
+          }
+        }
+      }
+    },
+    "/api/catalog/students/{id}/history": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Lịch sử học của sinh viên trong lớp được phân công",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/lecturers": {
+      "parameters": [],
+      "get": {
+        "summary": "Danh sách tài khoản giảng viên được phép phân công",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/plan": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Gửi, duyệt hoặc trả lại kế hoạch",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "submit",
+                      "approve",
+                      "return"
+                    ]
+                  },
+                  "fileId": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events/{id}/archives": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Tải ZIP vào thư mục",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "folder": {
+                    "type": "string",
+                    "pattern": "^[a-fA-F0-9]{24}$"
+                  },
+                  "archive": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events/{id}/archives/{fileId}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        },
+        {
+          "name": "fileId",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "get": {
+        "summary": "Tải ZIP của sự kiện",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/catalog/students/{id}/status": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "patch": {
+        "summary": "Cập nhật trạng thái hoặc xác nhận đặt lại sau 9 kỳ",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "standing": {
+                    "type": "string",
+                    "enum": [
+                      "active",
+                      "reserved",
+                      "voluntary",
+                      "forced"
+                    ]
+                  },
+                  "year": {
+                    "type": "integer"
+                  },
+                  "term": {
+                    "type": "string",
+                    "enum": [
+                      "Spring",
+                      "Summer",
+                      "Fall"
+                    ]
+                  },
+                  "confirmReset": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Đã cập nhật"
+          },
+          "default": {
+            "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
           }
         }
       }

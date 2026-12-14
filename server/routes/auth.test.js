@@ -11,6 +11,7 @@ import Setting from '../models/Setting.js'
 import Major from '../models/Major.js'
 import CourseClass from '../models/CourseClass.js'
 import Enrollment from '../models/Enrollment.js'
+import Teacher from '../models/Teacher.js'
 import Student from '../models/Student.js'
 import Subject from '../models/Subject.js'
 import StudentGroup from '../models/StudentGroup.js'
@@ -59,7 +60,7 @@ test('API đăng nhập và phân quyền', async t => {
     t.mock.method(model, 'find', () => ({ lean: () => [] }))
   }
 
-  for (const model of [Department,Subject,StudentGroup,CourseClass,Enrollment]) t.mock.method(model,'distinct',async () => [])
+  for (const model of [Teacher,Student,Department,Subject,StudentGroup,CourseClass,Enrollment]) t.mock.method(model,'distinct',async () => [])
   const server = createApp({ secret: randomBytes(32).toString('hex'), secure: true }).listen(0, '127.0.0.1')
   t.after(() => new Promise(resolve => server.close(resolve)))
   await once(server, 'listening')
@@ -83,8 +84,8 @@ test('API đăng nhập và phân quyền', async t => {
     assert.equal((await call('/import/history/id/undo', 'POST', cookies.training, {})).status, 403)
     assert.equal((await call('/import/history?uploadedDate=2026-02-30', 'GET', admin)).status, 400)
   })
-  await t.test('trưởng bộ môn không được xem học vụ kể cả khi có bộ môn phụ trách', async () => {
-    for (const path of ['/options','/records','/notifications','/catalog/students','/catalog/students/123',
+  await t.test('trưởng bộ môn không được quản trị hoặc truy cập danh mục khác', async () => {
+    for (const path of ['/notifications',
       '/catalog/classes','/catalog/majors','/departments','/department-heads','/import/history']) {
       assert.equal((await call(path,'GET',cookies.department_head)).status,403,path)
     }
@@ -98,7 +99,7 @@ test('API đăng nhập và phân quyền', async t => {
     const events = []
     const other = id()
     t.mock.method(User,'exists',async filter => [assignee,other].includes(filter._id))
-    t.mock.method(AcademicEvent,'findByIdAndUpdate',async (eventId,update) => {
+    t.mock.method(AcademicEvent,'findOneAndUpdate',async ({_id:eventId},update) => {
       const event = events.find(e=>e._id===eventId)
       return Object.assign(event,update.$set)
     })
@@ -116,15 +117,15 @@ test('API đăng nhập và phân quyền', async t => {
     const own = events[0]._id
     const matches = filter => events.filter(event => Object.entries(filter).every(([k,v])=>event[k]===String(v)))
     t.mock.method(AcademicEvent,'find',filter=>({sort:()=>({lean:()=>matches(filter)})}))
-    t.mock.method(AcademicEvent,'findOne',filter=>({select:()=>matches(filter).length
+    t.mock.method(AcademicEvent,'findOne',filter=>({...matches(filter)[0],select:()=>matches(filter).length
       ? {photo:{type:'image/png',data:Buffer.from('89504e470d0a1a0a','hex')}} : null}))
     t.mock.method(AcademicEvent,'updateOne',async filter=>({matchedCount:matches(filter).length}))
     const list = async session => (await call('/events','GET',session)).json()
     assert.deepEqual(await list(cookie),events.slice(0,3))
     assert.equal((await list(admin)).length,4)
     assert.equal((await list(cookies.training)).length,4)
-    assert.equal((await call('/events','POST',cookie,{})).status,403)
-    assert.equal((await call('/events/'+own,'PATCH',cookie,{assignee})).status,403)
+    assert.equal((await call('/events','POST',cookie,{})).status,400)
+    assert.equal((await call('/events/'+own,'PATCH',cookie,{assignee})).status,400)
     assert.equal((await call('/events/'+own,'DELETE',cookie)).status,403)
     for (const {_id,assignee:assigned} of events) {
       const path = '/events/'+_id+'/photo'
@@ -144,8 +145,8 @@ test('API đăng nhập và phân quyền', async t => {
     assert.deepEqual(await list(cookie),[adminEvent])
     assert.equal(adminEvent.createdByRole,'super_admin')
   })
-  await t.test('chỉ ba vai trò được cấp tài khoản và sử dụng phiên', async () => {
-    assert.deepEqual(ROLES, ['super_admin', 'training', 'department_head'])
+  await t.test('chỉ bốn vai trò được cấp tài khoản và sử dụng phiên', async () => {
+    assert.deepEqual(ROLES, ['super_admin', 'training', 'department_head','lecturer'])
     const account = new User({ username: 'retired', role: 'training', passwordHash, mustChangePassword: false })
     users.push(account)
     try {
@@ -171,10 +172,36 @@ test('API đăng nhập và phân quyền', async t => {
     for (const cookie of [admin,cookies.training]) {
       const response = await call(path, 'GET', cookie)
       assert.equal(response.status, 200)
-      assert.deepEqual(await response.json(), student)
+      assert.equal((await response.json())._id, student._id)
     }
     const missing = '/catalog/students/' + new mongoose.Types.ObjectId()
     assert.equal((await call(missing, 'GET', cookies.training)).status, 404)
+  })
+  await t.test('Chỉ đào tạo được xác nhận sau kỳ bảo lưu thứ 9',async t=>{
+    const id=String(new mongoose.Types.ObjectId())
+    const student={_id:id,standing:'reserved',leaveStart:6000}
+    t.mock.method(Student,'findById',()=>({lean:()=>student}))
+    t.mock.method(Student,'findOneAndUpdate',(_,change)=>({lean:()=>({...student,...change.$set})}))
+    const path='/catalog/students/'+id+'/status'
+    for(const role of ROLES){
+      const result=await call(path,'PATCH',cookies[role],{confirmReset:true})
+      assert.equal(result.status,role==='training'?200:403)
+      if(role==='training')assert.equal((await result.json()).standing,'active')
+    }
+  })
+  await t.test('Giới hạn hồ sơ theo lớp dạy và bộ môn',async t=>{
+    const id=String(new mongoose.Types.ObjectId())
+    const path='/catalog/students/'+id
+    t.mock.method(Student,'findOne',filter=>({lean:()=>{
+      const [requested,scope]=filter.$and
+      assert.equal(requested._id,id)
+      assert.deepEqual(scope._id?.$in??scope.group.$in,[])
+      return null
+    }}))
+    for(const role of ['lecturer','department_head']){
+      assert.equal((await call(path,'GET',cookies[role])).status,404)
+      assert.equal((await call(path+'/history','GET',cookies[role])).status,role==='lecturer'?404:403)
+    }
   })
   await t.test('401 cho yêu cầu thiếu phiên, cookie sai và các API nghiệp vụ', async () => {
     for (const path of ['/users', '/settings', '/catalog/students', '/dashboard', '/export', '/warnings', '/auth/me']) {
@@ -183,11 +210,11 @@ test('API đăng nhập và phân quyền', async t => {
     assert.equal((await call('/import/classes', 'POST')).status, 401)
     assert.equal((await call('/auth/me', 'GET', 'session=invalid')).status, 401)
   })
-  await t.test('ma trận quyền trên API cho cả ba vai trò', async () => {
+  await t.test('ma trận quyền trên API cho cả bốn vai trò', async () => {
     for (const role of ROLES) {
       const cookie = cookies[role]
       for (const path of ['/dashboard', '/warnings', '/export']) {
-        assert.equal((await call(path + '?schoolYear=2026-2027&term=Fall', 'GET', cookie)).status, role === 'department_head' ? 403 : 200)
+        assert.equal((await call(path + '?schoolYear=2026-2027&term=Fall', 'GET', cookie)).status, role==='lecturer'|| (role==='department_head' && path!=='/warnings') ? 403 : 200)
       }
       for (const path of ['/users', '/settings']) {
         assert.equal((await call(path, 'GET', cookie)).status, role === 'super_admin' ? 200 : 403)
@@ -195,10 +222,10 @@ test('API đăng nhập và phân quyền', async t => {
       // Danh mục giả trả 404 sau khi qua middleware. Import thiếu file trả 400.
       for (const method of ['POST','PATCH','DELETE']) {
         const path = method === 'POST' ? '/catalog/test' : '/catalog/test/id'
-        assert.equal((await call(path, method, cookie, {})).status, role === 'department_head' ? 403 : 404)
+        assert.equal((await call(path, method, cookie, {})).status, ['department_head','lecturer'].includes(role) ? 403 : 404)
       }
       for (const commit of [false, true]) {
-        assert.equal((await call('/import/classes', 'POST', cookie, { commit })).status, role === 'department_head' ? 403 : 400)
+        assert.equal((await call('/import/classes', 'POST', cookie, { commit })).status, ['department_head','lecturer'].includes(role) ? 403 : 400)
       }
     }
   })

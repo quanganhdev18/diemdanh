@@ -1,0 +1,9 @@
+$kind: http-request
+name: studentStatus
+method: PATCH
+url: '{{baseUrl}}/api/catalog/students/000000000000000000000001/status'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Yêu cầu đăng nhập", () => pm.response.to.have.status(401));
