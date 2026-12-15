@@ -5,13 +5,12 @@ export function groupDropouts(rows = []) {
     if (!row.dropoutReason) continue
     if (!students.has(row.studentId)) {
       students.set(row.studentId, {
-        id: row.studentId, name: row.fullName, code: row.studentCode, group: row.groupCode,
+        profileAllowed:row.profileAllowed,level:row.dropoutLevel,id: row.studentId, name: row.fullName, code: row.studentCode, group: row.groupCode,
         reasons: new Set(), courses: new Map(),
       })
     }
     students.get(row.studentId).courses.set(row.classId, row.className)
-    const reason = row.dropoutByStreak ? row.className + ' · ' + row.dropoutReason : row.dropoutReason
-    students.get(row.studentId).reasons.add(reason)
+    students.get(row.studentId).reasons.add(row.dropoutReason)
   }
   return [...students.values()].sort((a,b) => a.code.localeCompare(b.code, 'vi'))
 }

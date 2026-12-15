@@ -1,3 +1,6 @@
+import {notifyImport} from '../services/notices.js'
+import {semesterRows} from '../services/report.js'
+import Major from '../models/Major.js'
 import mongoose from 'mongoose'
 import ImportHistory from '../models/ImportHistory.js'
 import { allowRoles } from '../middleware/role.js'
@@ -9,7 +12,7 @@ import { httpError } from '../services/errors.js'
 import { detectImport, importAttendance, importClasses, importScores } from '../services/importer.js'
 
 const router = Router()
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
+const upload = multer({ defParamCharset:'utf8',storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
 const importers = { classes: importClasses, attendance: importAttendance, scores: importScores }
 
 router.get('/history', async (req, res) => {
@@ -42,7 +45,11 @@ router.post('/:type', upload.single('file'), async (req, res) => {
   catch { throw httpError(400,'Không đọc được tệp. Kiểm tra định dạng XLSX hoặc CSV.') }
   const type = detectImport(sheets)
   if(req.params.type!=='auto' && req.params.type!==type) throw httpError(400,'Loại tệp không khớp')
+  if(req.body.dataDate && checkedDate(req.body.dataDate)>dateInVietnam())throw httpError(400,'Ngày chốt dữ liệu không được ở tương lai')
+  if(String(commit)==='true'&&!req.body.previewId)throw httpError(400,'Cần xem trước tệp trước khi xác nhận')
   const options = {
+    filename:req.file.originalname,
+    majors:type==='attendance'?await Major.find({}).lean():[],
     subjectId,classId,block:Number(block)||null,
     schoolYear, term, type, user: req.user, uploadedAt: new Date(),
     dataDate: checkedDate(req.body?.dataDate ?? dateInVietnam()),
@@ -50,7 +57,14 @@ router.post('/:type', upload.single('file'), async (req, res) => {
     overwrite: mode === 'overwrite', dryRun: String(commit) !== 'true',
     previewId: req.body?.previewId,
   }
-  const run = session => importers[type](sheets, { ...options, session })
+  const run=async session=>{
+    const before=options.dryRun?[]:await semesterRows(options,null,session)
+    const result=await importers[type](sheets,{...options,session})
+    if(result.committed && (result.summary.added || result.summary.overwritten)){
+      await notifyImport(options,before,session)
+    }
+    return result
+  }
   res.json({type,...(options.dryRun ? await run(null) : await transaction(run))})
 })
 export default router

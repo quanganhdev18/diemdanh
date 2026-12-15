@@ -18,12 +18,15 @@ test('Trưởng bộ môn và giảng viên chỉ thấy các mục được ph�
   assert.match(page,/Đăng xuất/)
   assert.match(page,/Cảnh báo/)
   assert.match(page,/Sinh viên/)
-  assert.doesNotMatch(page,/Tổng quan|Thông báo|Import|Tài khoản/)
+  assert.match(page,/Thông báo/)
+  assert.doesNotMatch(page,/Tổng quan|Import|Tài khoản/)
   user.role='lecturer'
   const lecturer=render('/catalog')
   assert.match(lecturer,/Sinh viên/)
   assert.match(lecturer,/Sự kiện/)
-  assert.doesNotMatch(lecturer,/Cảnh báo|Thông báo|Import|Tài khoản/)
+  assert.match(lecturer,/Cảnh báo/)
+  assert.match(lecturer,/Thông báo/)
+  assert.doesNotMatch(lecturer,/Import|Tài khoản/)
 })
 
 test('Thư viện sự kiện giữ ảnh bìa cũ và cho phép thay, xóa', async t => {
@@ -39,4 +42,15 @@ test('Thư viện sự kiện giữ ảnh bìa cũ và cho phép thay, xóa', as
   assert.match(cover,/Thay ảnh bìa/)
   assert.match(cover,/Xóa ảnh bìa/)
   assert.ok(cover.includes('/api/events/test/photo?v=2026-12-12'))
+})
+
+test('Chuyển lớp chỉ hiện cho người quản lý, hiển thị đủ lịch sử lớp và chuyên ngành',async t=>{
+  const vite=await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {Workspace}=await vite.ssrLoadModule('/src/context/AuthContext.jsx')
+  const {default:Transfers}=await vite.ssrLoadModule('/src/components/Transfers.jsx')
+  const student={moves:[{from:'DM00001',to:'DM00002',fromMajor:'M1',toMajor:'M2',by:'admin',at:'2026-12-10'}]}
+  const render=canWrite=>renderToStaticMarkup(h(Workspace.Provider,{value:{canWrite,options:{groups:[],majors:[]}}},h(Transfers,{student})))
+  assert.equal(render(false),'')
+  assert.match(render(true),/DM00001.*M1.*DM00002.*M2.*admin/)
 })

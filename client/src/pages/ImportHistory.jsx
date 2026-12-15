@@ -35,8 +35,9 @@ export default function ImportHistory({ types }) {
     return <button disabled={busy} onClick={() => undo(item)}>Hoàn tác</button>
   }
   const columns = [
-    ['Ngày upload', r => dateTime(r.uploadedAt)], ['Người nhập','username'],
-    ['Ngày dữ liệu', r => r.dataDate.split('-').reverse().join('/')],
+    ['Tên tệp','filename'],['Ngày tải lên', r => dateTime(r.uploadedAt)], ['Người nhập','username'],
+    ['Block','block'],['Môn',r=>r.subjects?.join(', ')],['Lớp môn',r=>r.classes?.join(', ')],
+    ['Ngày chốt dữ liệu', r => r.dataDate.split('-').reverse().join('/')],
     ['Học kỳ',r=>period(r.schoolYear,r.term)], ['Loại', r => types[r.type]],
     ['Cách nhập', r => r.mode === 'overwrite' ? 'Ghi đè' : 'Bổ sung'],
     ['Thêm', r => r.summary.added], ['Sửa', r => r.summary.overwritten],
@@ -44,7 +45,7 @@ export default function ImportHistory({ types }) {
   ]
   return <section className="panel">
     <div className="filters">
-      <label>Ngày upload<input type="date" name="uploadedDate" onChange={filter}/></label>
+      <label>Ngày tải lên<input type="date" name="uploadedDate" onChange={filter}/></label>
       <label>Học kỳ<select onChange={e=>{
         const [schoolYear,term='']=e.target.value.split('|')
         setFilters({...filters,schoolYear,term,page:1})

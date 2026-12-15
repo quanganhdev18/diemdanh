@@ -26,8 +26,9 @@ test('buổi bù không tính vắng, bù vượt giới hạn thì tính', () =
   assert.equal(run('MMPPPPPPP').absences, 1)
 })
 
-test('nghỉ liên tiếp và gần ngưỡng: nguy cơ bỏ học', () => {
-  assert.equal(isDropoutRisk([run('PPPPPPPAA---------')]), true)
+test('nghỉ liên tiếp chỉ cảnh báo cấm thi', () => {
+  assert.equal(run('PPPPPPPAA---------').status,STATUS.AT_RISK)
+  assert.equal(isDropoutRisk([run('PPPPPPPAA---------')]), false)
 })
 
 test('đi học lại thì hết nguy cơ bỏ học', () => {

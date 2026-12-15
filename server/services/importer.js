@@ -8,7 +8,7 @@ import Subject from '../models/Subject.js'
 import Teacher from '../models/Teacher.js'
 import { findCourseClass } from '../rules/findCourseClass.js'
 import { clean, headerKey, parseDate, parseScore, readTable } from '../rules/parse.js'
-import { evaluateSubject, STATUS, SUBJECT_TYPES } from '../rules/status.js'
+import { evaluateSubject, STATUS, attendancePolicy, validPolicy } from '../rules/status.js'
 import { toSessions } from '../rules/toSessions.js'
 import { httpError } from './errors.js'
 
@@ -68,19 +68,36 @@ export async function importClasses(sheets, options) {
     const code = upper(get['mã môn'])
     const startDate = parseDate(get['ngày bắt đầu'])
     const endDate = parseDate(get['ngày kết thúc'])
-    const block = Number(clean(get['block']).replace(/\D/g, '')) || options.block || null
+    const sourceBlock=clean(get['block'])
+    const block=sourceBlock?Number(sourceBlock.replace(/^block\s*/i,'')):options.block||null
+    if(sourceBlock&&![1,2].includes(block))errors.push('Block chỉ là 1 hoặc 2')
     if (!name || !code) errors.push('Thiếu tên lớp hoặc mã môn')
     if (!startDate || !endDate || startDate > endDate) errors.push('Ngày bắt đầu, kết thúc không hợp lệ')
-    if (block && ![1, 2].includes(block)) errors.push('Block chỉ là 1 hoặc 2')
     const key = [name, code, block].join('|')
     if (seen.has(key)) errors.push('Trùng lớp trong file')
     seen.add(key)
-    const row = { line, className: name, subjectCode: code, errors, changes: [] }
+    const row = { line, block, className: name, subjectCode: code, errors, changes: [] }
     report.push(row)
     if (errors.length) continue
 
     const subject = subjects.get(code, { code })
-    merge(subject, { name: clean(get['tên môn']), convertedCode: upper(get['mã chuyển đổi']) }, options, row)
+    const policy={}
+    for(const [key,label] of [['totalSessions','số buổi'],['maxAbsences','vắng tối đa'],['makeupLimit','bù tối đa']]){
+      const value=clean(get[label])
+      if(value!=='')policy[key]=Number(value)
+    }
+    if(subject.isNew && !subject.totalSessions){
+      if(!validPolicy(policy))errors.push('Môn mới cần đủ Số buổi, Vắng tối đa, Bù tối đa hợp lệ. Có thể tạo môn trước khi nhập.')
+      else merge(subject,policy,options,row)
+    }else if(Object.keys(policy).some(key=>policy[key]!==attendancePolicy(subject)[key])){
+      errors.push('Quy định khác môn đã có. Hãy sửa trong danh mục Môn trước khi nhập.')
+    }
+    if(!block){
+      const same=[...classes.map.values()].filter(c=>c.name===name&&String(c.subject)===String(subject._id)&&c.schoolYear===schoolYear&&c.term===term)
+      if(same.some(c=>c.block))errors.push('Lớp đã có Block. Chọn Block để tránh tạo lớp trùng.')
+      row.warning='Thiếu Block'
+    }
+    merge(subject, {name: clean(get['tên môn']), convertedCode: upper(get['mã chuyển đổi']) }, options, row)
     const username = lower(get['giảng viên'])
     const teacher = username ? teachers.get(username, { username }, false) : null
     const roomCode = upper(get['tên phòng'])
@@ -124,7 +141,7 @@ export async function importAttendance(sheets, options) {
   const classes = (await CourseClass.find({ schoolYear, term }).session(options.session ?? null)).filter(c=>inScope(c,options))
   const teacherName = new Map([...teachers.map.values()].map((t) => [String(t._id), t.username]))
   const candidates = classes.map((doc) => ({
-    id: doc._id, name: doc.name, subject: String(doc.subject), shift: doc.shift,
+    id: doc._id, attendancePolicy:doc.attendancePolicy, block:doc.block, name: doc.name, subject: String(doc.subject), shift: doc.shift,
     startDate: doc.startDate, endDate: doc.endDate, teacherName: teacherName.get(String(doc.teacher)),
   }))
   const seen = new Map()
@@ -170,6 +187,11 @@ export async function importAttendance(sheets, options) {
       continue
     }
 
+    if(options.classId && ((target.shift && target.shift!==shift)||(username && target.teacherName && username!==target.teacherName))){
+      errors.push('Ca hoặc giảng viên khác lớp đã chọn')
+      continue
+    }
+    row.block=target.block
     row.className = target.name
     const key = [code, target.id, date.toISOString(), shift].join('|')
     if (seen.has(key)) {
@@ -180,6 +202,15 @@ export async function importAttendance(sheets, options) {
     seen.set(key, row)
 
     const group = groups.get(groupCode, { code: groupCode }, false)
+    if(!group.major){
+      const matches=(options.majors??[]).filter(m=>m.classPrefixes?.some(prefix=>prefix&&groupCode.startsWith(prefix)))
+      if(matches.length===1)group.major=matches[0]._id
+      else row.warning='Chưa xác định được chuyên ngành của lớp'
+    }
+    if(known?.group && String(known.group)!==String(group._id)){
+      errors.push('Lớp sinh viên khác hồ sơ. Kiểm tra lịch sử chuyển lớp trước khi nhập.')
+      continue
+    }
     const student = students.get(code, { code, fullName, group: group._id })
     merge(student, { fullName, loginCode: lower(get['mã đăng nhập']), group: group._id }, options, row)
     const teacher = username ? teachers.get(username, { username }, false) : null
@@ -203,13 +234,13 @@ export async function importAttendance(sheets, options) {
       rooms.touched.add(room)
       merge(room, { area: clean(get['khu vực']) }, options, row)
     }
-    if (!touched.has(enrollment)) touched.set(enrollment, { subject, rows: [] })
+    if (!touched.has(enrollment)) touched.set(enrollment, { subject:attendancePolicy(subject,target), rows: [] })
     touched.get(enrollment).rows.push(row)
   }
 
   // Kiểm tra giới hạn sau khi gộp với dữ liệu cũ
   for (const [enrollment, { subject, rows: changed }] of touched) {
-    const { makeupLimit } = SUBJECT_TYPES[subject.totalSessions]
+    const { makeupLimit } = subject
     const makeups = enrollment.attendance.filter((a) => a.status === 'makeup').length
     const problems = []
     if (enrollment.attendance.length > subject.totalSessions) problems.push(`Vượt quá ${subject.totalSessions} buổi`)
@@ -247,6 +278,7 @@ export async function importScores(sheets, options) {
     const choices = student ? matches.map(c=>enrollments.map.get([student._id,c._id].join('|'))).filter(Boolean) : []
     if(choices.length>1) errors.push('Có nhiều lớp trùng tên. Chọn Block và lớp cụ thể.')
     const enrollment=choices[0]
+    row.block=matches.find(c=>String(c._id)===String(enrollment?.class))?.block
     if (!enrollment) errors.push('Sinh viên chưa có trong lớp môn này')
     else if (seen.has(enrollment)) errors.push('Trùng sinh viên trong file')
     if (errors.length) continue
@@ -256,9 +288,10 @@ export async function importScores(sheets, options) {
     const hadExam = enrollment.examScore
     merge(enrollment, { componentScore, examScore }, options, row)
     if (examScore !== null && enrollment.examScore !== hadExam) {
+      const policy=attendancePolicy(subject,matches.find(c=>String(c._id)===String(enrollment.class)))
       const result = evaluateSubject({
-        totalSessions: subject.totalSessions,
-        sessions: toSessions(enrollment.attendance, subject.totalSessions),
+        ...policy,
+        sessions: toSessions(enrollment.attendance, policy.totalSessions),
         componentScore: enrollment.componentScore,
       })
       if (result.status === STATUS.BANNED) errors.push('Sinh viên bị cấm thi')

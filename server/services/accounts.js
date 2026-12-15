@@ -1,3 +1,4 @@
+import Teacher from '../models/Teacher.js'
 import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
 import Setting from '../models/Setting.js'
@@ -17,7 +18,13 @@ export function hashPassword(value) {
 }
 
 export async function initializeAccounts() {
-  await Promise.all([User.init(), Setting.init()])
+  await Promise.all([User.init(), Setting.init(),Teacher.init()])
+  // Bind old unlinked profiles once. Renaming either account never changes an existing link.
+  for(const user of await User.find({role:'lecturer'}).select('username').lean()){
+    if(!await Teacher.exists({user:user._id})){
+      await Teacher.updateOne({username:user.username,user:{$exists:false}},{$set:{user:user._id}})
+    }
+  }
   await Setting.updateOne({ key: 'system' }, { $setOnInsert: { key: 'system' } }, { upsert: true })
 }
 

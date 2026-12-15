@@ -1,0 +1,9 @@
+$kind: http-request
+name: transfer
+method: POST
+url: '{{baseUrl}}/api/catalog/students/000000000000000000000001/transfer'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Yêu cầu đăng nhập", () => pm.response.to.have.status(401));

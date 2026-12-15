@@ -1,0 +1,9 @@
+$kind: http-request
+name: departmentEdit
+method: PUT
+url: '{{baseUrl}}/api/departments/000000000000000000000001'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Yêu cầu đăng nhập", () => pm.response.to.have.status(401));

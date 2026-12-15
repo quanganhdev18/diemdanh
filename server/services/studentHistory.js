@@ -1,3 +1,4 @@
+import {attendancePolicy} from '../rules/status.js'
 import Student from '../models/Student.js'
 import CourseClass from '../models/CourseClass.js'
 import Enrollment from '../models/Enrollment.js'
@@ -7,12 +8,13 @@ import { toSessions } from '../rules/toSessions.js'
 import { periodKey,periodLabel } from '../rules/period.js'
 import { httpError } from './errors.js'
 
-export function attempts(records,resetBefore) {
+export function attempts(records,resetBefore,previousResets=[]) {
   const seen = new Map()
   const rows = records.sort((a,b)=>a.order-b.order)
   for (const row of rows) {
     row.archived = resetBefore!=null && row.order<resetBefore*3
-    const key=row.subject+'|'+row.archived
+    const era=previousResets.filter(p=>p*3<=row.order).length
+    const key=row.subject+'|'+row.archived+'|'+era
     const previous = seen.get(key)
     row.attempt = (previous?.attempt ?? 0)+1
     if (previous) previous.repeated = true
@@ -33,11 +35,12 @@ export async function studentHistory(req,res) {
   for (const e of items) {
     const c=e.class
     if(!c?.subject) continue
-    const {totalSessions,code,name} = c.subject
-    const {status} = evaluateSubject({totalSessions,sessions:toSessions(e.attendance,totalSessions),
+    const {code,name} = c.subject
+    const policy=attendancePolicy(c.subject,c)
+    const {status} = evaluateSubject({...policy,sessions:toSessions(e.attendance,policy.totalSessions),
       componentScore:e.componentScore,examScore:e.examScore})
     rows.push({subject:code, name, className:c.name, block:c.block,
       period:periodLabel(c.schoolYear,c.term),order:periodKey(c.schoolYear,c.term)*3+(c.block||0),status})
   }
-  res.json(attempts(rows,student.resetBefore))
+  res.json(attempts(rows,student.resetBefore,student.statusHistory?.filter(h=>h.reset).map(h=>h.period)))
 }

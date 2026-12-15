@@ -9,6 +9,7 @@ const normalizeName = (v) => v?.trim().toUpperCase().replace(/\.(\d)$/, '.0$1')
 
 const courseClassSchema = new Schema(
   {
+    attendancePolicy: {type:new Schema({totalSessions:Number,maxAbsences:Number,makeupLimit:Number},{_id:false})},
     externalId: Number, // id lớp
     name: { type: String, required: true, set: normalizeName }, // Tên lớp môn
     subject: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },

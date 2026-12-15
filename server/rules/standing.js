@@ -19,6 +19,8 @@ export function standingUpdate(student,input,now=currentPeriod()) {
     if(!withStanding(student,now).canReset) throw httpError(409,'Chưa quá 9 kỳ bảo lưu')
     return {standing:'active',leaveStart:null,resetBefore:now}
   }
+  if(withStanding(student,now).canReset && ['active','reserved'].includes(input.standing))
+    throw httpError(409,'Đã quá 9 kỳ. Cần xác nhận đặt lại tiến độ.')
   if(!standings.includes(input.standing)) throw httpError(400,'Trạng thái không hợp lệ')
   let leaveStart=null
   if(input.standing==='reserved'){

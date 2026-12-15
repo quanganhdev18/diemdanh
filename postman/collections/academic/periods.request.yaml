@@ -1,0 +1,9 @@
+$kind: http-request
+name: periods
+method: PUT
+url: '{{baseUrl}}/api/periods'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |-
+      pm.test("Yêu cầu đăng nhập", () => pm.response.to.have.status(401));

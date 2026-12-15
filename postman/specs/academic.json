@@ -141,7 +141,12 @@
             }
           },
           {
-            "name": "groupId",
+            "name": "block",
+            "in": "query",
+            "schema": {"type": "integer", "enum": [1, 2]}
+          },
+          {
+            "name": "departmentId",
             "in": "query",
             "required": false,
             "schema": {
@@ -225,7 +230,7 @@
         }
       },
       "post": {
-        "summary": "Quản trị hoặc đào tạo tạo sự kiện, máy chủ ghi nhận vai trò người tạo",
+        "summary": "Giao sự kiện",
         "requestBody": {
           "required": true,
           "content": {
@@ -233,33 +238,44 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string"
+                  },
                   "assignee": {
                     "type": "string"
                   },
-                  "name": {
+                  "lecturer": {
+                    "type": "string"
+                  },
+                  "assistants": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "eventDate": {
+                    "type": "string"
+                  },
+                  "deadline": {
+                    "type": "string"
+                  },
+                  "state": {
                     "type": "string"
                   }
-                },
-                "required": [
-                  "assignee",
-                  "name"
-                ]
+                }
               }
             }
           }
         },
         "responses": {
           "201": {
-            "description": "Thành công"
+            "description": "Đã tạo"
           },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "403": {
-            "description": "Không đủ quyền"
-          },
-          "404": {
-            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
           }
         }
       }
@@ -276,7 +292,7 @@
         }
       ],
       "patch": {
-        "summary": "Quản trị hoặc đào tạo thay đổi người phụ trách",
+        "summary": "Cập nhật sự kiện",
         "requestBody": {
           "required": true,
           "content": {
@@ -284,13 +300,34 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "name": {
+                    "type": "string"
+                  },
                   "assignee": {
                     "type": "string"
+                  },
+                  "lecturer": {
+                    "type": "string"
+                  },
+                  "assistants": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "location": {
+                    "type": "string"
+                  },
+                  "eventDate": {
+                    "type": "string"
+                  },
+                  "deadline": {
+                    "type": "string"
+                  },
+                  "state": {
+                    "type": "string"
                   }
-                },
-                "required": [
-                  "assignee"
-                ]
+                }
               }
             }
           }
@@ -307,6 +344,17 @@
           },
           "404": {
             "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Xóa sự kiện chưa có hồ sơ",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
           }
         }
       }
@@ -818,7 +866,7 @@
         }
       ],
       "post": {
-        "summary": "Gửi, duyệt hoặc trả lại kế hoạch",
+        "summary": "Gửi, yêu cầu duyệt lại, duyệt hoặc trả lại kèm lý do",
         "responses": {
           "200": {
             "description": "Thành công"
@@ -839,12 +887,15 @@
                     "enum": [
                       "submit",
                       "approve",
-                      "return"
+                      "return",
+                      "revise"
                     ]
                   },
                   "fileId": {
-                    "type": "string",
-                    "pattern": "^[a-fA-F0-9]{24}$"
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
                   }
                 }
               }
@@ -928,6 +979,17 @@
             "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
           }
         }
+      },
+      "delete": {
+        "summary": "Xóa tệp chưa dùng để duyệt",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
+          }
+        }
       }
     },
     "/api/catalog/students/{id}/status": {
@@ -985,6 +1047,219 @@
           },
           "default": {
             "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}/read": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "patch": {
+        "summary": "Đánh dấu đã đọc thông báo của mình",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
+          }
+        }
+      }
+    },
+    "/api/periods": {
+      "parameters": [],
+      "put": {
+        "summary": "Cập nhật lịch kỳ và chọn kỳ hiện tại",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "schoolYear": {
+                    "type": "string"
+                  },
+                  "term": {
+                    "type": "string"
+                  },
+                  "start": {
+                    "type": "string"
+                  },
+                  "end": {
+                    "type": "string"
+                  },
+                  "current": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/students/{id}/transfer": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "post": {
+        "summary": "Chuyển lớp và chuyên ngành theo lớp đích",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "group": {
+                    "type": "string"
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/departments": {
+      "parameters": [],
+      "get": {
+        "summary": "Danh sách bộ môn",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
+          }
+        }
+      },
+      "post": {
+        "summary": "Tạo bộ môn",
+        "responses": {
+          "201": {
+            "description": "Đã tạo"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "majors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "lecturers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/departments/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Phân công một bộ môn cho mỗi người",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi yêu cầu hoặc phân quyền"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "head": {
+                    "type": "string"
+                  },
+                  "majors": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "lecturers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
           }
         }
       }

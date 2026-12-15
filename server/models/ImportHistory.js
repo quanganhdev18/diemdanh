@@ -6,6 +6,7 @@ const history = new Schema({
   schoolYear: String,
   term: String,
   mode: String,
+  filename:String,block:Number,subjects:[String],classes:[String],
   dataDate: String,
   uploadedAt: { type: Date, default: Date.now, index: true },
   actor: { type: Schema.Types.ObjectId, ref: 'User' },

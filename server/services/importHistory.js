@@ -1,3 +1,4 @@
+import Notification from '../models/Notification.js'
 import mongoose from 'mongoose'
 import { createHash } from 'node:crypto'
 import ImportHistory, { ImportChange } from '../models/ImportHistory.js'
@@ -46,6 +47,7 @@ export async function saveBatch(options, summary, caches) {
   }
   if (changes.length) await ImportChange.insertMany(changes, { session, ordered: true })
   await ImportHistory.create([{ _id: batch, schoolYear, term, type, dataDate, uploadedAt,
+    filename:options.filename,block:options.block,subjects:options.subjects,classes:options.classes,
     mode: overwrite ? 'overwrite' : 'fill', actor: user._id, username: user.username,
     summary, changedDocuments: changes.length }], { session })
 }
@@ -106,6 +108,7 @@ export async function undoBatch(id, username) {
       const count = await mongoose.model(name).countDocuments({ _id: { $in: [...ids] } }).session(session)
       if (count !== ids.size) throw conflict()
     }
+    await Notification.deleteMany({batch:history._id},{session})
     history.undoneAt = new Date()
     history.undoneBy = username
     await history.save({ session })

@@ -41,7 +41,7 @@
         ],
         "requestBody": {
           "required": true,
-          "description": "Tải tệp, chọn học kỳ, Block, môn và lớp. Gửi previewId khi xác nhận nhập.",
+          "description": "Ngày dữ liệu không vượt ngày hiện tại. Khi commit bắt buộc gửi previewId.",
           "content": {
             "multipart/form-data": {
               "schema": {

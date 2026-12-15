@@ -75,6 +75,9 @@ export async function finish(report, options, caches) {
     options.dataDate, options.overwrite, report])
   if (options.previewId && options.previewId !== previewId) throw httpError(409, 'Dữ liệu đã thay đổi. Vui lòng xem trước lại.')
   const committed = options.dryRun === false && !summary.invalid
-  if (committed) await saveBatch(options, summary, caches)
+  if(committed){
+    const values=key=>[...new Set(report.map(r=>r[key]).filter(Boolean))]
+    await saveBatch({...options,classes:values('className'),subjects:values('subjectCode'),block:options.block??(values('block').length===1?values('block')[0]:null)},summary,caches)
+  }
   return { committed, summary, rows: report, previewId }
 }

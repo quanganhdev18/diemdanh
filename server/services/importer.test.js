@@ -1,6 +1,9 @@
 import { once } from 'node:events'
 import jwt from 'jsonwebtoken'
 import { createApp } from '../app.js'
+import Major from '../models/Major.js'
+import Department from '../models/Department.js'
+import Notification from '../models/Notification.js'
 import User from '../models/User.js'
 import { writeWorkbook } from './excel.js'
 import test from 'node:test'
@@ -13,8 +16,8 @@ import Setting from '../models/Setting.js'
 import { evaluateSubject, STATUS } from '../rules/status.js'
 import { toSessions } from '../rules/toSessions.js'
 
-const classes = [['Tên lớp','Mã môn','Ngày bắt đầu','Ngày kết thúc','Ca học','Giảng viên'],
-  ['DEMO.01','DEMO','01/12/2026','31/12/2026',1,'gv1']]
+const classes = [['Tên lớp','Mã môn','Ngày bắt đầu','Ngày kết thúc','Ca học','Số buổi','Vắng tối đa','Bù tối đa','Giảng viên'],
+  ['DEMO.01','DEMO','01/12/2026','31/12/2026',1,18,3,2,'gv1']]
 const header = ['Mã sinh viên','Họ và tên','Tên lớp','Mã môn','Ngày học','Ca học','Trạng thái']
 const lesson = (day, status = 0, shift = 1) => ['PA00001','Sinh viên A','IT12345','DEMO',day + '/12/2026',shift,status]
 const scores = (a,b) => [['Mã sinh viên','Mã môn','Lớp môn','Điểm thành phần','Điểm thi'],['PA00001','DEMO','DEMO.01',a,b]]
@@ -44,6 +47,9 @@ test('Không ghi khi khác lớp, môn hoặc Block đã chọn',async t=>{
 
 // In-memory storage with real Mongoose casting, change tracking and validation.
 async function fixture(t) {
+  t.mock.method(Notification,'deleteMany',async()=>({}))
+  t.mock.method(Notification,'insertMany',async()=>[])
+  for(const model of [Major,Department,User])t.mock.method(model,'find',()=>({session(){return this},lean:async()=>[]}))
   const db = { history:[], changes:[] }
   for (const key of ['CourseClass','Enrollment','Subject','Room','Student','StudentGroup','Teacher']) {
     const Model = mongoose.model(key)
@@ -78,6 +84,18 @@ async function fixture(t) {
   assert.equal((await run('classes',classes,10,{previewId:preview.previewId})).committed,true)
   return db
 }
+
+test('Tạo môn 15 buổi qua Excel, bảo vệ quy định đã lưu và nhận mẫu cũ khi có môn',async t=>{
+  const db=await fixture(t)
+  const row=['TEST.01','TEST','01/12/2026','31/12/2026',1,15,4,0,'gv1']
+  assert.equal((await run('classes',[classes[0],row.slice(0,5)],11)).committed,false)
+  assert.equal((await run('classes',[classes[0],row],11)).committed,true)
+  const subject=[...db.Subject.values()].find(s=>s.code==='TEST')
+  assert.deepEqual([subject.totalSessions,subject.maxAbsences,subject.makeupLimit],[15,4,0])
+  assert.equal((await run('classes',[classes[0],row.slice(0,5)],12)).committed,true)
+  row[5]=12
+  assert.equal((await run('classes',[classes[0],row],13,{overwrite:true})).committed,false)
+})
 
 test('10/12 + 12/12 thành 2 buổi vắng, nhập lại không trùng, ca khác là buổi mới', async t => {
   const db = await fixture(t)
@@ -136,6 +154,23 @@ test('bỏ qua giảng viên cũ, lỗi một dòng hoặc trùng buổi chặn 
   assert.equal(db.Enrollment.size,0)
 })
 
+test('Nhận tiền tố, chặn nhập sai lớp quản lý, ca và giảng viên',async t=>{
+  const db=await fixture(t)
+  const major=new mongoose.Types.ObjectId()
+  const classId=[...db.CourseClass.keys()][0]
+  await attend(10,[lesson(10)],{majors:[{_id:major,classPrefixes:['IT']}]})
+  assert.equal(String([...db.StudentGroup.values()][0].major),String(major))
+  const other=lesson(11)
+  other[2]='DX12345'
+  for(const row of [other,lesson(11,1,2)]){
+    const result=await attend(11,[row],{classId,overwrite:true})
+    assert.equal(result.committed,false)
+  }
+  const mismatch=await run('attendance',[[...header,'Giảng viên'],[...lesson(11),'other']],11,{classId})
+  assert.equal(mismatch.committed,false)
+  assert.equal(db.current().attendance.length,1)
+})
+
 test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn tác', async t => {
   const db = await fixture(t)
   const secret = 'import-test'
@@ -163,6 +198,7 @@ test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn 
     assert.equal(preview.type,type)
     assert.equal(preview.committed,false)
     body.set('commit','true')
+    assert.ok((await send()).error)
     body.set('previewId',preview.previewId)
     assert.equal((await send()).committed,true)
   }

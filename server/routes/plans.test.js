@@ -7,6 +7,7 @@ import {createApp} from '../app.js'
 import AcademicEvent from '../models/AcademicEvent.js'
 import Department from '../models/Department.js'
 import EventArchive from '../models/EventArchive.js'
+import Notification from '../models/Notification.js'
 import User from '../models/User.js'
 import {writeWorkbook} from '../services/excel.js'
 
@@ -16,23 +17,26 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
     new User({role,mustChangePassword:false}))
   const [head,lecturer,other,anotherHead]=users
   const folder=new mongoose.Types.ObjectId()
+  t.mock.method(Notification,'insertMany',async()=>[])
   let event,file
   t.mock.method(User,'findById',async id=>users.find(u=>u._id.equals(id)))
   t.mock.method(User,'exists',async query=>lecturer._id.equals(query._id))
   t.mock.method(Department,'exists',async query=>head._id.equals(query.head)&&lecturer._id.equals(query.lecturers))
   t.mock.method(Department,'distinct',async (_,query)=>lecturer._id.equals(query.lecturers)?[head._id]:[])
   t.mock.method(mongoose.connection,'transaction',work=>work(null))
-  t.mock.method(AcademicEvent,'create',async fields=>{
+  t.mock.method(AcademicEvent,'create',async ([fields])=>{
     event=new AcademicEvent({...fields,folders:[{name:'ZIP',_id:folder}]})
     await event.validate()
-    return event
+    return [event]
   })
   t.mock.method(AcademicEvent,'findOneAndUpdate',async (filter,change)=>{
+    if(filter.$or)filter.lecturer=filter.$or[0].lecturer
     if(!event._id.equals(filter._id))return null
     if(filter.lecturer && (!event.lecturer.equals(filter.lecturer)||!filter.assignee.$in.some(id=>event.assignee.equals(id))))return null
     if(!filter.lecturer && !event.assignee.equals(filter.assignee))return null
-    if(filter.planFile && !event.planFile?.equals(filter.planFile))return null
+    if(filter.planFile && (filter.planFile.$ne?event.planFile?.equals(filter.planFile.$ne):!event.planFile?.equals(filter.planFile)))return null
     if(filter.planState && !(filter.planState.$in??[filter.planState]).includes(event.planState))return null
+    if(change.$push)event.log.push(change.$push.log)
     if(change.$set)event.set(change.$set)
     return event
   })
@@ -41,7 +45,7 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
     await file.validate()
     return [file]
   })
-  t.mock.method(EventArchive,'exists',async q=>file.event.equals(q.event)&&file.author.equals(q.author)&&file._id.equals(q._id))
+  t.mock.method(EventArchive,'exists',q=>({session:()=>file.event.equals(q.event)&&file.author.equals(q.author)&&file._id.equals(q._id)}))
   const server=createApp({secret}).listen(0,'127.0.0.1')
   t.after(()=>server.close())
   await once(server,'listening')
@@ -60,7 +64,7 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   await post(head,'',{name:'Test',lecturer:lecturer.id},201)
   assert.ok(event.assignee.equals(head._id))
   const root='/'+event.id
-  await post(lecturer,root+'/folders',{name:'Test'},403)
+  await post(lecturer,'',{name:'Test'},403)
   function zip(bytes){
     const form=new FormData()
     form.set('folder',String(folder))
@@ -78,9 +82,17 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   await plan(lecturer,'approve',403)
   await plan(anotherHead,'approve',409)
   await plan(head,'approve',409,String(folder))
-  await plan(head,'return',200)
+  await plan(head,'return',400)
+  await post(head,root+'/plan',{action:'return',fileId:file.id,reason:'Điều chỉnh'},200)
   await plan(lecturer,'submit',200)
   await plan(head,'approve',200)
   await plan(lecturer,'submit',409)
   assert.equal(event.planState,'approved')
+  assert.equal(event.log[1].reason,'Điều chỉnh')
+  await plan(lecturer,'revise',409)
+  await post(lecturer,root+'/archives',zip(bytes),200)
+  await plan(lecturer,'revise',200)
+  assert.equal(event.planState,'pending')
+  await plan(head,'approve',200)
+  assert.equal(event.log.length,6)
 })

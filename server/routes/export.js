@@ -11,10 +11,11 @@ router.get('/', async (req, res) => {
   const type = req.query.type ? String(req.query.type) : null
   if (type && !Object.hasOwn(WARNING_TYPES, type)) throw httpError(400, 'type không hợp lệ')
   let rows = await semesterRows(req.query, req.scope)
+  rows=rows.filter(r=>!r.inactive)
   if (type) rows = rows.filter(WARNING_TYPES[type])
 
   const header = ['Mã SV', 'Họ tên', 'Lớp SV', 'Lớp môn', 'Mã môn', 'Số buổi vắng', 'Tổng số buổi',
-    'Điểm thành phần', 'Điểm thi', 'Điểm tổng kết', 'Trạng thái', 'Nguy cơ bỏ học']
+    'Điểm thành phần', 'Điểm thi', 'Điểm tổng kết', 'Trạng thái', 'Cảnh báo bỏ học']
   if (type) header.push('Lý do')
   const data = rows.map((r) => {
     const line = [r.studentCode, r.fullName, r.groupCode, r.className, r.subjectCode, r.absences,

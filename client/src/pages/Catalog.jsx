@@ -9,7 +9,7 @@ import Modal from '../components/ui/Modal'
 
 const catalogs = {
   majors:['Chuyên ngành',[['name','Tên chuyên ngành'],['classPrefixes','Tiền tố lớp']]],
-  subjects:['Môn',[['code','Mã môn'],['name','Tên môn'],['major','Chuyên ngành','majors'],['totalSessions','Số buổi',[9,18]],['block','Block',[1,2]]]],
+  subjects:['Môn',[['code','Mã môn'],['name','Tên môn'],['department','Ngành phụ trách','departments'],['majors','Chuyên ngành'],['totalSessions','Số buổi','number'],['maxAbsences','Vắng tối đa','number'],['makeupLimit','Bù tối đa','number'],['block','Block gợi ý',[1,2]]]],
   classes:['Lớp môn',[['name','Tên lớp môn'],['subject','Môn','subjects'],['schoolYear','Năm học'],['term','Học kỳ',['Spring','Summer','Fall']],['block','Block',[1,2]],['teacher','Giảng viên','teachers'],['room','Phòng','rooms'],['startDate','Ngày bắt đầu','date'],['endDate','Ngày kết thúc','date'],['shift','Ca','number']]],
   groups:['Lớp sinh viên',[['code','Mã lớp'],['major','Chuyên ngành','majors'],['cohort','Khóa']]],
   students:['Sinh viên',[['code','Mã SV'],['fullName','Họ tên'],['group','Lớp sinh viên','groups'],['loginCode','Mã đăng nhập']]],
@@ -31,7 +31,7 @@ export default function Catalog() {
     <CatalogList key={resource} resource={resource}/></>
 }
 function CatalogList({resource}) {
-  const {options,canWrite,schoolYear,term,version,refresh} = useWorkspace()
+  const {user,options,canWrite,schoolYear,term,version,refresh} = useWorkspace()
   const [major,setMajor]=useState('')
   const [block,setBlock]=useState('')
   const [search,setSearch] = useState('')
@@ -41,10 +41,13 @@ function CatalogList({resource}) {
   const [busy,setBusy] = useState(false)
   const [name,fields] = catalogs[resource]
   const base = '/catalog/'+resource
-  const data = useLoad(base+'?'+query({q:search,page,major,block,...(resource==='classes'?{schoolYear,term}:{})}),version)
+  const data = useLoad(base+'?'+query({q:search,page,major,block,...(resource==='classes'||user.role==='lecturer'?{schoolYear,term}:{})}),version)
   const rows = data.data?.items || []
   function column(row,key,type) {
     const value = row[key]
+    if(key==='department' && value)return options.departments.find(d=>d._id===value)?.name||'—'
+    if(key==='department' && !value)return options.departments.find(d=>d.majors?.includes(row.major))?.name||'Chưa phân công'
+    if(key==='majors')return options.majors.filter(m=>(row.majors?.length?row.majors:[row.major]).includes(m._id)).map(m=>m.name).join(', ')||'—'
     if(key==='term') return period(row.schoolYear,row.term)
     if ((resource==='students' || resource==='classes') && key===fields[0][0]) return <Link to={'/'+resource+'/'+row._id}>{value}</Link>
     if (options[type]) return nameOf(options[type].find(x=>x._id===value)) ?? '—'
@@ -53,12 +56,18 @@ function CatalogList({resource}) {
   }
   async function save(e) {
     e.preventDefault()
-    const input = Object.fromEntries(new FormData(e.currentTarget))
+    const form=new FormData(e.currentTarget)
+    const input=Object.fromEntries(form)
+    if(resource==='subjects'){input.majors=form.getAll('majors');input.shared=form.has('shared')}
     if(resource==='classes') input.schoolYear=rangeYear(input.schoolYear,input.term)
     for (const [key,,type] of fields) {
       if (input[key] === '') { if (edit._id) input[key]=null; else delete input[key] }
       if (key==='classPrefixes') input[key]=(input[key] || '').split(',').map(s=>s.trim()).filter(Boolean)
       if (type==='number' && input[key]!=null) input[key]=Number(input[key])
+    }
+    if(resource==='subjects' && edit._id && ['totalSessions','maxAbsences','makeupLimit'].some(k=>edit[k]!==input[k])){
+      if(!window.confirm('Áp dụng quy định mới cho các lớp đang học? Lớp đã hoàn thành giữ nguyên quy định cũ.'))return
+      input.confirmPolicy=true
     }
     setBusy(true)
     try { await api(base+(edit._id?'/'+edit._id:''),{method:edit._id?'PATCH':'POST',body:input});setEdit(null);refresh() }
@@ -69,11 +78,13 @@ function CatalogList({resource}) {
     try { await api(base+'/'+row._id,{method:'DELETE'});setPage(1);refresh() } catch(err){setError(err.message)}
   }
   const alerts=useLoad(resource==='students' && canWrite && schoolYear ? '/records?'+query({schoolYear,term}):null,version)
-  const columns = fields.filter(([key])=>key!=='schoolYear').slice(0,5).map(([key,label,type])=>[label,row=>column(row,key,type)])
+  const columns = fields.filter(([key])=>key!=='schoolYear'&&(canWrite||key!=='loginCode')).slice(0,resource==='subjects'?8:5).map(([key,label,type])=>[label,row=>column(row,key,type)])
   if (resource==='students') columns.push(['Trạng thái',row=><StandingLabel student={row}/>])
-  if (canWrite && resource==='students') columns.push(['Cảnh báo môn',row=>alerts.data?.filter(r=>r.studentId===row._id && r.subjectWarning).map(r=><div key={r.classId} className="dropout-tag">{r.subjectCode} · {r.status}</div>)])
-  if (canWrite) columns.push(['Thao tác',row=><div className="actions"><button onClick={()=>{setError('');setEdit(row)}}>Sửa</button><button onClick={()=>remove(row)}>Xóa</button></div>])
+  if (canWrite && resource==='students') columns.push(['Cảnh báo môn',row=>alerts.data?.filter(r=>r.studentId===row._id && r.subjectWarning).map(r=><div key={r.classId} className="dropout-tag">{r.dropout?'Cảnh báo bỏ học · ':''}{r.subjectCode} · {r.status}</div>)])
+  if (canWrite) columns.push(['Thao tác',row=><div className="actions"><button onClick={()=>{setError('');setEdit(row)}}>Sửa</button><button onClick={()=>remove(row)}>Xóa</button>
+    {resource==='teachers'&&user.role==='super_admin'&&!row.user&&<Link to={'/accounts?teacher='+row._id}>Tạo tài khoản</Link>}</div>])
   return <section className="panel"><div className="page-head"><h2>{name}</h2>{canWrite && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm</button>}</div>
+    {resource==='students'&&user.role==='lecturer'&&<p>{period(schoolYear,term)} · Sinh viên các lớp được phân công</p>}
     {alerts.error && <p role="alert">{alerts.error}</p>}
     <div className="filters">
     {['groups','subjects'].includes(resource) && <label>Chuyên ngành<select value={major} onChange={e=>{setMajor(e.target.value);setPage(1)}}><option value="">Tất cả</option>{options.majors.map(m=><option key={m._id} value={m._id}>{m.name}</option>)}</select></label>}
@@ -85,10 +96,21 @@ function CatalogList({resource}) {
     <button disabled={page*20 >= (data.data?.total??0)} onClick={()=>setPage(page+1)}>Sau</button></div>
     {edit && <Modal title={(edit._id?'Sửa ':'Thêm ')+name.toLowerCase()} close={()=>setEdit(null)}><form onSubmit={save}>
       {fields.map(([key,label,type],i)=>{
+        if(key==='group'&&edit._id)return <p key={key}>Để chuyển lớp, mở hồ sơ bằng mã sinh viên.</p>
+        if(key==='majors')return <fieldset key={key}><legend>Chuyên ngành được học</legend>
+          {options.majors.map(m=><label className="switch" key={m._id}><input type="checkbox" name="majors" value={m._id}
+            defaultChecked={(edit.majors?.length?edit.majors:[edit.major]).includes(m._id)}/>{m.name}</label>)}
+        </fieldset>
+        if(key==='department')return <fieldset key={key}><legend>Đơn vị phụ trách</legend>
+          <label className="switch"><input type="checkbox" name="shared" checked={!!edit.shared} onChange={e=>setEdit({...edit,shared:e.target.checked})}/>Môn dùng chung · Ngành cơ bản</label>
+          {!edit.shared&&<select aria-label="Ngành phụ trách" name="department" required defaultValue={edit.department||options.departments.find(d=>d.majors?.includes(edit.major))?._id||''}>
+            <option value="">Chọn ngành</option>{options.departments.map(d=><option key={d._id} value={d._id}>{d.name}</option>)}</select>}
+        </fieldset>
         const choices = Array.isArray(type)?type.map(x=>[x,x]):options[type]?.map(x=>[x._id,nameOf(x)])
-        const value = edit[key] ?? ({schoolYear,term,totalSessions:18}[key] ?? '')
+        const value = edit[key] ?? ({schoolYear,term}[key] ?? '')
+        if(resource==='subjects' && type==='number')return <label key={key}>{label}<input type="number" name={key} min={key==='totalSessions'?1:0} step="1" required defaultValue={value}/></label>
         if(key==='schoolYear') return <label key={key}>Năm của kỳ<input type="number" min="1900" max="9999" required name={key} defaultValue={period(value,edit.term||term).split(' ')[1]||new Date().getFullYear()}/></label>
-        const required = i===0 || (resource==='classes' && ['subject','schoolYear','term'].includes(key)) || (resource==='students' && key==='fullName')
+        const required = i===0 || (resource==='classes' && ['subject','schoolYear','term','block'].includes(key)) || (resource==='students' && key==='fullName')
         return <label key={key}>{label}{choices ? <select name={key} required={required} defaultValue={value}><option value="">Chọn</option>{choices.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select> :
         <input required={required} type={type || 'text'} name={key} defaultValue={type==='date'?String(value).slice(0,10):value}/>}</label>
       })}

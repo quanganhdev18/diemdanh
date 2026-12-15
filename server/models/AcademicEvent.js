@@ -4,6 +4,10 @@ const image = new Schema({ data: Buffer, type: String }, { _id: false })
 const schema = new Schema({
   name: { type: String, trim: true, required: true },
   createdByRole: { type: String, enum: ['training', 'super_admin', 'department_head'], required: true, immutable: true },
+  assistants:[{type:Schema.Types.ObjectId,ref:'User'}],
+  location:String,eventDate:String,deadline:String,
+  state:{type:String,enum:['planned','ongoing','completed','cancelled'],default:'planned'},
+  log:[{action:String,by:String,at:Date,file:Schema.Types.ObjectId,reason:String}],
   planState:{type:String,enum:['draft','pending','approved','returned'],default:'draft'},
   planFile:{type:Schema.Types.ObjectId,ref:'EventArchive'},
   lecturer: { type:Schema.Types.ObjectId, ref:'User', default:null },

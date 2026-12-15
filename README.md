@@ -65,3 +65,21 @@ Bản dựng giao diện nằm trong `client/dist`.
 Trên Render, tạo Blueprint từ `render.yaml` tại thư mục gốc. Cung cấp `MONGODB_URI` trong cấu hình môi trường của dịch vụ. Blueprint tự tạo `JWT_SECRET`.
 
 Nếu dùng Atlas, thêm các dải IP kết nối ra của dịch vụ vào danh sách cho phép của cụm MongoDB. Sau khi triển khai, kiểm tra đường dẫn `/api/health` và mở trang gốc để xác nhận giao diện tải được.
+
+## 6. Cập nhật trên cơ sở dữ liệu đã có
+
+Sao lưu trước khi nâng cấp. Khởi động lại API sau khi cập nhật. Không chạy lệnh đặt lại dữ liệu để áp dụng phiên bản mới.
+
+- Kiểm tra các phân công cũ. Mỗi giảng viên và mỗi trưởng bộ môn chỉ được gắn với một ngành. Nếu tồn tại phân công trùng, xử lý trước khi tạo chỉ mục duy nhất.
+- Lần đầu khởi động, hệ thống đối chiếu tên đăng nhập để liên kết hồ sơ giảng viên cũ chưa có liên kết. Kiểm tra các hồ sơ còn thiếu trong trang Tài khoản. Liên kết đã lưu dùng ID.
+- API tự tạo Bộ môn Cơ bản (mã CB) khi khởi động hoặc dùng lại đơn vị có tên Cơ bản hoặc Bộ môn Cơ bản. Phân công trưởng bộ môn và giảng viên tại mục Ngành. Chỉ các môn được đánh dấu dùng chung chuyển về đơn vị này. Môn liên kết nhiều chuyên ngành vẫn có thể do ngành khác phụ trách.
+- Trong Học kỳ, khai báo ngày bắt đầu, kết thúc và chọn kỳ hiện tại. Nếu không có kỳ được chọn, hệ thống ưu tiên khoảng ngày tương ứng. Khi chưa có lịch phù hợp, cách tính bảo lưu mặc định vẫn dùng ba kỳ mỗi năm.
+- Mở hồ sơ bằng mã sinh viên để chuyển lớp. Chọn chuyên ngành và lớp đích. Lịch sử chỉ ghi nhận các lần chuyển thực hiện qua chức năng này từ khi cập nhật.
+- Kiểm tra kết nối bằng `npm --prefix server run seed:fresh -- --check`. Xem trước dữ liệu mẫu bằng `npm --prefix server run seed:fresh`. Tùy chọn `--reset-data` chỉ dành cho môi trường thử nghiệm vì thay thế dữ liệu nghiệp vụ.
+
+## 7. Quy định điểm danh
+
+- Khi tạo môn, nhập **Số buổi**, **Vắng tối đa** và **Bù tối đa**. Hai giới hạn có thể bằng 0 và không vượt tổng số buổi. Môn cũ 9 buổi giữ mức 1 vắng, 1 bù. Môn cũ 18 buổi giữ mức 3 vắng, 2 bù.
+- Khi nhập tệp lớp môn có mã mới, thêm ba cột trên hoặc tạo môn trước. Với mã đã có, mẫu cũ vẫn dùng được. Đổi quy định trong danh mục Môn để xác nhận áp dụng cho lớp đang học. Lớp đã hoàn thành giữ quy định cũ.
+- Khi đang học, vắng hai buổi gần nhất liên tiếp hoặc chạm giới hạn vắng sẽ có cảnh báo cấm thi. Vượt giới hạn thì bị cấm thi. Chỉ cảnh báo bỏ học khi bị cấm thi do vắng ở ít nhất hai môn khác nhau trong cùng kỳ, kể cả khác Block.
+- Bộ lọc Ngành và Chuyên ngành dựa trên lớp sinh viên hiện tại. Môn do ngành khác phụ trách vẫn xuất hiện nếu có liên kết với chuyên ngành đã chọn và có lớp trong kỳ.

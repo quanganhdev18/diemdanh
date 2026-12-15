@@ -14,6 +14,8 @@ export default function EventGallery({ user={}, event, version, refresh }) {
   const list = useLoad(open ? base+'/gallery' : null,version,{keepPrevious:true})
   const lecturer = user.role==='lecturer'
   const state = event.planState || 'draft'
+  const editable=!['completed','cancelled'].includes(event.state)
+  const actions={submit:'Gửi duyệt',approve:'Duyệt',return:'Trả lại',revise:'Gửi duyệt lại',reassign:'Đổi người phụ trách'}
   const labels = {draft:'Chưa gửi',pending:'Chờ duyệt',approved:'Đã duyệt',returned:'Trả lại'}
   const {folders=[],photos=[],archives=[]} = list.data ?? {}
   const folder = folders.find(f=>f._id===selected)
@@ -69,17 +71,21 @@ export default function EventGallery({ user={}, event, version, refresh }) {
   const cover = '/api'+base+'/photo?v='+encodeURIComponent(event.photoUpdatedAt)
   return <div className="gallery">
     <p>Kế hoạch · <strong>{labels[state]}</strong></p>
+    {event.log?.length>0&&<details open={state==='returned'}><summary>Lịch sử kế hoạch</summary>
+      {[...event.log].reverse().map(entry=><p key={entry._id}>{new Date(entry.at).toLocaleString('vi-VN')} · {entry.by} · {actions[entry.action]} {labels[entry.reason]||entry.reason}
+        {entry.file&&<> · <a href={'/api'+base+'/archives/'+entry.file}>Tải phiên bản</a></>}</p>)}
+    </details>}
     {event.photoUpdatedAt && <div className="gallery-cover">
       <a href={cover} target="_blank" rel="noreferrer"><img src={cover} alt={'Ảnh bìa '+event.name}/></a>
-      {!lecturer && <div className="actions">
+      <div className="actions">
         <button disabled={busy} onClick={()=>show('cover','Thay ảnh bìa')}>Thay ảnh bìa</button>
         <button className="remove" disabled={busy} onClick={()=>window.confirm('Xóa ảnh bìa của '+event.name+'?') && send('/photo','DELETE',null,'Đã xóa ảnh bìa.')}>Xóa ảnh bìa</button>
-      </div>}
+      </div>
     </div>}
     <div className="actions">
       <button aria-expanded={open} onClick={()=>{setOpen(!open);setMessage('');setError('')}}>{open?'Thu gọn':'Thư viện sự kiện'}{open && list.data ? ' · '+photos.length+' ảnh' : ''}</button>
-      {!lecturer && !event.photoUpdatedAt && <button disabled={busy} onClick={()=>show('cover','Thêm ảnh bìa')}>Thêm ảnh bìa</button>}
-      {!lecturer && open && list.data && <>
+      {!event.photoUpdatedAt && <button disabled={busy} onClick={()=>show('cover','Thêm ảnh bìa')}>Thêm ảnh bìa</button>}
+      {open && list.data && <>
         <button disabled={busy} onClick={()=>show('create','Tạo thư mục')}>＋ Thư mục</button>
         <button className="primary" disabled={busy} onClick={()=>show('upload','Tải ảnh lên')}>↑ Tải ảnh lên</button>
       </>}
@@ -109,14 +115,18 @@ export default function EventGallery({ user={}, event, version, refresh }) {
         {archives.filter(f=>current==='all'||f.folder===current).map(f=><div className="actions" key={f._id}>
           <a href={'/api'+base+'/archives/'+f._id}>{f.name}</a>
           {f._id===event.planFile && <strong>Kế hoạch · {labels[state]}</strong>}
-          {lecturer && f.author===user._id && ['draft','returned'].includes(state) &&
+          {(!lecturer||f.author===user._id)&&event.planFile!==f._id&&!event.log?.some(l=>l.file===f._id)&&
+            <button disabled={busy} onClick={()=>window.confirm('Xóa ZIP chưa gửi duyệt?')&&send('/archives/'+f._id,'DELETE',null,'Đã xóa ZIP.')}>Xóa ZIP</button>}
+          {editable&&lecturer&&event.lecturer===user._id&&f.author===user._id&&state==='approved'&&event.planFile!==f._id&&
+            <button disabled={busy} onClick={()=>send('/plan','POST',{action:'revise',fileId:f._id},'Đã gửi duyệt lại.')}>Gửi duyệt lại</button>}
+          {editable && lecturer && event.lecturer===user._id && f.author===user._id && ['draft','returned'].includes(state) &&
             <button disabled={busy} onClick={()=>send('/plan','POST',{action:'submit',fileId:f._id},'Đã gửi kế hoạch.')}>Gửi duyệt</button>}
-          {user.role==='department_head' && state==='pending' && f._id===event.planFile && <>
+          {editable && user.role==='department_head' && state==='pending' && f._id===event.planFile && <>
             <button disabled={busy} onClick={()=>send('/plan','POST',{action:'approve',fileId:f._id},'Đã duyệt.')}>Duyệt</button>
-            <button disabled={busy} onClick={()=>send('/plan','POST',{action:'return',fileId:f._id},'Đã trả lại.')}>Trả lại</button>
+            <button disabled={busy} onClick={()=>{const reason=window.prompt('Lý do trả lại kế hoạch');if(reason!==null)send('/plan','POST',{action:'return',fileId:f._id,reason},'Đã trả lại.')}}>Trả lại</button>
           </>}
         </div>)}
-        {!lecturer && folder && <div className="actions">
+        {folder && <div className="actions">
           <button disabled={busy} onClick={()=>show('rename','Đổi tên thư mục')}>Đổi tên thư mục</button>
           <button className="remove" disabled={busy || archives.some(f=>f.folder===current)} onClick={()=>{
             if (window.confirm('Xóa vĩnh viễn thư mục “'+folder.name+'” và toàn bộ '+visible.length+' ảnh bên trong?')) {
@@ -124,15 +134,15 @@ export default function EventGallery({ user={}, event, version, refresh }) {
             }
           }}>Xóa thư mục</button>
         </div>}
-        {!lecturer && !visible.length && <p className="empty">Chưa có ảnh. Chọn “Tải ảnh lên” để thêm ảnh.</p>}
+        {!visible.length && <p className="empty">Chưa có ảnh. Chọn “Tải ảnh lên” để thêm ảnh.</p>}
         <div className="photo-grid">{visible.map(p=><article key={p._id}>
           <button className="preview" onClick={()=>show('view',p.name,p)}><img loading="lazy" src={src(p)} alt={p.name}/></button>
           <strong>{p.name}</strong>
-          {!lecturer && <div className="actions">
+          <div className="actions">
             <button disabled={busy} onClick={()=>show('edit','Sửa thông tin ảnh',p)}>Sửa</button>
             <button disabled={busy} onClick={()=>show('replace','Thay ảnh',p)}>Thay ảnh</button>
             <button className="remove" disabled={busy} onClick={()=>window.confirm('Xóa vĩnh viễn ảnh “'+p.name+'”?') && send('/photos/'+p._id,'DELETE',null,'Đã xóa ảnh.')}>Xóa</button>
-          </div>}
+          </div>
         </article>)}</div>
       </>}
     </div>}

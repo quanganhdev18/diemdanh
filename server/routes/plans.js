@@ -1,3 +1,4 @@
+import {eventNotice} from '../services/notices.js'
 import multer from 'multer'
 import mongoose from 'mongoose'
 import AcademicEvent from '../models/AcademicEvent.js'
@@ -39,22 +40,45 @@ export function registerPlans(router,eventFilter) {
     if(!file) throw missing()
     res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}).attachment(file.name).type('application/zip').send(file.data)
   })
+  router.delete(root+'/archives/:fileId',async(req,res)=>{
+    await mongoose.connection.transaction(async session=>{
+      const event=await AcademicEvent.findOneAndUpdate(scope(req),{$inc:{galleryRevision:1}},{session})
+      if(!event)throw missing()
+      if(String(event.planFile)===req.params.fileId||event.log.some(l=>String(l.file)===req.params.fileId))
+        throw httpError(409,'Tệp thuộc lịch sử kế hoạch')
+      const filter={event:event._id,_id:req.params.fileId}
+      if(req.user.role==='lecturer')filter.author=req.user._id
+      if(!(await EventArchive.deleteOne(filter,{session})).deletedCount)throw missing()
+    })
+    res.json({deleted:true})
+  })
   router.post(root+'/plan',async(req,res)=>{
     const {action,fileId}=req.body??{}
     if(!mongoose.isObjectIdOrHexString(fileId)) throw httpError(400,'Chọn tệp kế hoạch')
     const filter=scope(req)
     let state
-    if(action==='submit' && req.user.role==='lecturer'){
-      if(!await EventArchive.exists({_id:fileId,event:req.params.id,author:req.user._id})) throw missing()
-      filter.planState={$in:['draft','returned',null]}
+    const reason=String(req.body.reason??'').trim()
+    if(action==='return'&&!reason)throw httpError(400,'Nhập lý do trả lại')
+    filter.state={$nin:['completed','cancelled']}
+    if(['submit','revise'].includes(action) && req.user.role==='lecturer'){
+      filter.lecturer=req.user._id
+      filter.planState=action==='revise'?'approved':{$in:['draft','returned',null]}
+      if(action==='revise')filter.planFile={$ne:fileId}
       state='pending'
     } else if(['approve','return'].includes(action) && req.user.role==='department_head'){
       filter.planState='pending'
       filter.planFile=fileId
       state=action==='approve'?'approved':'returned'
     } else throw httpError(403,'Không đủ quyền thực hiện thao tác này')
-    const updated=await AcademicEvent.findOneAndUpdate(filter,{$set:{planState:state,planFile:fileId}},{returnDocument:'after'})
-    if(!updated) throw httpError(409,'Kế hoạch đã thay đổi hoặc không thuộc phạm vi của bạn')
+    const updated=await mongoose.connection.transaction(async session=>{
+      if(state==='pending' && !await EventArchive.exists({_id:fileId,event:req.params.id,author:req.user._id}).session(session))throw missing()
+      const log={action,by:req.user.username,at:new Date(),reason,file:fileId}
+      const item=await AcademicEvent.findOneAndUpdate(filter,{$set:{planState:state,planFile:fileId,...(state==='pending'?{state:'planned'}:{})},$push:{log}},{session,returnDocument:'after'})
+      if(!item)throw httpError(409,'Kế hoạch đã thay đổi hoặc không thuộc phạm vi của bạn')
+      await eventNotice(item,state==='pending'?[item.assignee]:[item.lecturer,...(item.assistants??[])],
+        state==='pending'?'Kế hoạch chờ duyệt':state==='approved'?'Đã duyệt kế hoạch':'Trả lại kế hoạch · '+reason,session)
+      return item
+    })
     res.json(updated)
   })
 }

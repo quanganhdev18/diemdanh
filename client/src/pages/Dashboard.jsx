@@ -6,17 +6,28 @@ import { query, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
 import DataTable from '../components/ui/DataTable'
 
-const types = {dropout:'Nguy cơ bỏ học', risk:'Nguy cơ trượt môn', failed:'Trượt / cấm thi'}
+const types = {dropout:'Cảnh báo bỏ học', risk:'Cảnh báo cấm thi', failed:'Đã trượt / Cấm thi'}
 export default function Reports({ warnings = false }) {
   const {canWrite,options,schoolYear,term,version,priority,check} = useWorkspace()
   const [search, setSearch] = useSearchParams()
   const selected = search.get('type')
-  const filters = Object.fromEntries(['classId','subjectId','majorId','groupId','block'].map(key=>[key,search.get(key) || '']))
-  const update = changes => setSearch(query({...filters,type:selected,...changes}), {replace:true})
-  const subjects = options.subjects.filter(s=>!filters.majorId || s.major === filters.majorId)
-  const classes = options.classes.filter(c=>c.schoolYear === schoolYear && c.term === term && (!filters.block || String(c.block)===filters.block) &&
-    (!filters.subjectId || c.subject === filters.subjectId) && (!filters.majorId || subjects.some(s=>s._id===c.subject)))
-  const active = {...filters, classId:classes.some(c=>c._id===filters.classId) ? filters.classId : ''}
+  const order=['departmentId','majorId','block','subjectId','classId']
+  const filters = Object.fromEntries(order.map(key=>[key,search.get(key) || '']))
+  const departments=options.departments??[]
+  if(!departments.some(d=>d._id===filters.departmentId))filters.departmentId=''
+  const majors=options.majors.filter(m=>!filters.departmentId || departments.some(d=>d._id===filters.departmentId && d.majors.includes(m._id)))
+  if(!majors.some(m=>m._id===filters.majorId))filters.majorId=''
+  const termClasses=options.classes.filter(c=>c.schoolYear===schoolYear && c.term===term && (!filters.block || String(c.block)===filters.block))
+  const offered=new Set(termClasses.map(c=>c.subject))
+  const subjects=options.subjects.filter(s=>offered.has(s._id) &&
+    ((!filters.majorId&&!filters.departmentId) || majors.some(m=>(!filters.majorId||filters.majorId===m._id) &&
+      (s.major===m._id||s.majors?.includes(m._id)))))
+  const available=new Set(subjects.map(s=>s._id))
+  if(!available.has(filters.subjectId))filters.subjectId=''
+  const classes=termClasses.filter(c=>available.has(c.subject)&&(!filters.subjectId||c.subject===filters.subjectId))
+  if(!classes.some(c=>c._id===filters.classId))filters.classId=''
+  const active=filters
+  const update = changes => setSearch(query({...active,type:selected,...changes}), {replace:true})
   const params = query({schoolYear,term,...active})
   const revision = version + ':' + check
   const filtered = Object.values(active).some(Boolean)
@@ -31,21 +42,21 @@ export default function Reports({ warnings = false }) {
   const summary = dashboard.data
   function filter(label, key, list) {
     return <label>{label}<select value={active[key] || ''} onChange={e=>update({
-      ...(key==='majorId'?{subjectId:'',classId:'',groupId:''}:['subjectId','block'].includes(key)?{classId:''}:{}),[key]:e.target.value})}>
+      ...Object.fromEntries(order.slice(order.indexOf(key)+1).map(k=>[k,''])),[key]:e.target.value})}>
       <option value="">Tất cả</option>{list.map(i=><option key={i._id} value={i._id}>{i.code ? [i.code,i.name].filter(Boolean).join(' · ') : i.name}</option>)}</select></label>
   }
-  return <><div className="page-head"><h1>{warnings?'Cảnh báo học vụ':'Tổng quan'}</h1>
+  return <><div className="page-head"><h1>{warnings?'Cảnh báo học tập':'Tổng quan'}</h1>
     {schoolYear && canWrite!==false && <a className="button" href={'/api/export?'+params+(warnings?'&type='+type:'')} download>↓ Xuất Excel</a>}</div>
     {!warnings && <DropoutPanel students={students} compact allLink={'/warnings?'+query({...active,type:'dropout'})}/>}
     {urgent.error && type !== 'dropout' && <p role="alert">Không tải được cảnh báo bỏ học. {urgent.error}</p>}
-    <section className="filters">{filter('Chuyên ngành','majorId',options.majors)}{filter('Môn','subjectId',subjects)}
+    <section className="filters">{filter('Ngành','departmentId',departments)}{filter('Chuyên ngành','majorId',majors)}
     {filter('Block','block',[{_id:'1',name:'Block 1'},{_id:'2',name:'Block 2'}])}
-    {filter('Lớp môn','classId',classes)}{filter('Lớp sinh viên','groupId',options.groups.filter(g=>!filters.majorId || g.major===filters.majorId))}
+    {filter('Mã môn','subjectId',subjects)}{filter('Mã lớp','classId',classes)}
     {filtered && <button onClick={()=>setSearch(selected?{type:selected}:{})}>Xóa lọc</button>}</section>
     {dashboard.error && <p role="alert">{dashboard.error}</p>}{dashboard.loading && <p>Đang tải…</p>}
-    {summary && <><div className="metrics">{[['Nguy cơ bỏ học','dropout'],['Sinh viên','students'],['Lớp môn','classes'],['Nguy cơ trượt','atRisk'],['Trượt / cấm thi','failed']].map(([label,key])=>
+    {summary && <><div className="metrics">{[['Cảnh báo bỏ học','dropout'],['Sinh viên','students'],['Lớp môn','classes'],['Cảnh báo cấm thi','atRisk'],['Đã trượt / Cấm thi','failed']].map(([label,key])=>
       <article key={key} className={key==='dropout' && summary.dropout ? 'metric-urgent' : undefined}><span>{label}</span><strong>{summary[key]}</strong></article>)}</div><section className="panel"><h2>Theo chuyên ngành</h2>
-      <DataTable rows={summary.byMajor} columns={ [['Chuyên ngành','major'],['Nguy cơ trượt','atRisk'],['Trượt / cấm thi','failed']] }/></section></>}
+      <DataTable rows={summary.byMajor} columns={ [['Chuyên ngành','major'],['Cảnh báo cấm thi','atRisk'],['Đã trượt / Cấm thi','failed']] }/></section></>}
     <section className="panel"><h2>{warnings?'Danh sách cảnh báo':'Sinh viên cần chú ý'}</h2>
     <div className="tabs">{Object.entries(types).map(([key,name])=><button aria-pressed={type===key} key={key} className={key==='dropout' && students.length ? 'tab-priority' : undefined} onClick={()=>update({type:key})}>{name}{key==='dropout' && students.length ? ' ('+students.length+')' : ''}</button>)}</div>
     {alerts.error ? <p role="alert">{alerts.error}</p> : alerts.loading ? <p>Đang tải…</p> :

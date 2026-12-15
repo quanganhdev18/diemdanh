@@ -45,6 +45,7 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
   const teachers=data.teachers=[lecturerName,'gvdemokhac'].map((username,i)=>({
     _id:id('teacher/'+i), username, fullName:'Giảng viên mẫu 0'+(i+1),
   }))
+  teachers[0].user=lecturer._id
   const rooms=data.rooms=[1,2].map(i=>({_id:id('room/'+i),code:'DEMO-0'+i,area:'Khu mẫu'}))
   majors[0].classPrefixes=['DM']
   majors.push({_id:id('major/2'),name:'Chuyên ngành mẫu 02',classPrefixes:['DX']})
@@ -53,8 +54,9 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
     _id:id('department/'+i),name:'Bộ môn mẫu 0'+(i+1),majors:[major._id],
     head:i?null:head._id,lecturers:i?[]:[lecturer._id],
   }))
+  data.departments.push({_id:id('department/basic'),code:'CB',name:'Bộ môn Cơ bản',majors:[],head:null,lecturers:[]})
   subjects.push({_id:id('subject/2'),code:'DEMO03',totalSessions:9,major:majors[1]._id})
-  subjects.forEach((s,i)=>Object.assign(s,{name:'Môn mẫu 0'+(i+1),block:i===1?2:1}))
+  subjects.forEach((s,i)=>Object.assign(s,{department:data.departments[i===2?2:0]._id,majors:i===2?majors.map(m=>m._id):[s.major],shared:i===2,name:'Môn mẫu 0'+(i+1),block:i===1?2:1}))
   function course(index,subject,term,start,teacher=0) {
     const s=subjects[subject]
     const startDate=new Date(start)
@@ -102,7 +104,7 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
   data.photos=[]
   data.archives=[]
   for(const [i,state] of ['draft','pending','returned','approved'].entries()){
-    const folders=['Kế hoạch','Ảnh'].map((name,j)=>({_id:id('folder/'+i+'/'+j),name}))
+    const folders=['Kế hoạch','Ảnh','Minh chứng'].map((name,j)=>({_id:id('folder/'+i+'/'+j),name}))
     const event={_id:id('event/'+i),name:'Sự kiện mẫu 0'+(i+1),folders,assignee:head._id,
       lecturer:lecturer._id,createdByRole:['super_admin','training','department_head','department_head'][i],planState:state}
     const file={_id:id('zip/'+i),name:'ke-hoach-0'+(i+1)+'.zip',event:event._id,
