@@ -150,12 +150,21 @@ test('Cảnh báo liên bộ môn, giới hạn chi tiết ngoài bộ môn, chu
   assert.deepEqual(await rows([],[]),[])
 })
 
-test('Lịch ưu tiên kỳ theo ngày, dùng kỳ đào tạo chọn khi ngoài lịch',async t=>{
+test('Tự chọn kỳ đang diễn ra hoặc kỳ kết thúc gần nhất, bỏ qua cờ mặc định cũ',async t=>{
   const {default:Setting}=await import('../models/Setting.js')
-  const {calendar}=await import('./academicChanges.js')
-  const periods=[{schoolYear:'2025-2026',term:'Spring',current:true},{schoolYear:'2026-2027',term:'Fall',start:'2000-01-01',end:'2099-12-31'}]
+  const {calendar,periodForDate}=await import('./academicChanges.js')
+  const old={schoolYear:'2025-2026',term:'Summer',current:true,start:'2026-05-01',end:'2026-08-31'}
+  const fall={schoolYear:'2026-2027',term:'Fall',start:'2026-09-01',end:'2026-12-25'}
+  const spring={schoolYear:'2026-2027',term:'Spring',start:'2027-01-05',end:'2027-04-30'}
+  const periods=[spring,old,{schoolYear:'2026-2027',term:'Summer'},fall]
+  assert.equal(periodForDate(periods,'2026-01-01'),undefined)
+  assert.equal(periodForDate(periods,fall.start),fall)
+  assert.equal(periodForDate(periods,fall.end),fall)
+  assert.equal(periodForDate(periods,'2026-12-30'),fall)
+  assert.equal(periodForDate(periods,spring.start),spring)
+  assert.equal(periodForDate(periods,'2027-06-01'),spring)
   t.mock.method(Setting,'findOne',async()=>({periods}))
-  assert.equal((await calendar()).current.term,'Fall')
-  periods.find(p=>p.term==='Fall').end='2000-01-02'
-  assert.equal((await calendar()).current.term,'Spring')
+  t.mock.method(Date,'now',()=>Date.parse('2027-01-04T17:00:00Z'))
+  assert.equal((await calendar()).now,2027*3)
+  assert.equal((await calendar()).current,spring)
 })

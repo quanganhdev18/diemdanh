@@ -6,7 +6,7 @@ import mongoose from 'mongoose'
 import Setting from '../models/Setting.js'
 import {validatePeriod,savePeriod} from './academicChanges.js'
 
-const value={schoolYear:'2026-2027',term:'Fall',current:true,start:'2026-09-01',end:'2026-12-25',
+const value={schoolYear:'2026-2027',term:'Fall',start:'2026-09-01',end:'2026-12-25',
   block1:{start:'2026-09-01',end:'2026-10-20'},block2:{start:'2026-11-02',end:'2026-12-25'}}
 
 test('Cho phép nghỉ giữa hai Block, nối liền ngày và Block một ngày',()=>{
@@ -38,7 +38,7 @@ test('Lưu thời gian hai Block, cập nhật kỳ cũ, giữ kiểm tra chồn
   t.mock.method(doc,'save',()=>doc.validate())
   await savePeriod({body:value},{json:rows=>{
     assert.equal(rows.length,2)
-    assert.equal(rows[0].current,false)
+    assert.equal(rows[0].current,undefined)
     assert.equal(rows[0].block1,undefined)
     assert.deepEqual(rows[1].toObject(),value)
   }})

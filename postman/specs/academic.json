@@ -1120,9 +1120,6 @@
                     "type": "string",
                     "format": "date"
                   },
-                  "current": {
-                    "type": "boolean"
-                  },
                   "block1": {
                     "type": "object",
                     "required": [

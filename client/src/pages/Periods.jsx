@@ -6,23 +6,23 @@ import DataTable from '../components/ui/DataTable'
 import './Periods.css'
 
 const label=p=>period(p.schoolYear,p.term)
-const initial=()=>({term:terms[0],year:vietnamDate().slice(0,4),start:'',end:'',firstEnd:'',secondStart:'',current:false})
+const initial=()=>({term:terms[0],year:vietnamDate().slice(0,4),start:'',end:'',firstEnd:'',secondStart:''})
 
 export default function Periods(){
   const {options,refresh,setYear,setTerm}=useWorkspace()
   const [form,setForm]=useState(initial)
   const [error,setError]=useState('')
   const [busy,setBusy]=useState(false)
-  const {term,year,start,end,firstEnd,secondStart,current,editing}=form
+  const {term,year,start,end,firstEnd,secondStart,editing}=form
   const invalid=dateError(form)
   function change(e){
-    const {name,value,checked,type}=e.target
-    setForm({...form,[name]:type==='checkbox'?checked:value})
+    const {name,value}=e.target
+    setForm({...form,[name]:value})
     setError('')
   }
   function open(p){
     setError('')
-    setForm(p?{term:p.term,year:label(p).split(' ')[1],start:p.start||'',end:p.end||'',current:!!p.current,
+    setForm(p?{term:p.term,year:label(p).split(' ')[1],start:p.start||'',end:p.end||'',
       firstEnd:p.block1?.end||'',secondStart:p.block2?.start||'',editing:true}:initial())
   }
   async function save(e){
@@ -32,7 +32,7 @@ export default function Periods(){
     setBusy(true)
     setError('')
     try{
-      await api('/periods',{method:'PUT',body:{term,schoolYear,start,end,current,
+      await api('/periods',{method:'PUT',body:{term,schoolYear,start,end,
         block1:{start,end:firstEnd},block2:{start:secondStart,end}}})
       setYear('');setTerm('')
       refresh()
@@ -60,14 +60,13 @@ export default function Periods(){
         </div>
         {(invalid||error)&&<p role="alert">{invalid||error}</p>}
         <div className="actions">
-          <label className="switch"><input type="checkbox" name="current" checked={current} onChange={change}/>Dùng làm kỳ mặc định khi ngoài lịch</label>
           <button disabled={!!invalid} className="primary">{editing?'Lưu thay đổi':'Lưu học kỳ'}</button>
           {editing&&<button type="button" onClick={()=>open()}>Hủy</button>}
         </div>
       </fieldset>
     </form>
     <DataTable rows={options.periods} columns={[
-      ['Học kỳ',p=><>{label(p)}{options.current&&label(options.current)===label(p)&&<div className="badge">Kỳ hiện tại</div>}</>],
+      ['Học kỳ',p=><>{label(p)}{options.current&&label(options.current)===label(p)&&<div className="badge">{p.end<vietnamDate()?'Kỳ gần nhất':'Kỳ hiện tại'}</div>}</>],
       ['Thời gian học kỳ',dateRange],['Block 1',p=>dateRange(p.block1)],['Block 2',p=>dateRange(p.block2)],
       ['Hôm nay',p=>blockToday(p)||'—'],['Thao tác',p=><button disabled={busy} onClick={()=>open(p)}>Sửa</button>]]}/>
   </section>

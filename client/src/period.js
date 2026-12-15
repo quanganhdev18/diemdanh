@@ -33,5 +33,5 @@ export function activeBlock(p,today=vietnamDate()){
 }
 export function selectedPeriod(options,requested){
   const list=options?.periods??[]
-  return list.find(p=>periodId(p)===requested)??options?.current??list.find(hasDates)??list[0]
+  return list.find(p=>periodId(p)===requested)??options?.current
 }

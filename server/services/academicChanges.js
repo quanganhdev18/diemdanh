@@ -10,17 +10,26 @@ import {periodKey,terms} from '../rules/period.js'
 import {currentPeriod} from '../rules/standing.js'
 import {checkedDate,dateInVietnam} from './importHistory.js'
 
+export function periodForDate(periods,today){
+  let latest
+  for(const p of periods){
+    if(!p.start || !p.end || p.start>today)continue
+    if(today<=p.end)return p
+    if(!latest || p.end>latest.end)latest=p
+  }
+  return latest
+}
+
 export async function calendar(){
   const {periods=[]}=await Setting.findOne({key:'system'})??{}
   const today=dateInVietnam()
   periods.sort((a,b)=>periodKey(b.schoolYear,b.term)-periodKey(a.schoolYear,a.term))
-  const current=periods.find(p=>p.start<=today&&today<=p.end)||periods.find(p=>p.current)
+  const current=periodForDate(periods,today)
   return {periods,current,now:current?periodKey(current.schoolYear,current.term):currentPeriod()}
 }
 export function validatePeriod(input){
-  const {schoolYear,term,start,end,current=false,block1,block2}=input??{}
-  if(typeof schoolYear!=='string'||!terms.includes(term)||!/^\d{4}-\d{4}$/.test(schoolYear)||Number(schoolYear.slice(0,4))+1!==Number(schoolYear.slice(5))||
-    typeof current!=='boolean')throw httpError(400,'Thông tin học kỳ không hợp lệ')
+  const {schoolYear,term,start,end,block1,block2}=input??{}
+  if(typeof schoolYear!=='string'||!terms.includes(term)||!/^\d{4}-\d{4}$/.test(schoolYear)||Number(schoolYear.slice(0,4))+1!==Number(schoolYear.slice(5)))throw httpError(400,'Thông tin học kỳ không hợp lệ')
   if(checkedDate(start)>=checkedDate(end))throw httpError(400,'Học kỳ phải có ngày kết thúc sau ngày bắt đầu')
   for(const [i,block] of [block1,block2].entries()){
     if(!block?.start||!block.end)throw httpError(400,'Cần nhập đủ ngày bắt đầu và kết thúc Block '+(i+1))
@@ -30,16 +39,15 @@ export function validatePeriod(input){
   if(block1.start!==start)throw httpError(400,'Block 1 phải bắt đầu cùng ngày với học kỳ')
   if(block2.end!==end)throw httpError(400,'Block 2 phải kết thúc cùng ngày với học kỳ')
   if(block1.end>=block2.start)throw httpError(400,'Block 2 phải bắt đầu sau ngày kết thúc Block 1')
-  return {schoolYear,term,start,end,current,block1:{start,end:block1.end},block2:{start:block2.start,end}}
+  return {schoolYear,term,start,end,block1:{start,end:block1.end},block2:{start:block2.start,end}}
 }
 export async function savePeriod(req,res){
   const value=validatePeriod(req.body)
-  const {schoolYear,term,start,end,current}=value
+  const {schoolYear,term,start,end}=value
   const periods=await mongoose.connection.transaction(async session=>{
     const doc=await Setting.findOne({key:'system'}).session(session)
     const list=doc.periods.filter(p=>p.schoolYear!==schoolYear||p.term!==term)
     if(list.some(p=>p.start<=end&&start<=p.end))throw httpError(409,'Ngày trùng học kỳ khác')
-    if(current)for(const p of list)p.current=false
     doc.periods=[...list,value]
     await doc.save({session})
     return doc.periods

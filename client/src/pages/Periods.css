@@ -6,7 +6,6 @@
 .period-blocks input { min-width: 0; width: 100% }
 .period-form input[readonly] { background: #f1f5f9; color: #475569 }
 .period-form .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px }
-.period-form .switch { margin: 0 auto 0 0 }
 .period-current { display: grid; font-size: 14px; gap: 2px; color: var(--blue) }
 .period-current small { white-space: nowrap; color: #475569 }
 .semester:has(.period-current) { flex-wrap: wrap; justify-content: flex-end }

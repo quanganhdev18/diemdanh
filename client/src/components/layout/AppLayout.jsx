@@ -64,11 +64,11 @@ export default function AppLayout({ user, logout }) {
     <nav>{visible.map(([path,label,icon]) => <NavLink end={path === '/'} to={path} key={path} title={label}><i aria-hidden="true">{icon}</i><span>{label}</span></NavLink>)}</nav>
     <div className="identity"><b>{user.fullName || user.username}</b><small>{roles[user.role]}</small><button onClick={logout} title="Đăng xuất">Đăng xuất</button></div></aside>
     <div className="body"><header className="topbar"><button aria-label="Thu gọn hoặc mở menu" onClick={()=>setCollapsed(!collapsed)}>☰</button><b>{title}</b>
-    <div className="semester">{showSemester && <select aria-label="Học kỳ" disabled={!schedule} value={periodId(schedule)} onChange={e=>{
+    <div className="semester">{showSemester && <select aria-label="Học kỳ" disabled={!options.data?.periods?.length} value={periodId(schedule)} onChange={e=>{
       const [y,t]=e.target.value.split('/')
       setYear(y);setTerm(t)
     }}>
-    <PeriodOptions periods={options.data?.periods} empty={!schedule?'Chưa có học kỳ':''}/>
+    <PeriodOptions periods={options.data?.periods} empty={schedule?'':options.data?.periods?.length?'Chọn học kỳ':'Chưa có học kỳ'}/>
     </select>}
     {showSemester&&block&&<span className="period-current"><b>{block}</b>{range&&<small>{dateRange(range)}</small>}</span>}
     <span role="status" className="priority-status">{dropouts.length > 0 &&

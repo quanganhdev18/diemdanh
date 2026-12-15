@@ -34,6 +34,7 @@ test('Màn hình học kỳ khóa hai ngày ngoài và hiển thị kỳ cũ ch�
   assert.ok(html.includes('01/09/2026 – 20/10/2026'))
   assert.ok(html.includes('02/11/2026 – 25/12/2026'))
   assert.match(html,/Chưa thiết lập/)
+  assert.doesNotMatch(html,/checkbox|Dùng làm kỳ mặc định/)
 })
 
 test('Chỉ chọn kỳ có trong danh mục và không tự gán Block trong kỳ nghỉ',()=>{
@@ -42,6 +43,7 @@ test('Chỉ chọn kỳ có trong danh mục và không tự gán Block trong k�
   assert.equal(selectedPeriod(options,'2026-2027/Spring'),p)
   assert.equal(selectedPeriod(options,'2025-2026/Summer'),old)
   assert.equal(selectedPeriod({periods:[]},''),undefined)
+  assert.equal(selectedPeriod({periods:[p]},''),undefined)
   assert.equal(activeBlock(p,'2026-09-01'),'1')
   assert.equal(activeBlock(p,'2026-10-25'),'')
   assert.equal(activeBlock(p,'2026-12-25'),'2')
