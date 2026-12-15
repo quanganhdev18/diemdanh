@@ -1090,7 +1090,7 @@
     "/api/periods": {
       "parameters": [],
       "put": {
-        "summary": "Cập nhật lịch kỳ và chọn kỳ hiện tại",
+        "summary": "Lưu lịch học kỳ và thời gian Block 1, Block 2",
         "responses": {
           "200": {
             "description": "Thành công"
@@ -1113,15 +1113,59 @@
                     "type": "string"
                   },
                   "start": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "date"
                   },
                   "end": {
-                    "type": "string"
+                    "type": "string",
+                    "format": "date"
                   },
                   "current": {
                     "type": "boolean"
+                  },
+                  "block1": {
+                    "type": "object",
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    }
+                  },
+                  "block2": {
+                    "type": "object",
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "properties": {
+                      "start": {
+                        "type": "string",
+                        "format": "date"
+                      },
+                      "end": {
+                        "type": "string",
+                        "format": "date"
+                      }
+                    }
                   }
-                }
+                },
+                "required": [
+                  "schoolYear",
+                  "term",
+                  "start",
+                  "end",
+                  "block1",
+                  "block2"
+                ]
               }
             }
           }
