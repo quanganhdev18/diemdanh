@@ -1,5 +1,5 @@
 import { eventNotice } from '../services/notices.js'
-import { basicName } from '../services/basicDepartment.js'
+import { basicName, departmentLabel } from '../services/basicDepartment.js'
 import { checkedDate } from '../services/importHistory.js'
 import EventPhoto from '../models/EventPhoto.js'
 import EventArchive from '../models/EventArchive.js'
@@ -42,15 +42,18 @@ router.get('/lecturers',allowRoles('department_head','super_admin','training'),a
 router.get('/department-heads', managers, async (req,res) => {
   res.json(await User.find({ role: 'department_head', isLocked: false }).select('username fullName').sort('username').lean())
 })
-router.get('/departments', managers, async (req,res) => res.json(await Department.find().sort('name').lean()))
+router.get('/departments', managers, async (req,res) => {
+  const items=await Department.find().sort('name').lean()
+  res.json(items.map(d=>({...d,name:departmentLabel(d)})))
+})
 async function saveDepartment(req,res) {
   const { name, majors, lecturers, head: assignee } = req.body ?? {}
   if (!Array.isArray(majors) || !majors.every(id => mongoose.isObjectIdOrHexString(id)) ||
       await Major.countDocuments({ _id: { $in: majors } }) !== majors.length) throw httpError(400, 'Chuyên ngành không hợp lệ')
   const fields = { name: title(name), majors, head: assignee ? await head(assignee) : null }
-  if(req.body.basic!==undefined)throw httpError(400,'Ngành Cơ bản là một đơn vị riêng. Hãy tải lại trang.')
+  if(req.body.basic!==undefined)throw httpError(400,'Bộ môn Cơ bản là một đơn vị riêng. Hãy tải lại trang.')
   if(basicName.test(fields.name) && (!req.params.id || !await Department.exists({_id:req.params.id,code:'CB'})))
-    throw httpError(409,'Ngành Cơ bản đã có trong danh sách')
+    throw httpError(409,'Bộ môn Cơ bản đã có trong danh sách')
   if (lecturers!==undefined) {
     if (!Array.isArray(lecturers) || !lecturers.every(id=>mongoose.isObjectIdOrHexString(id)) ||
       await User.countDocuments({_id:{$in:lecturers},role:'lecturer',isLocked:false})!==lecturers.length) {

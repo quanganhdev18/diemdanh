@@ -9,6 +9,7 @@ import { models,writeFresh } from './freshSeed.js'
 import { validZip } from '../routes/plans.js'
 import { withStanding } from '../rules/standing.js'
 import { id } from '../templates/demo.js'
+import { departmentLabel } from './basicDepartment.js'
 
 test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, khôi phục đủ ba mẫu nhập',async t=>{
   const users=new Map(['super_admin','training','department_head','lecturer'].map((role,i)=>{
@@ -45,11 +46,13 @@ test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, kh
   const first=await writeFresh(null)
   assert.deepEqual(first.created.map(c=>c.username),['giangvien'])
   const lecturer=users.get('giangvien')
+  const initialLogin=lecturer.toObject()
   assert.equal(lecturer.mustChangePassword,true)
   assert.ok(await bcrypt.compare(first.created[0].password,lecturer.passwordHash))
   const second=await writeFresh(null)
   assert.deepEqual(second.created,[])
   assert.equal(users.get('giangvien'),lecturer)
+  assert.deepEqual(lecturer.toObject(),initialLogin)
   for(const original of before)assert.deepEqual(users.get(original.username),original)
   assert.equal(users.size,5)
   assert.equal(db.students.size,14)
@@ -62,7 +65,37 @@ test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, kh
   assert.equal(students.filter(s=>s.elapsed===9).length,1)
   const basic=[...db.departments.values()].find(d=>d.name==='Bộ môn Cơ bản')
   assert.deepEqual(basic.majors,[])
-  assert.equal(db.departments.size,3)
+  const units=[...db.departments.values()]
+  assert.deepEqual(units.map(departmentLabel),['CNTT','TKĐH','Digital Marketing','Bộ môn Cơ bản'])
+  assert.equal(departmentLabel({code:'CB',name:'Cơ bản'}),'Bộ môn Cơ bản')
+  assert.equal(db.majors.size,2)
+  const cntt=units[0]
+  assert.deepEqual(cntt.majors.map(key=>db.majors.get(String(key)).name),['Lập trình web','Ứng dụng phần mềm'])
+  for(const d of units.slice(1)){
+    assert.deepEqual(d.majors,[])
+    assert.equal(d.head,null)
+    assert.deepEqual(d.lecturers,[])
+  }
+  assert.equal(db.groups.size,2)
+  for(const [i,code] of ['WD20301','UD21302'].entries()){
+    const group=[...db.groups.values()].find(g=>g.code===code)
+    assert.ok(group.major.equals(cntt.majors[i]))
+    assert.deepEqual(db.majors.get(String(group.major)).classPrefixes,[code.slice(0,2)])
+    assert.ok(students.some(s=>group._id.equals(s.group)))
+  }
+  for(const s of db.subjects.values()){
+    assert.match(s.code,/^(COM|SOF)\d{4}$/)
+    assert.ok(s.department.equals(s.shared?basic._id:cntt._id))
+  }
+  for(const c of db.classes.values())assert.equal(c.name,db.subjects.get(String(c.subject)).code+'.01')
+  for(const e of db.enrollments.values()){
+    const student=db.students.get(String(e.student))
+    const group=db.groups.get(String(student.group))
+    const course=db.classes.get(String(e.class))
+    const subject=db.subjects.get(String(course.subject))
+    assert.ok(subject.majors.some(m=>m.equals(group.major)))
+    assert.equal(student.loginCode,student.code.toLowerCase())
+  }
   assert.ok([...db.subjects.values()].find(s=>s.shared).department.equals(basic._id))
   const dept=[...db.departments.values()].find(d=>d.head)
   assert.ok(dept.lecturers[0].equals(lecturer._id))

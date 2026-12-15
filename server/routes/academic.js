@@ -1,5 +1,6 @@
 import {calendar,savePeriod} from '../services/academicChanges.js'
 import Department from '../models/Department.js'
+import {departmentLabel} from '../services/basicDepartment.js'
 import { allowRoles } from '../middleware/role.js'
 import { Router } from 'express'
 import CourseClass from '../models/CourseClass.js'
@@ -25,7 +26,7 @@ router.get('/options', async (req, res) => {
   const visible=new Set(majors.map(m=>String(m._id)))
   const departments=await Department.find(req.scope?{majors:{$in:majors.map(m=>m._id)}}:{}).select('name code majors').lean()
   if(req.scope)for(const d of departments)d.majors=d.majors.filter(id=>visible.has(String(id)))
-  for(const d of departments)d.name=d.name.replace(/^Bộ môn\s+/i,'')
+  for(const d of departments)d.name=departmentLabel(d)
   const years=[...new Set([...classes,...periods].map(c=>c.schoolYear))].sort().reverse()
   res.json({ classes, subjects, majors, groups, teachers, rooms, years,departments,periods,current })
 })

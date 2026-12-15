@@ -3,6 +3,10 @@ import Subject from '../models/Subject.js'
 
 export const basicName = /^(?:bộ môn\s+)?cơ bản$/iu
 
+export function departmentLabel({code,name}) {
+  return code==='CB' && basicName.test(name) ? 'Bộ môn Cơ bản' : name.replace(/^Bộ môn\s+/i,'')
+}
+
 export async function initializeBasicDepartment() {
   await Department.init()
   let owner = await Department.findOne({code:'CB'})

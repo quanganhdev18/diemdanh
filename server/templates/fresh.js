@@ -47,16 +47,12 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
   }))
   teachers[0].user=lecturer._id
   const rooms=data.rooms=[1,2].map(i=>({_id:id('room/'+i),code:'DEMO-0'+i,area:'Khu mẫu'}))
-  majors[0].classPrefixes=['DM']
-  majors.push({_id:id('major/2'),name:'Chuyên ngành mẫu 02',classPrefixes:['DX']})
-  groups.push({_id:id('group/2'),code:'DX99002',major:majors[1]._id})
-  data.departments=majors.map((major,i)=>({
-    _id:id('department/'+i),name:'Bộ môn mẫu 0'+(i+1),majors:[major._id],
-    head:i?null:head._id,lecturers:i?[]:[lecturer._id],
-  }))
-  data.departments.push({_id:id('department/basic'),code:'CB',name:'Bộ môn Cơ bản',majors:[],head:null,lecturers:[]})
-  subjects.push({_id:id('subject/2'),code:'DEMO03',totalSessions:9,major:majors[1]._id})
-  subjects.forEach((s,i)=>Object.assign(s,{department:data.departments[i===2?2:0]._id,majors:i===2?majors.map(m=>m._id):[s.major],shared:i===2,name:'Môn mẫu 0'+(i+1),block:i===1?2:1}))
+  const cntt=data.departments.find(d=>d.name==='CNTT')
+  Object.assign(cntt,{head:head._id,lecturers:[lecturer._id]})
+  const basic=data.departments.find(d=>d.code==='CB')
+  subjects.push({_id:id('subject/2'),code:'COM1002',totalSessions:9,major:majors[1]._id,
+    department:basic._id,majors:majors.map(m=>m._id),shared:true})
+  subjects.forEach((s,i)=>Object.assign(s,{name:'Môn mẫu 0'+(i+1),block:i===1?2:1}))
   function course(index,subject,term,start,teacher=0) {
     const s=subjects[subject]
     const startDate=new Date(start)
@@ -98,7 +94,7 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
   const slot={date:classes[0].startDate,shift:1,room:rooms[0].code,teacher:lecturerName}
   data.scheduleChanges=[{_id:id('schedule'),externalId:99001,requestedAt:dateAt(slot.date,-2),
     studentGroup:groups[0]._id,groupCode:groups[0].code,subjectCode:subjects[0].code,
-    requestedBy:lecturerName,department:data.departments[0].name,departmentHead:head.username,
+    requestedBy:lecturerName,department:cntt.name,departmentHead:head.username,
     sessionNo:1,original:slot,proposed:{...slot,shift:2},type:'Chuyển lịch',status:'Chờ duyệt'}]
   data.events=[]
   data.photos=[]

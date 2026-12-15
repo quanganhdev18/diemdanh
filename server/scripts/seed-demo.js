@@ -1,5 +1,6 @@
 import mongoose from 'mongoose'
 import Major from '../models/Major.js'
+import Department from '../models/Department.js'
 import StudentGroup from '../models/StudentGroup.js'
 import Student from '../models/Student.js'
 import Subject from '../models/Subject.js'
@@ -8,7 +9,7 @@ import Enrollment from '../models/Enrollment.js'
 import { demoData } from '../templates/demo.js'
 import { buildRows, summarize } from '../rules/report.js'
 
-const models = { majors:Major, groups:StudentGroup, subjects:Subject, classes:CourseClass, students:Student, enrollments:Enrollment }
+const models = { departments:Department, majors:Major, groups:StudentGroup, subjects:Subject, classes:CourseClass, students:Student, enrollments:Enrollment }
 const data = demoData()
 try {
   for (const [key, Model] of Object.entries(models)) {
@@ -24,7 +25,8 @@ try {
       let count = 0
       for (const [key,Model] of Object.entries(models)) {
         for (const item of data[key]) {
-          const result = await Model.updateOne({_id:item._id},{$setOnInsert:item},{upsert:true,session,timestamps:false})
+          const filter=Model===Department && item.code==='CB'?{code:'CB'}:{_id:item._id}
+          const result = await Model.updateOne(filter,{$setOnInsert:item},{upsert:true,session,timestamps:false})
           count += result.upsertedCount
         }
       }

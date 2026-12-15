@@ -41,7 +41,7 @@ export async function subjectFields(fields,previous){
   const key=fields.department??previous?.department
   if(!shared&&key&&!mongoose.isObjectIdOrHexString(key))throw httpError(400,'Ngành không hợp lệ')
   const owner=await Department.findOne(shared?{code:'CB'}:key?{_id:key}:{majors:ids[0]})
-  if(!owner)throw httpError(400,shared?'Chưa khởi tạo Ngành Cơ bản':'Chọn ngành phụ trách')
+  if(!owner)throw httpError(400,shared?'Chưa khởi tạo Bộ môn Cơ bản':'Chọn ngành phụ trách')
   return {...fields,majors:ids,major:ids[0],department:owner._id,shared}
 }
 

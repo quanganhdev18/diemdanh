@@ -102,7 +102,7 @@ function CatalogList({resource}) {
             defaultChecked={(edit.majors?.length?edit.majors:[edit.major]).includes(m._id)}/>{m.name}</label>)}
         </fieldset>
         if(key==='department')return <fieldset key={key}><legend>Đơn vị phụ trách</legend>
-          <label className="switch"><input type="checkbox" name="shared" checked={!!edit.shared} onChange={e=>setEdit({...edit,shared:e.target.checked})}/>Môn dùng chung · Ngành cơ bản</label>
+          <label className="switch"><input type="checkbox" name="shared" checked={!!edit.shared} onChange={e=>setEdit({...edit,shared:e.target.checked})}/>Môn dùng chung · Bộ môn Cơ bản</label>
           {!edit.shared&&<select aria-label="Ngành phụ trách" name="department" required defaultValue={edit.department||options.departments.find(d=>d.majors?.includes(edit.major))?._id||''}>
             <option value="">Chọn ngành</option>{options.departments.map(d=><option key={d._id} value={d._id}>{d.name}</option>)}</select>}
         </fieldset>

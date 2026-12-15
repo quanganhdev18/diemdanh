@@ -61,7 +61,7 @@ export default function Assignments({ departments = false }) {
     {!departments&&<div className="tabs"><button aria-pressed={!filter} onClick={()=>setFilter('')}>Tất cả</button>
       {Object.entries(plans).map(([key,name])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{name} ({list.data?.filter(r=>(r.planState||'draft')===key).length||0})</button>)}</div>}
     {list.loading && <p>Đang tải…</p>}{rows?.length===0 && <p className="empty">Chưa có {label.toLowerCase()}</p>}
-    {rows?.map(item=><section className="panel" key={item._id}><div className="page-head"><h2>{departments?item.name.replace(/^Bộ môn\s+/i,''):item.name}</h2>
+    {rows?.map(item=><section className="panel" key={item._id}><div className="page-head"><h2>{item.name}</h2>
     {manage && <button onClick={()=>{setError('');setEdit(item)}}>Sửa và phân công</button>}</div>
     {user.role!=='lecturer'&&<p>Trưởng bộ môn · {canWrite?person(departments?item.head:item.assignee):user.fullName||user.username}</p>}
     {!departments&&<>
@@ -75,7 +75,7 @@ export default function Assignments({ departments = false }) {
     {departments ? <p>Chuyên ngành · {options.majors.filter(m=>item.majors.includes(m._id)).map(m=>m.name).join(', ') || '—'}</p> :
       <EventGallery user={user} event={item} version={version} refresh={()=>setVersion(v=>v+1)}/>}</section>)}
     {edit && <Modal title={edit._id?'Sửa và phân công':'Thêm '+label.toLowerCase()} close={()=>setEdit(null)}><form onSubmit={save}>
-      <label>Tên {label.toLowerCase()}<input name="name" required defaultValue={departments?edit.name?.replace(/^Bộ môn\s+/i,''):edit.name}/></label>
+      <label>Tên {departments&&edit.code==='CB'?'bộ môn':label.toLowerCase()}<input name="name" required defaultValue={edit.name}/></label>
       {!departments&&<>
         <label>Ngày tổ chức<input type="date" name="eventDate" defaultValue={edit.eventDate}/></label>
         <label>Hạn gửi kế hoạch<input type="date" name="deadline" defaultValue={edit.deadline}/></label>
