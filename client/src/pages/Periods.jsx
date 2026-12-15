@@ -58,7 +58,6 @@ export default function Periods(){
             <label>Kết thúc Block 2<input type="date" readOnly value={end}/></label>
           </fieldset>
         </div>
-        <small>Ngày đầu Block 1 và ngày cuối Block 2 lấy theo học kỳ. Hai Block có thể cách nhau một khoảng nghỉ.</small>
         {(invalid||error)&&<p role="alert">{invalid||error}</p>}
         <div className="actions">
           <label className="switch"><input type="checkbox" name="current" checked={current} onChange={change}/>Dùng làm kỳ mặc định khi ngoài lịch</label>
