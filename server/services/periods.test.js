@@ -1,3 +1,5 @@
+import CourseClass from '../models/CourseClass.js'
+import {seedPeriods,syncClassPeriods,requirePeriod} from './periodCatalog.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
@@ -42,4 +44,28 @@ test('Lưu thời gian hai Block, cập nhật kỳ cũ, giữ kiểm tra chồn
   }})
   const start='2026-08-31'
   await assert.rejects(savePeriod({body:{...value,start,block1:{...value.block1,start}}},{}),{status:409})
+})
+
+test('Khởi động lại chỉ thêm kỳ thiếu, không tự đặt ngày và không nhân đôi',async t=>{
+  const legacy={schoolYear:'2025-2026',term:'Summer'}
+  const settings={periods:[value]}
+  t.mock.method(CourseClass,'aggregate',async()=>[value,legacy,legacy].map(_id=>({_id})))
+  t.mock.method(Setting,'findOne',async()=>settings)
+  t.mock.method(Setting,'updateOne',async(_,update)=>settings.periods.push(update.$push.periods))
+  await syncClassPeriods()
+  await syncClassPeriods()
+  assert.deepEqual(settings.periods,[value,legacy])
+  await requirePeriod(value.schoolYear,value.term)
+  await assert.rejects(requirePeriod(legacy.schoolYear,legacy.term),{status:400})
+  await assert.rejects(requirePeriod(value.schoolYear,'Spring'),{status:400})
+})
+
+test('Seed giữ lịch thủ công và bổ sung lịch mẫu cho kỳ còn trống',async t=>{
+  const settings={periods:[structuredClone(value),{schoolYear:'2025-2026',term:'Spring'}]}
+  t.mock.method(Setting,'findOne',()=>({session:()=>settings}))
+  t.mock.method(Setting,'updateOne',async(_,update)=>Object.assign(settings,update.$set))
+  await seedPeriods([value,...settings.periods],null)
+  assert.deepEqual(settings.periods[0],value)
+  assert.equal(settings.periods[1].block2.start,'2026-03-01')
+  assert.equal(settings.periods[1].block2.end,'2026-04-30')
 })

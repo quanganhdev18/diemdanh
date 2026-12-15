@@ -1,3 +1,4 @@
+import {seedPeriods,samplePeriods} from './periodCatalog.js'
 import User from '../models/User.js'
 import Setting from '../models/Setting.js'
 import Department from '../models/Department.js'
@@ -32,7 +33,7 @@ export async function validateSeed(data) {
   for(const [key,Model] of Object.entries(models)){
     for(const doc of data[key])await new Model(doc).validate()
   }
-  return {counts:Object.fromEntries(Object.keys(models).map(key=>[key,data[key].length])),
+  return {periods:samplePeriods(data.classes),counts:Object.fromEntries(Object.keys(models).map(key=>[key,data[key].length])),
     fall2026:summarize(fallRows(data))}
 }
 
@@ -71,6 +72,7 @@ export async function writeFresh(session){
   }
   const data=freshData(users)
   const report=await validateSeed(data)
+  await seedPeriods(data.classes,session)
   const imports=prepareImports(data)
   for(const Model of resetModels)await Model.deleteMany({}, {session})
   for(const [key,Model] of Object.entries(models)){

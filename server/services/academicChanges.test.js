@@ -150,12 +150,12 @@ test('Cảnh báo liên bộ môn, giới hạn chi tiết ngoài bộ môn, chu
   assert.deepEqual(await rows([],[]),[])
 })
 
-test('Lịch học kỳ ưu tiên kỳ đào tạo chọn và tự xác định theo khoảng ngày',async t=>{
+test('Lịch ưu tiên kỳ theo ngày, dùng kỳ đào tạo chọn khi ngoài lịch',async t=>{
   const {default:Setting}=await import('../models/Setting.js')
   const {calendar}=await import('./academicChanges.js')
   const periods=[{schoolYear:'2025-2026',term:'Spring',current:true},{schoolYear:'2026-2027',term:'Fall',start:'2000-01-01',end:'2099-12-31'}]
   t.mock.method(Setting,'findOne',async()=>({periods}))
-  assert.equal((await calendar()).current.term,'Spring')
-  periods[0].current=false
   assert.equal((await calendar()).current.term,'Fall')
+  periods.find(p=>p.term==='Fall').end='2000-01-02'
+  assert.equal((await calendar()).current.term,'Spring')
 })

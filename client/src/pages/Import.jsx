@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useWorkspace } from '../context/AuthContext'
 import { api } from '../api/http'
 import DataTable from '../components/ui/DataTable'
-import {terms,period,rangeYear} from '../period'
+import PeriodOptions from '../components/PeriodOptions'
+import {activeBlock,periodId,hasDates,vietnamDate} from '../period'
 import ImportHistory from './ImportHistory'
 
 const actions = { added:'Thêm mới', overwritten:'Cập nhật', kept:'Bỏ qua', invalid:'Lỗi' }
@@ -29,14 +30,17 @@ function decision(row) {
 const types = {classes:'Lớp môn',attendance:'Điểm danh',scores:'Điểm'}
 export default function ImportPage() {
   const {schoolYear,term,options,refresh,setYear,setTerm} = useWorkspace()
-  const [today] = useState(() => new Date(Date.now()+7*3600000).toISOString().slice(0,10))
+  const today=vietnamDate()
   const [history,setHistory] = useState(false)
-  const [year,changeYear] = useState(period(schoolYear,term)?.split(' ')[1] || today.slice(0,4))
-  const [semester,changeTerm] = useState(term || 'Fall')
-  const [block,setBlock] = useState('')
+  const [chosen,choose]=useState('')
+  const periods=options.periods??[]
+  const selected=periods.find(p=>periodId(p)===(chosen||periodId({schoolYear,term})))
+  const schedule=hasDates(selected)?selected:undefined
+  const {schoolYear:range='',term:semester=''}=schedule??{}
+  const [manualBlock,setBlock]=useState(null)
+  const block=manualBlock??activeBlock(schedule,today)
   const [subject,setSubject] = useState('')
   const [course,setCourse] = useState('')
-  const range = rangeYear(year,semester)
   const subjects = options.subjects
   const classes = options.classes.filter(c=>c.schoolYear===range && c.term===semester &&
     (!block || String(c.block)===block) && (!subject || c.subject===subject))
@@ -73,9 +77,12 @@ export default function ImportPage() {
     </div>
     {history ? <ImportHistory types={types}/> : <><form className="panel" onSubmit={submit} onChange={clear}><fieldset disabled={busy}>
     <input type="hidden" name="schoolYear" value={range}/>
+    <input type="hidden" name="term" value={semester}/>
+    {!schedule&&<p>Chọn kỳ có lịch hoặc bổ sung ngày trong mục Học kỳ trước khi nhập.</p>}
     <div className="filters">
-    <label>Năm học<input type="number" min="1901" max="9998" required value={year} onChange={e=>{changeYear(e.target.value);setBlock('');resetSubjects()}}/></label>
-    <label>Học kỳ<select name="term" value={semester} onChange={e=>{changeTerm(e.target.value);setBlock('');resetSubjects()}}>{terms.map(t=><option key={t}>{t}</option>)}</select></label>
+    <label>Học kỳ<select required value={periodId(schedule)} onChange={e=>{choose(e.target.value);setBlock(null);resetSubjects()}}>
+      <PeriodOptions periods={periods} scheduledOnly empty="Chọn học kỳ"/>
+    </select></label>
     <label>Block<select name="block" value={block} onChange={e=>{setBlock(e.target.value);resetSubjects()}}><option value="">Theo tệp</option><option value="1">Block 1</option><option value="2">Block 2</option></select></label>
     <label>Môn<select name="subjectId" value={subject} onChange={e=>{setSubject(e.target.value);setCourse('')}}><option value="">Theo tệp</option>{subjects.map(s=><option key={s._id} value={s._id}>{s.code} · {s.name}{s.block?' · Gợi ý Block '+s.block:''}</option>)}</select></label>
     <label>Lớp môn<select name="classId" value={course} onChange={e=>setCourse(e.target.value)}><option value="">Theo tệp</option>{classes.map(c=><option key={c._id} value={c._id}>{c.name} · {options.subjects.find(s=>s._id===c.subject)?.code} {c.block && '· Block '+c.block}</option>)}</select></label>
@@ -85,7 +92,7 @@ export default function ImportPage() {
     <p>Chọn ngày chốt dữ liệu của file. File cũ chỉ bổ sung thông tin còn thiếu. Ngày tải lên được ghi tự động theo giờ Việt Nam.</p>
     <p>Nếu mã môn chưa có, hãy tạo môn trước hoặc thêm ba cột Số buổi, Vắng tối đa và Bù tối đa trong tệp lớp môn.</p>
     <label>Chọn Excel hoặc CSV · Tự nhận diện lớp môn, điểm danh hoặc điểm số<input required type="file" name="file" accept=".xlsx,.csv"/></label>
-    <button className="primary">Xem trước</button></fieldset></form>
+    <button className="primary" disabled={!schedule}>Xem trước</button></fieldset></form>
     {error && <p role="alert">{error}</p>}{busy && <p>Đang xử lý…</p>}{preview && <section className="panel"><h2>{preview.committed?'Đã nhập dữ liệu':'Kết quả xem trước'} · {types[preview.type]}</h2>
     <p>{preview.summary.total} dòng · {preview.summary.added} thêm mới · {preview.summary.overwritten} cập nhật · {preview.summary.kept} bỏ qua · {preview.summary.invalid} lỗi</p>
     {preview.summary.blocked > 0 && <p>{preview.summary.blocked} dòng có thông tin mới hơn được giữ lại.</p>}

@@ -13,7 +13,8 @@ import {checkedDate,dateInVietnam} from './importHistory.js'
 export async function calendar(){
   const {periods=[]}=await Setting.findOne({key:'system'})??{}
   const today=dateInVietnam()
-  const current=periods.find(p=>p.current)||periods.find(p=>p.start<=today&&today<=p.end)
+  periods.sort((a,b)=>periodKey(b.schoolYear,b.term)-periodKey(a.schoolYear,a.term))
+  const current=periods.find(p=>p.start<=today&&today<=p.end)||periods.find(p=>p.current)
   return {periods,current,now:current?periodKey(current.schoolYear,current.term):currentPeriod()}
 }
 export function validatePeriod(input){

@@ -68,7 +68,7 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
   classes.splice(0,classes.length,
     course(0,0,'Fall','2026-09-07'),course(1,1,'Fall','2026-11-02'),
     course(2,2,'Fall','2026-09-07',1),course(3,0,'Summer','2026-05-04'),
-    course(4,1,'Spring','2026-02-02'),
+    course(4,1,'Spring','2026-03-02'),
     {...course(5,0,oldTerm,start),schoolYear:firstYear+'-'+(firstYear+1)})
   const states=[['reserved',9],['reserved',9],['voluntary'],['forced'],['active'],['active'],['reserved',3]]
   for(const [i,[standing,elapsed]] of states.entries()){

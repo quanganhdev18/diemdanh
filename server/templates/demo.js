@@ -30,7 +30,7 @@ export function demoData() {
   }))
   const classes = subjects.map((subject,i)=>({
     _id:id('class/'+i), name:subject.code+'.01', subject:subject._id, schoolYear, term,
-    shift:1, startDate:new Date('2026-10-05'), endDate:new Date('2026-11-14'),
+    block:i+1,shift:1,startDate:new Date(i?'2026-11-02':'2026-10-05'),endDate:new Date(i?'2026-12-13':'2026-10-25'),
   }))
   const students = Array.from({length:7},(_,i)=>({
     _id:id('student/'+i), code:'PA'+(99001+i), fullName:'Sinh viên mẫu '+String(i+1).padStart(2,'0'),
@@ -39,7 +39,7 @@ export function demoData() {
   function enrollment(student,course,pattern,componentScore=null,examScore=null) {
     const statuses = {P:'present', A:'absent', M:'makeup'}
     const attendance = [...pattern].map((symbol,index)=>({
-      date:new Date(Date.UTC(2026,9,5 + 7*Math.floor(index/3) + 2*(index%3))),
+      date:new Date(classes[course].startDate.getTime()+(7*Math.floor(index/3)+2*(index%3))*86400000),
       shift:1, status:statuses[symbol],
     }))
     return { _id:id('enrollment/'+student+'/'+course), student:students[student]._id,

@@ -1,15 +1,26 @@
 import {useState} from 'react'
-import {terms} from '../period'
+import {terms,period} from '../period'
 import {api} from '../api/http'
 import {useWorkspace} from '../context/AuthContext'
 
 const labels={active:'Đang học',reserved:'Bảo lưu',voluntary:'Thôi học tự nguyện',forced:'Thôi học bắt buộc'}
 const periodName=p=>terms[p%3]+' '+Math.floor(p/3)
+function HistoryPeriod({admission=false,original}){
+  const {options}=useWorkspace()
+  const [selected,setSelected]=useState(original!=null?periodName(original):'')
+  const [term,year]=selected.split(' ')
+  const labels=(options?.periods??[]).map(p=>period(p.schoolYear,p.term))
+  if(original!=null&&!labels.includes(periodName(original)))labels.push(periodName(original))
+  return <label>{admission?'Học kỳ nhập học':'Kỳ bắt đầu bảo lưu'}
+    <select required value={selected} onChange={e=>setSelected(e.target.value)}>
+      <option value="">Chọn kỳ</option>{labels.map(label=><option key={label}>{label}</option>)}
+    </select>
+    <input type="hidden" name={admission?'admissionTerm':'term'} value={term||''}/>
+    <input type="hidden" name={admission?'admissionYear':'year'} value={year||''}/>
+  </label>
+}
 export function AdmissionFields(){
-  return <><label>Học kỳ nhập học<select name="admissionTerm" required defaultValue="">
-    <option value="">Chọn kỳ</option>{terms.map(t=><option key={t}>{t}</option>)}
-  </select></label>
-  <label>Năm nhập học<input type="number" required name="admissionYear" min="1900" max="9999"/></label></>
+  return <HistoryPeriod admission/>
 }
 export function StandingLabel({student}) {
   return <>{labels[student.standing]}{student.elapsed!=null && ' · Đã qua '+student.elapsed+' kỳ'}
@@ -49,11 +60,7 @@ export default function Standing({student}) {
       <label>Trạng thái<select name="standing" value={value} onChange={e=>setValue(e.target.value)}>
         {Object.entries(labels).map(([key,label])=><option key={key} value={key}>{label}</option>)}
       </select></label>
-      {value==='reserved' && <>
-        <label>Kỳ bắt đầu<select required name="term" defaultValue={student.leaveStart!=null?terms[student.leaveStart%3]:''}>
-          <option value="">Chọn kỳ</option>{terms.map(t=><option key={t}>{t}</option>)}</select></label>
-        <label>Năm<input required type="number" name="year" min="1900" defaultValue={student.leaveStart?Math.floor(student.leaveStart/3):''}/></label>
-      </>}
+      {value==='reserved' && <HistoryPeriod original={student.leaveStart}/>}
       <button disabled={busy||!!(action&&value==='active'&&student.standing==='reserved')}>Lưu trạng thái</button>
     </form>}
     {canWrite && student.codeHistory?.length>0 && <details open><summary>Lịch sử thay đổi mã sinh viên</summary>

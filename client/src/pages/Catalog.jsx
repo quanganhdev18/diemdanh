@@ -1,5 +1,6 @@
 import { AdmissionFields, StandingLabel } from '../components/Standing'
-import { period,rangeYear } from '../period'
+import PeriodOptions from '../components/PeriodOptions'
+import { period,periodId,activeBlock,hasDates } from '../period'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useWorkspace } from '../context/AuthContext'
@@ -10,7 +11,7 @@ import Modal from '../components/ui/Modal'
 const catalogs = {
   majors:['Chuyên ngành',[['name','Tên chuyên ngành'],['classPrefixes','Tiền tố lớp']]],
   subjects:['Môn',[['code','Mã môn'],['name','Tên môn'],['department','Ngành phụ trách','departments'],['majors','Chuyên ngành'],['totalSessions','Số buổi','number'],['maxAbsences','Vắng tối đa','number'],['makeupLimit','Bù tối đa','number'],['block','Block gợi ý',[1,2]]]],
-  classes:['Lớp môn',[['name','Tên lớp môn'],['subject','Môn','subjects'],['schoolYear','Năm học'],['term','Học kỳ',['Spring','Summer','Fall']],['block','Block',[1,2]],['teacher','Giảng viên','teachers'],['room','Phòng','rooms'],['startDate','Ngày bắt đầu','date'],['endDate','Ngày kết thúc','date'],['shift','Ca','number']]],
+  classes:['Lớp môn',[['name','Tên lớp môn'],['subject','Môn','subjects'],['schoolYear','Năm học'],['term','Học kỳ'],['block','Block',[1,2]],['teacher','Giảng viên','teachers'],['room','Phòng','rooms'],['startDate','Ngày bắt đầu','date'],['endDate','Ngày kết thúc','date'],['shift','Ca','number']]],
   groups:['Lớp sinh viên',[['code','Mã lớp'],['major','Chuyên ngành','majors'],['cohort','Khóa']]],
   students:['Sinh viên',[['code','Mã SV'],['fullName','Họ tên'],['group','Lớp sinh viên','groups'],['loginCode','Mã đăng nhập']]],
   teachers:['Giảng viên',[['username','Tài khoản'],['fullName','Họ tên']]],
@@ -33,7 +34,9 @@ export default function Catalog() {
 function CatalogList({resource}) {
   const {user,options,canWrite,schoolYear,term,version,refresh} = useWorkspace()
   const [major,setMajor]=useState('')
-  const [block,setBlock]=useState('')
+  const [manualBlock,setBlock]=useState(null)
+  const schedule=options.periods?.find(p=>p.schoolYear===schoolYear&&p.term===term)
+  const block=manualBlock??(resource==='classes'?activeBlock(schedule):'')
   const [search,setSearch] = useState('')
   const [page,setPage] = useState(1)
   const [edit,setEdit] = useState(null)
@@ -59,7 +62,11 @@ function CatalogList({resource}) {
     const form=new FormData(e.currentTarget)
     const input=Object.fromEntries(form)
     if(resource==='subjects'){input.majors=form.getAll('majors');input.shared=form.has('shared')}
-    if(resource==='classes') input.schoolYear=rangeYear(input.schoolYear,input.term)
+    if(resource==='classes'){
+      const [year,semester]=input.term.split('/')
+      input.schoolYear=year
+      input.term=semester
+    }
     for (const [key,,type] of fields) {
       if (input[key] === '') { if (edit._id) input[key]=null; else delete input[key] }
       if (key==='classPrefixes') input[key]=(input[key] || '').split(',').map(s=>s.trim()).filter(Boolean)
@@ -108,11 +115,21 @@ function CatalogList({resource}) {
             <option value="">Chọn ngành</option>{options.departments.map(d=><option key={d._id} value={d._id}>{d.name}</option>)}</select>}
         </fieldset>
         const choices = Array.isArray(type)?type.map(x=>[x,x]):options[type]?.map(x=>[x._id,nameOf(x)])
-        const value = edit[key] ?? ({schoolYear,term}[key] ?? '')
+        const value = edit[key] ?? ({schoolYear,term,block}[key] ?? '')
         if(resource==='subjects' && type==='number')return <label key={key}>{label}<input type="number" name={key} min={key==='totalSessions'?1:0} step="1" required defaultValue={value}/></label>
-        if(key==='schoolYear') return <label key={key}>Năm của kỳ<input type="number" min="1900" max="9999" required name={key} defaultValue={period(value,edit.term||term).split(' ')[1]||new Date().getFullYear()}/></label>
+        if(key==='schoolYear')return null
+        if(key==='term'){
+          const selected=edit.term!==undefined?periodId(edit):(hasDates(schedule)?periodId(schedule):'')
+          return <label key={key}>Học kỳ<select name="term" required value={selected} onChange={e=>{
+            const [schoolYear,term='']=e.target.value.split('/')
+            const choice=options.periods.find(p=>periodId(p)===e.target.value)
+            setEdit({...edit,schoolYear,term,block:activeBlock(choice)})
+          }}>
+            <PeriodOptions periods={options.periods} existing={edit._id?periodId(rows.find(r=>r._id===edit._id)):''} scheduledOnly empty="Chọn học kỳ"/>
+          </select></label>
+        }
         const required = i===0 || (resource==='classes' && ['subject','schoolYear','term','block'].includes(key)) || (resource==='students' && key==='fullName')
-        return <label key={key}>{label}{choices ? <select name={key} required={required} defaultValue={value}><option value="">Chọn</option>{choices.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select> :
+        return <label key={key}>{label}{choices ? <select key={key==='block'?periodId(edit):key} name={key} required={required} defaultValue={value}><option value="">Chọn</option>{choices.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select> :
         <input required={required} type={type || 'text'} name={key} defaultValue={type==='date'?String(value).slice(0,10):value}/>}</label>
       })}
       {resource==='students' && !edit._id && <AdmissionFields/>}

@@ -14,10 +14,12 @@ test('Một ô tải Excel/CSV cho ba mẫu, hiển thị năm theo học kỳ',
   for(const [term,year] of [['Spring',2027],['Summer',2027],['Fall',2026]]){
     assert.equal(rangeYear(year,term),schoolYear)
     assert.equal(period(schoolYear,term),term+' '+year)
-    const value={schoolYear,term,options:{classes:[],subjects:[]}}
+    const value={schoolYear,term,options:{classes:[],subjects:[],periods:[{schoolYear,term,start:'2026-01-01',end:'2026-12-31'}]}}
     const html=renderToStaticMarkup(h(Workspace.Provider,{value},h(ImportPage)))
     assert.equal(html.match(/type="file"/g)?.length,1)
     assert.match(html,/Tự nhận diện/)
+    assert.ok(html.includes(term+' '+year))
+    assert.equal(html.match(/2026-2027\//g)?.length,1)
     assert.match(html,/Block 1.*Block 2.*Môn.*Lớp môn/)
     assert.doesNotMatch(html,/Google Sheets|name="type"/)
   }

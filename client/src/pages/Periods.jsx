@@ -22,7 +22,7 @@ export default function Periods(){
   }
   function open(p){
     setError('')
-    setForm(p?{term:p.term,year:label(p).split(' ')[1],start:p.start,end:p.end,current:!!p.current,
+    setForm(p?{term:p.term,year:label(p).split(' ')[1],start:p.start||'',end:p.end||'',current:!!p.current,
       firstEnd:p.block1?.end||'',secondStart:p.block2?.start||'',editing:true}:initial())
   }
   async function save(e){
@@ -34,7 +34,7 @@ export default function Periods(){
     try{
       await api('/periods',{method:'PUT',body:{term,schoolYear,start,end,current,
         block1:{start,end:firstEnd},block2:{start:secondStart,end}}})
-      if(current){setYear(schoolYear);setTerm(term)}
+      setYear('');setTerm('')
       refresh()
       open()
     }catch(err){setError(err.message)}finally{setBusy(false)}
@@ -61,7 +61,7 @@ export default function Periods(){
         <small>Ngày đầu Block 1 và ngày cuối Block 2 lấy theo học kỳ. Hai Block có thể cách nhau một khoảng nghỉ.</small>
         {(invalid||error)&&<p role="alert">{invalid||error}</p>}
         <div className="actions">
-          <label className="switch"><input type="checkbox" name="current" checked={current} onChange={change}/>Đặt làm kỳ hiện tại</label>
+          <label className="switch"><input type="checkbox" name="current" checked={current} onChange={change}/>Dùng làm kỳ mặc định khi ngoài lịch</label>
           <button disabled={!!invalid} className="primary">{editing?'Lưu thay đổi':'Lưu học kỳ'}</button>
           {editing&&<button type="button" onClick={()=>open()}>Hủy</button>}
         </div>

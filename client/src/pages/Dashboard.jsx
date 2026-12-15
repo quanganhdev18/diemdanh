@@ -1,3 +1,4 @@
+import {activeBlock} from '../period'
 import { useSearchParams } from 'react-router-dom'
 import DropoutPanel from '../components/ui/DropoutPanel'
 import { groupDropouts, priorityFirst } from '../dropout'
@@ -13,6 +14,10 @@ export default function Reports({ warnings = false }) {
   const selected = search.get('type')
   const order=['departmentId','majorId','block','subjectId','classId']
   const filters = Object.fromEntries(order.map(key=>[key,search.get(key) || '']))
+  const schedule=options.periods?.find(p=>p.schoolYear===schoolYear && p.term===term)
+  const automaticBlock=activeBlock(schedule)
+  if(!search.has('block'))filters.block=automaticBlock
+  if(filters.block==='all')filters.block=''
   const departments=options.departments??[]
   if(!departments.some(d=>d._id===filters.departmentId))filters.departmentId=''
   const majors=options.majors.filter(m=>!filters.departmentId || departments.some(d=>d._id===filters.departmentId && d.majors.includes(m._id)))
@@ -27,7 +32,11 @@ export default function Reports({ warnings = false }) {
   const classes=termClasses.filter(c=>available.has(c.subject)&&(!filters.subjectId||c.subject===filters.subjectId))
   if(!classes.some(c=>c._id===filters.classId))filters.classId=''
   const active=filters
-  const update = changes => setSearch(query({...active,type:selected,...changes}), {replace:true})
+  const update = changes => {
+    const next={...active,type:selected,...changes}
+    if(!next.block&&automaticBlock)next.block='all'
+    setSearch(query(next),{replace:true})
+  }
   const params = query({schoolYear,term,...active})
   const revision = version + ':' + check
   const filtered = Object.values(active).some(Boolean)
@@ -47,12 +56,12 @@ export default function Reports({ warnings = false }) {
   }
   return <><div className="page-head"><h1>{warnings?'Cảnh báo học tập':'Tổng quan'}</h1>
     {schoolYear && canWrite!==false && <a className="button" href={'/api/export?'+params+(warnings?'&type='+type:'')} download>↓ Xuất Excel</a>}</div>
-    {!warnings && <DropoutPanel students={students} compact allLink={'/warnings?'+query({...active,type:'dropout'})}/>}
+    {!warnings && <DropoutPanel students={students} compact allLink={'/warnings?'+query({...active,block:active.block||(automaticBlock?'all':''),type:'dropout'})}/>}
     {urgent.error && type !== 'dropout' && <p role="alert">Không tải được cảnh báo bỏ học. {urgent.error}</p>}
     <section className="filters">{filter('Ngành','departmentId',departments)}{filter('Chuyên ngành','majorId',majors)}
     {filter('Block','block',[{_id:'1',name:'Block 1'},{_id:'2',name:'Block 2'}])}
     {filter('Mã môn','subjectId',subjects)}{filter('Mã lớp','classId',classes)}
-    {filtered && <button onClick={()=>setSearch(selected?{type:selected}:{})}>Xóa lọc</button>}</section>
+    {filtered && <button onClick={()=>setSearch(query({type:selected,block:automaticBlock?'all':''}))}>Xóa lọc</button>}</section>
     {dashboard.error && <p role="alert">{dashboard.error}</p>}{dashboard.loading && <p>Đang tải…</p>}
     {summary && <><div className="metrics">{[['Cảnh báo bỏ học','dropout'],['Sinh viên','students'],['Lớp môn','classes'],['Cảnh báo cấm thi','atRisk'],['Đã trượt / Cấm thi','failed']].map(([label,key])=>
       <article key={key} className={key==='dropout' && summary.dropout ? 'metric-urgent' : undefined}><span>{label}</span><strong>{summary[key]}</strong></article>)}</div><section className="panel"><h2>Theo chuyên ngành</h2>

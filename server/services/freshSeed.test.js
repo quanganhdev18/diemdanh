@@ -18,7 +18,9 @@ test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, kh
     return [username,{_id:id(username),username,role,passwordHash:'unchanged-'+i,sessionVersion:5,isLocked:i===3}]
   }))
   const before=[...users.values()].map(u=>({...u}))
-  t.mock.method(Setting,'updateOne',async()=>({}))
+  const settings={periods:[]}
+  t.mock.method(Setting,'findOne',()=>({session:async()=>settings}))
+  t.mock.method(Setting,'updateOne',async(_,update)=>Object.assign(settings,update.$set))
   t.mock.method(User,'findOne',({username})=>({session:async()=>users.get(username)}))
   t.mock.method(User,'create',async ([doc])=>users.set(doc.username,new User(doc)))
   const db={}
@@ -52,6 +54,14 @@ test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, kh
   assert.ok(await bcrypt.compare(first.created[0].password,lecturer.passwordHash))
   const second=await writeFresh(null)
   assert.deepEqual(second.created,[])
+  assert.deepEqual(settings.periods,second.report.periods)
+  for(const c of db.classes.values()){
+    const p=settings.periods.find(p=>p.schoolYear===c.schoolYear && p.term===c.term)
+    const block=p['block'+c.block]
+    assert.ok(block.start<=c.startDate.toISOString().slice(0,10))
+    assert.ok(block.end>=c.endDate.toISOString().slice(0,10))
+  }
+  assert.ok(settings.periods.every(p=>p.block1.start===p.start&&p.block2.end===p.end))
   assert.equal(users.get('giangvien'),lecturer)
   assert.deepEqual(lecturer.toObject(),initialLogin)
   for(const original of before)assert.deepEqual(users.get(original.username),original)

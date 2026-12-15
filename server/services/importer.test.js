@@ -186,6 +186,7 @@ test('Nhận tiền tố, chặn nhập sai lớp quản lý, ca và giảng vi�
 
 test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn tác', async t => {
   const db = await fixture(t)
+  t.mock.method(Setting,'findOne',async()=>({periods:[{schoolYear:'2026-2027',term:'Fall',start:'2026-09-01',end:'2026-12-31'}]}))
   const secret = 'import-test'
   const user = new User({username:'admin',role:'super_admin',mustChangePassword:false})
   t.mock.method(User,'findById',async () => user)
@@ -207,6 +208,9 @@ test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn 
     body.set('term','Fall')
     body.set('dataDate','2026-12-'+day)
     const send = async () => (await fetch(base+'auto',{method:'POST',headers:{cookie},body})).json()
+    body.set('term','Spring')
+    assert.match((await send()).error,/khai báo/)
+    body.set('term','Fall')
     const preview = await send()
     assert.equal(preview.type,type)
     assert.equal(preview.committed,false)

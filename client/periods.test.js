@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createElement as h} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
-import {blockToday,dateError} from './src/period.js'
+import {blockToday,dateError,activeBlock,selectedPeriod} from './src/period.js'
 
 const dates={start:'2026-09-01',end:'2026-12-25',firstEnd:'2026-10-20',secondStart:'2026-11-02'}
 const p={schoolYear:'2026-2027',term:'Fall',start:dates.start,end:dates.end,
@@ -34,4 +34,16 @@ test('Màn hình học kỳ khóa hai ngày ngoài và hiển thị kỳ cũ ch�
   assert.ok(html.includes('01/09/2026 – 20/10/2026'))
   assert.ok(html.includes('02/11/2026 – 25/12/2026'))
   assert.match(html,/Chưa thiết lập/)
+})
+
+test('Chỉ chọn kỳ có trong danh mục và không tự gán Block trong kỳ nghỉ',()=>{
+  const old={schoolYear:'2025-2026',term:'Summer'}
+  const options={current:p,periods:[old,p]}
+  assert.equal(selectedPeriod(options,'2026-2027/Spring'),p)
+  assert.equal(selectedPeriod(options,'2025-2026/Summer'),old)
+  assert.equal(selectedPeriod({periods:[]},''),undefined)
+  assert.equal(activeBlock(p,'2026-09-01'),'1')
+  assert.equal(activeBlock(p,'2026-10-25'),'')
+  assert.equal(activeBlock(p,'2026-12-25'),'2')
+  assert.equal(activeBlock(old),'')
 })

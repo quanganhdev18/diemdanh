@@ -24,3 +24,14 @@ export function dateError({start,end,firstEnd,secondStart}){
   if(firstEnd && secondStart && firstEnd>=secondStart)return 'Block 2 phải bắt đầu sau ngày kết thúc Block 1.'
   return ''
 }
+
+export const periodId=p=>p?.schoolYear && p.term ? p.schoolYear+'/'+p.term : ''
+export const hasDates=p=>Boolean(p?.start&&p?.end)
+export function activeBlock(p,today=vietnamDate()){
+  const label=blockToday(p,today)
+  return label==='Block 1'?'1':label==='Block 2'?'2':''
+}
+export function selectedPeriod(options,requested){
+  const list=options?.periods??[]
+  return list.find(p=>periodId(p)===requested)??options?.current??list.find(hasDates)??list[0]
+}

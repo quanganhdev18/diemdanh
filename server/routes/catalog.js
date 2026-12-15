@@ -1,3 +1,5 @@
+import {requirePeriod} from '../services/periodCatalog.js'
+import CourseClass from '../models/CourseClass.js'
 import {checkPolicy,updateSubject} from '../services/subjectPolicy.js'
 import {attendancePolicy} from '../rules/status.js'
 import {calendar,transfer,subjectFields,protectGroup} from '../services/academicChanges.js'
@@ -107,6 +109,7 @@ router.post('/:resource', async (req, res) => {
     fields.admission=inputPeriod(req.body.admissionYear,req.body.admissionTerm,(await calendar()).now)
     if(await Student.exists({'codeHistory.from':String(fields.code).toUpperCase()}))throw httpError(409,'Mã sinh viên cũ đã được sử dụng')
   }
+  if(model===CourseClass)await requirePeriod(fields.schoolYear,fields.term)
   if(model===Subject)checkPolicy(fields)
   res.status(201).json(await model.create(model===Subject?await subjectFields(fields):fields))
 })
@@ -118,6 +121,10 @@ router.patch('/:resource/:id', async (req, res) => {
   if(model===Student && req.body.code!==undefined && req.body.code!==doc.code)
     throw httpError(409,'Chỉ đổi mã qua chức năng xác nhận trong hồ sơ')
   const fields=await protectGroup(model,doc,pickFields(model,req.body))
+  if(model===CourseClass){
+    const {schoolYear=doc.schoolYear,term=doc.term}=fields
+    if(schoolYear!==doc.schoolYear||term!==doc.term)await requirePeriod(schoolYear,term)
+  }
   if(model===Subject)return res.json(await updateSubject(doc,fields,req.body.confirmPolicy===true))
   doc.set(fields)
   res.json(await doc.save())

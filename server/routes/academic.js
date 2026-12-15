@@ -27,7 +27,7 @@ router.get('/options', async (req, res) => {
   const departments=await Department.find(req.scope?{majors:{$in:majors.map(m=>m._id)}}:{}).select('name code majors').lean()
   if(req.scope)for(const d of departments)d.majors=d.majors.filter(id=>visible.has(String(id)))
   for(const d of departments)d.name=departmentLabel(d)
-  const years=[...new Set([...classes,...periods].map(c=>c.schoolYear))].sort().reverse()
+  const years=[...new Set(periods.map(c=>c.schoolYear))].sort().reverse()
   res.json({ classes, subjects, majors, groups, teachers, rooms, years,departments,periods,current })
 })
 router.get('/records', async (req, res) => res.json(await semesterRows(req.query, req.scope)))

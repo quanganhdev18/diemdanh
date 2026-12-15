@@ -1,3 +1,4 @@
+import {seedPeriods} from '../services/periodCatalog.js'
 import mongoose from 'mongoose'
 import Major from '../models/Major.js'
 import Department from '../models/Department.js'
@@ -22,6 +23,7 @@ try {
     await mongoose.connect(process.env.MONGODB_URI,{serverSelectionTimeoutMS:10000})
     await Promise.all(Object.values(models).map(Model=>Model.init()))
     const added = await mongoose.connection.transaction(async session=>{
+      await seedPeriods(data.classes,session)
       let count = 0
       for (const [key,Model] of Object.entries(models)) {
         for (const item of data[key]) {

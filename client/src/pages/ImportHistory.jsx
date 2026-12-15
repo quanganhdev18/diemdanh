@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { api, query, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
-import {period,terms} from '../period'
+import PeriodOptions from '../components/PeriodOptions'
+import {period} from '../period'
 import DataTable from '../components/ui/DataTable'
 
 const dateTime = date => new Date(date).toLocaleString('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' })
@@ -47,10 +48,9 @@ export default function ImportHistory({ types }) {
     <div className="filters">
       <label>Ngày tải lên<input type="date" name="uploadedDate" onChange={filter}/></label>
       <label>Học kỳ<select onChange={e=>{
-        const [schoolYear,term='']=e.target.value.split('|')
+        const [schoolYear,term='']=e.target.value.split('/')
         setFilters({...filters,schoolYear,term,page:1})
-      }}><option value="">Tất cả</option>{options.years.flatMap(y=>terms.map(t=>
-        <option key={y+t} value={y+'|'+t}>{period(y,t)}</option>))}</select></label>
+      }}><PeriodOptions periods={options.periods} empty="Tất cả"/></select></label>
       <label>Loại<select name="type" onChange={filter}>
         <option value="">Tất cả</option>{Object.entries(types).map(([key,name]) => <option key={key} value={key}>{name}</option>)}
       </select></label>

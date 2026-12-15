@@ -93,6 +93,9 @@ test('API đăng nhập và phân quyền', async t => {
       assert.equal((await call(path,'GET',cookies.department_head)).status,403,path)
     }
     assert.equal((await call('/departments','POST',cookies.training,{})).status,400)
+    const blocked=await call('/catalog/classes','POST',cookies.training,{schoolYear:'2027-2028',term:'Spring'})
+    assert.equal(blocked.status,400)
+    assert.match((await blocked.json()).error,/khai báo/)
     assert.equal((await call('/notifications','GET',cookies.department_head)).status,200)
   })
   await t.test('Đào tạo không thể gán một trưởng bộ môn hoặc giảng viên cho hai bộ môn',async t=>{

@@ -1,3 +1,4 @@
+import {requirePeriod} from '../services/periodCatalog.js'
 import {notifyImport} from '../services/notices.js'
 import {semesterRows} from '../services/report.js'
 import Major from '../models/Major.js'
@@ -58,6 +59,7 @@ router.post('/:type', upload.single('file'), async (req, res) => {
     previewId: req.body?.previewId,
   }
   const run=async session=>{
+    await requirePeriod(schoolYear,term,session)
     const before=options.dryRun?[]:await semesterRows(options,null,session)
     const result=await importers[type](sheets,{...options,session})
     if(result.committed && (result.summary.added || result.summary.overwritten)){
