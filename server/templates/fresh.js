@@ -60,19 +60,26 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
       term,block:s.block,startDate,endDate:dateAt(startDate,s.totalSessions===9?20:41),
       shift:subject+1,teacher:teachers[teacher]._id,room:rooms[teacher]._id}
   }
+  const period=currentPeriod(now)
+  const oldYear=Math.floor((period-9)/3)
+  const oldTerm=['Spring','Summer','Fall'][period%3]
+  const firstYear=oldTerm==='Fall'?oldYear:oldYear-1
+  const start=oldYear+'-'+['01','05','09'][period%3]+'-09'
   classes.splice(0,classes.length,
     course(0,0,'Fall','2026-09-07'),course(1,1,'Fall','2026-11-02'),
     course(2,2,'Fall','2026-09-07',1),course(3,0,'Summer','2026-05-04'),
     course(4,1,'Spring','2026-02-02'),
-    {...course(5,0,'Spring','2023-01-09'),schoolYear:'2022-2023'})
-  const period=currentPeriod(now)
-  const states=[['reserved',9],['reserved',10],['voluntary'],['forced'],['active'],['active'],['reserved',3]]
+    {...course(5,0,oldTerm,start),schoolYear:firstYear+'-'+(firstYear+1)})
+  const states=[['reserved',9],['reserved',9],['voluntary'],['forced'],['active'],['active'],['reserved',3]]
   for(const [i,[standing,elapsed]] of states.entries()){
     const n=students.length
     students.push({_id:id('student/'+n),code:'PA'+(99001+n),fullName:'Sinh viên mẫu '+String(n+1).padStart(2,'0'),
       group:groups[i===4?1:0]._id,standing,...(standing==='reserved'?{leaveStart:period-elapsed+1}:{})})
   }
-  for(const student of students) student.loginCode=student.code.toLowerCase()
+  for(const [index,student] of students.entries()){
+    student.loginCode=student.code.toLowerCase()
+    student.admission=index===8?period-11:[7,9,10,13].includes(index)?period-9:2026*3
+  }
   function add(student,course,count,componentScore,examScore){
     enrollments.push({_id:id('enrollment/'+student+'/'+course),student:students[student]._id,class:classes[course]._id,
       attendance:Array.from({length:count},()=>({status:'present'})),componentScore,examScore})
@@ -83,7 +90,7 @@ export function freshData({head,lecturer,admin,training}, now=new Date()) {
   add(11,2,9,7,8)
   add(12,0,9,null,null)
   add(12,1,18,8,null)
-  for(const i of [7,8,9,10,13])add(i,5,9,7,6)
+  for(const i of [7,8,9,10,13])add(i,5,9,7,i===7||i===8?4:6)
   for(const e of enrollments){
     const c=classes.find(c=>c._id.equals(e.class))
     e.attendance.forEach((a,i)=>Object.assign(a,{teacher:c.teacher,room:c.room,shift:c.shift,

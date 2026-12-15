@@ -1,4 +1,4 @@
-import { StandingLabel } from '../components/Standing'
+import { AdmissionFields, StandingLabel } from '../components/Standing'
 import { period,rangeYear } from '../period'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
@@ -96,6 +96,7 @@ function CatalogList({resource}) {
     <button disabled={page*20 >= (data.data?.total??0)} onClick={()=>setPage(page+1)}>Sau</button></div>
     {edit && <Modal title={(edit._id?'Sửa ':'Thêm ')+name.toLowerCase()} close={()=>setEdit(null)}><form onSubmit={save}>
       {fields.map(([key,label,type],i)=>{
+        if(resource==='students' && key==='code' && edit._id)return <p key={key}>Mã sinh viên · {edit.code}</p>
         if(key==='group'&&edit._id)return <p key={key}>Để chuyển lớp, mở hồ sơ bằng mã sinh viên.</p>
         if(key==='majors')return <fieldset key={key}><legend>Chuyên ngành được học</legend>
           {options.majors.map(m=><label className="switch" key={m._id}><input type="checkbox" name="majors" value={m._id}
@@ -114,5 +115,6 @@ function CatalogList({resource}) {
         return <label key={key}>{label}{choices ? <select name={key} required={required} defaultValue={value}><option value="">Chọn</option>{choices.map(([v,n])=><option key={v} value={v}>{n}</option>)}</select> :
         <input required={required} type={type || 'text'} name={key} defaultValue={type==='date'?String(value).slice(0,10):value}/>}</label>
       })}
+      {resource==='students' && !edit._id && <AdmissionFields/>}
       {error && <p role="alert">{error}</p>}<button className="primary" disabled={busy}>Lưu</button></form></Modal>}</section>
 }

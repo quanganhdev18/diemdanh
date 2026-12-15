@@ -10,7 +10,7 @@ export default function Permissions() {
     {name:'Tải ZIP trong sự kiện được phép truy cập',allow:Object.keys(roles)},
     {name:'Gửi kế hoạch, xem cảnh báo và hồ sơ sinh viên lớp dạy',allow:['lecturer']},
     {name:'Cảnh báo và hồ sơ sinh viên của ngành',allow:['department_head']},
-    {name:'Phân công ngành, chuyên ngành và xác nhận đặt lại tiến độ',allow:['super_admin','training']},
+    {name:'Phân công ngành, chuyên ngành và xác nhận đổi mã hoặc học lại từ đầu',allow:['super_admin','training']},
     {name:'Quản lý danh mục, hồ sơ sinh viên, import',allow:['super_admin','training']},
     {name:'Quản lý tài khoản, phân quyền, cài đặt',allow:['super_admin']}]
   return <><h1>Phân quyền</h1><DataTable rows={rows} columns={[['Quyền','name'],...Object.entries(roles).map(([key,title])=>[title,row=>row.allow.includes(key)?'Có':'—'])]}/></>

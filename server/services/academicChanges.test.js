@@ -47,13 +47,12 @@ test('Nghỉ liên tiếp một môn không báo bỏ học, lọc Block khớp 
   }
 })
 
-test('Bảo lưu tính riêng từng đợt và không thể bỏ qua xác nhận sau 9 kỳ',()=>{
-  const first={standing:'reserved',leaveStart:6000}
-  assert.equal(withStanding(first,6008).canReset,false)
-  for(const standing of ['active','reserved'])assert.throws(()=>standingUpdate(first,{standing},6009),{status:409})
+test('Nhiều đợt bảo lưu vẫn dùng kỳ nhập học ban đầu',()=>{
+  const first={admission:6000,standing:'reserved',leaveStart:6002}
   const returned=standingUpdate(first,{standing:'active'},6007)
-  const next=standingUpdate(returned,{standing:'reserved',year:2004,term:'Spring'},6012)
-  assert.equal(withStanding(next,6012).elapsed,1)
+  const next=standingUpdate(returned,{standing:'reserved',year:2002,term:'Fall'},6009)
+  assert.equal(withStanding(next,6009).elapsed,9)
+  assert.equal(withStanding(next,6009,[{period:6002,subject:'A'}]).canContinue,true)
 })
 
 test('Chuyển lớp ghi lịch sử và chỉ cập nhật liên kết lớp trên cùng sinh viên',async t=>{

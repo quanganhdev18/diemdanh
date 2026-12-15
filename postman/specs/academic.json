@@ -992,6 +992,15 @@
         }
       }
     },
+    "/api/catalog/standing-alerts": {
+      "get": {
+        "summary": "Cảnh báo cấp mã và ba kỳ không tham gia học",
+        "responses": {
+          "200": {"description": "Danh sách cảnh báo hiện tại"},
+          "403": {"description": "Không đủ quyền"}
+        }
+      }
+    },
     "/api/catalog/students/{id}/status": {
       "parameters": [
         {
@@ -1005,7 +1014,7 @@
         }
       ],
       "patch": {
-        "summary": "Cập nhật trạng thái hoặc xác nhận đặt lại sau 9 kỳ",
+        "summary": "Cập nhật trạng thái, đổi mã sau 9 kỳ hoặc cấp mã học lại sau 11 kỳ",
         "requestBody": {
           "required": true,
           "content": {
@@ -1033,7 +1042,11 @@
                       "Fall"
                     ]
                   },
-                  "confirmReset": {
+                  "admissionYear": {"type": "integer"},
+                  "admissionTerm": {"type": "string", "enum": ["Spring", "Summer", "Fall"]},
+                  "action": {"type": "string", "enum": ["continue", "reset"]},
+                  "newCode": {"type": "string", "pattern": "^PA[0-9]{5}$"},
+                  "confirm": {
                     "type": "boolean"
                   }
                 }

@@ -137,6 +137,7 @@ export async function importAttendance(sheets, options) {
   const rooms = await cache(Room, (d) => d.code, options)
   const groups = await cache(StudentGroup, (d) => d.code, options)
   const students = await cache(Student, (d) => d.code, options)
+  const retired=new Set([...students.map.values()].flatMap(s=>s.codeHistory?.map(h=>h.from)??[]))
   const enrollments = await cache(Enrollment, (d) => `${d.student}|${d.class}`, options)
   const classes = (await CourseClass.find({ schoolYear, term }).session(options.session ?? null)).filter(c=>inScope(c,options))
   const teacherName = new Map([...teachers.map.values()].map((t) => [String(t._id), t.username]))
@@ -174,6 +175,7 @@ export async function importAttendance(sheets, options) {
 
     const courseCode = className(get['mã lớp môn'] || get['lớp môn'])
     const ofSubject = candidates.filter(c => c.subject === String(subject._id) && (!courseCode || courseCode===c.name))
+    if(retired.has(code)){errors.push('Mã sinh viên cũ. Kiểm tra lịch sử đổi mã trước khi nhập.');continue}
     const known = students.map.get(code)
     // Ưu tiên lớp sinh viên đã được ghi danh
     const enrolled = ofSubject.filter(
@@ -256,6 +258,7 @@ export async function importScores(sheets, options) {
   options.labels = new Map()
   const subjects = await cache(Subject, (d) => d.code, options)
   const students = await cache(Student, (d) => d.code, options)
+  const retired=new Set([...students.map.values()].flatMap(s=>s.codeHistory?.map(h=>h.from)??[]))
   const enrollments = await cache(Enrollment, (d) => `${d.student}|${d.class}`, options)
   const classes = (await CourseClass.find({ schoolYear, term }).session(options.session ?? null)).filter(c=>inScope(c,options))
   const seen = new Set()
@@ -273,6 +276,7 @@ export async function importScores(sheets, options) {
 
     if (Number.isNaN(componentScore) || Number.isNaN(examScore)) errors.push('Điểm ngoài 0–10')
     const subject = subjects.map.get(subjectCode)
+    if(retired.has(code)){errors.push('Mã sinh viên cũ. Kiểm tra lịch sử đổi mã trước khi nhập.');continue}
     const student = students.map.get(code)
     const matches = classes.filter((c) => c.name === name && String(c.subject) === String(subject?._id))
     const choices = student ? matches.map(c=>enrollments.map.get([student._id,c._id].join('|'))).filter(Boolean) : []

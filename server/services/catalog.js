@@ -35,7 +35,7 @@ export function getResource(name) {
 
 // Chỉ nhận các trường có trong schema
 export function pickFields(model, body = {}) {
-  const blocked = ['attendancePolicy','user','moves','statusHistory','standing','resetBefore','leaveStart','importMeta', '_id', '__v', 'createdAt', 'updatedAt']
+  const blocked = ['usedCodes','codeHistory','admission','attendancePolicy','user','moves','statusHistory','standing','resetBefore','leaveStart','importMeta', '_id', '__v', 'createdAt', 'updatedAt']
   return Object.fromEntries(
     Object.entries(body).filter(([key]) => model.schema.paths[key] && !blocked.includes(key)),
   )
@@ -43,6 +43,7 @@ export function pickFields(model, body = {}) {
 
 export async function removeItem(name, id) {
   const { model, usedBy } = getResource(name)
+  if(model===Student && await Student.exists({_id:id,'codeHistory.0':{$exists:true}}))throw httpError(409,'Cần giữ hồ sơ có lịch sử đổi mã')
   if(model===Teacher && await Teacher.exists({_id:id,user:{$exists:true}}))throw httpError(409,'Hồ sơ còn liên kết tài khoản')
   for (const [other, field] of usedBy) {
     if (await other.exists({ [field]: id })) throw httpError(409, 'Mục này còn dữ liệu, không thể xóa')

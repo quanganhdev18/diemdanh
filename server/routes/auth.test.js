@@ -197,14 +197,28 @@ test('API đăng nhập và phân quyền', async t => {
     const missing = '/catalog/students/' + new mongoose.Types.ObjectId()
     assert.equal((await call(missing, 'GET', cookies.training)).status, 404)
   })
-  await t.test('Quản trị và đào tạo được xác nhận sau kỳ bảo lưu thứ 9',async t=>{
+  await t.test('Chỉ quản trị và đào tạo được cấp mã mới sau 11 kỳ',async t=>{
     const id=String(new mongoose.Types.ObjectId())
-    const student={_id:id,standing:'reserved',leaveStart:6000}
+    const student={_id:id,code:'PA12345',standing:'reserved',admission:5998,leaveStart:6000}
+    t.mock.method(Enrollment,'find',()=>({lean:()=>[{class:'c',student:id,attendance:[]}]}))
+    t.mock.method(CourseClass,'find',()=>({lean:()=>[{_id:'c',schoolYear:'2000-2001',term:'Fall',subject:'s'}]}))
+    t.mock.method(Subject,'find',()=>({lean:()=>[{_id:'s',code:'TEST',totalSessions:9}]}))
+    t.mock.method(Student,'exists',()=>({session:()=>false}))
     t.mock.method(Student,'findById',()=>({lean:()=>student}))
-    t.mock.method(Student,'findOneAndUpdate',(_,change)=>({lean:()=>({...student,...change.$set})}))
+    t.mock.method(Student,'findOneAndUpdate',(_,change)=>({lean:()=>{
+      const h=change.$push.codeHistory
+      assert.equal(h.from,student.code)
+      assert.equal(h.to,'PA99999')
+      assert.equal(h.period,change.$set.resetBefore)
+      assert.ok(h.by)
+      assert.deepEqual(change.$addToSet.usedCodes.$each,[student.code,h.to])
+      return {...student,...change.$set,codeHistory:[h]}
+    }}))
     const path='/catalog/students/'+id+'/status'
     for(const role of ROLES){
-      const result=await call(path,'PATCH',cookies[role],{confirmReset:true})
+      const notices=await call('/catalog/standing-alerts','GET',cookies[role])
+      assert.equal(notices.status,['training','super_admin'].includes(role)?200:403)
+      const result=await call(path,'PATCH',cookies[role],{action:'reset',newCode:'PA99999',confirm:true})
       assert.equal(result.status,['training','super_admin'].includes(role)?200:403)
       if(role==='training')assert.equal((await result.json()).standing,'active')
     }

@@ -83,3 +83,10 @@ Sao lưu trước khi nâng cấp. Khởi động lại API sau khi cập nhật
 - Khi nhập tệp lớp môn có mã mới, thêm ba cột trên hoặc tạo môn trước. Với mã đã có, mẫu cũ vẫn dùng được. Đổi quy định trong danh mục Môn để xác nhận áp dụng cho lớp đang học. Lớp đã hoàn thành giữ quy định cũ.
 - Khi đang học, vắng hai buổi gần nhất liên tiếp hoặc chạm giới hạn vắng sẽ có cảnh báo cấm thi. Vượt giới hạn thì bị cấm thi. Chỉ cảnh báo bỏ học khi bị cấm thi do vắng ở ít nhất hai môn khác nhau trong cùng kỳ, kể cả khác Block.
 - Bộ lọc Ngành và Chuyên ngành dựa trên lớp sinh viên hiện tại. Môn do ngành khác phụ trách vẫn xuất hiện nếu có liên kết với chuyên ngành đã chọn và có lớp trong kỳ.
+
+## 8. Bảo lưu và lịch sử mã sinh viên
+
+- Trong hồ sơ sinh viên, nhập học kỳ đầu tiên nếu còn thiếu. Dùng kỳ hiện tại của hệ thống để tính số kỳ đã kết thúc, kể cả khi bảo lưu nhiều lần. Thay đổi bộ lọc trên đầu trang không làm thay đổi mốc này.
+- Sau 9 kỳ, sinh viên từng bảo lưu và còn nợ môn cần được cấp mã để học tiếp. Sau 11 kỳ, nếu chưa hoàn thành, cấp mã học lại từ đầu. Kỳ cấp mã học lại là kỳ đầu của chu kỳ mới. Kết quả trước đó vẫn xem được trong lịch sử.
+- Hệ thống đối chiếu các môn đã ghi danh ở kỳ trước với các môn đã đạt. Hãy kiểm tra dữ liệu còn thiếu trước khi xác nhận. Ba kỳ liên tiếp đã kết thúc mà không có lần có mặt hoặc học bù sẽ phát cảnh báo thôi học, kể cả khi đang bảo lưu. Hệ thống không tự chuyển sang thôi học.
+- Super Admin và Quản lý đào tạo mở Thông báo, chọn mã sinh viên để kiểm tra và nhập mã mới. Có thể tra cứu mã cũ ở danh sách sinh viên. Tệp dùng mã cũ sẽ bị chặn để tránh tạo trùng hồ sơ. Mã đăng nhập được giữ nguyên.

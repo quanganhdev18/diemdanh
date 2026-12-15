@@ -54,3 +54,20 @@ test('Chuyển lớp chỉ hiện cho người quản lý, hiển thị đủ l�
   assert.equal(render(false),'')
   assert.match(render(true),/DM00001.*M1.*DM00002.*M2.*admin/)
 })
+
+test('Hồ sơ hiện đúng thao tác cấp mã và chỉ quản lý xem được lịch sử mã',async t=>{
+  const vite=await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {Workspace}=await vite.ssrLoadModule('/src/context/AuthContext.jsx')
+  const {default:Standing}=await vite.ssrLoadModule('/src/components/Standing.jsx')
+  const student={admission:6069,standing:'reserved',canContinue:true,leaveStart:6070,elapsed:9}
+  const render=canWrite=>renderToStaticMarkup(h(Workspace.Provider,{value:{canWrite}},h(Standing,{student})))
+  assert.match(render(true),/Spring 2023/)
+  assert.match(render(true),/Đổi mã để học tiếp môn nợ/)
+  student.canContinue=false
+  student.canReset=true
+  student.codeHistory=[{_id:'1',from:'PA10001',to:'PA10002',by:'admin',action:'continue',period:6078,at:'2026-01-01'}]
+  assert.match(render(true),/Cấp mã mới và học lại từ đầu/)
+  assert.match(render(true),/PA10001 → PA10002/)
+  assert.doesNotMatch(render(false),/PA10001|newCode|Lưu trạng thái/)
+})

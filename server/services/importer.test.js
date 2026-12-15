@@ -97,6 +97,19 @@ test('Tạo môn 15 buổi qua Excel, bảo vệ quy định đã lưu và nhậ
   assert.equal((await run('classes',[classes[0],row],13,{overwrite:true})).committed,false)
 })
 
+test('Mã cũ không tạo lại sinh viên khi nhập điểm danh hoặc điểm',async t=>{
+  const db=await fixture(t)
+  await attend(10,[lesson(10)])
+  const student=[...db.Student.values()][0]
+  student.codeHistory=[{from:student.code,to:'PA99999',action:'continue'}]
+  student.code='PA99999'
+  for(const result of [await attend(11,[lesson(11)]),await run('scores',scores(7,8),11)]){
+    assert.equal(result.committed,false)
+    assert.match(result.rows[0].errors.join(' '),/Mã sinh viên cũ/)
+  }
+  assert.equal(db.Student.size,1)
+})
+
 test('10/12 + 12/12 thành 2 buổi vắng, nhập lại không trùng, ca khác là buổi mới', async t => {
   const db = await fixture(t)
   await attend(10,[lesson(10)])

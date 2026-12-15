@@ -9,6 +9,7 @@ import { models,writeFresh } from './freshSeed.js'
 import { validZip } from '../routes/plans.js'
 import { withStanding } from '../rules/standing.js'
 import { id } from '../templates/demo.js'
+import { studyProgress } from './studyProgress.js'
 import { departmentLabel } from './basicDepartment.js'
 
 test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, khôi phục đủ ba mẫu nhập',async t=>{
@@ -60,9 +61,16 @@ test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, kh
   assert.deepEqual([...db.history.values()].map(h=>h.type),['classes','attendance','scores'])
   assert.ok([...db.history.values()].every(h=>h.changedDocuments>0))
   assert.equal(second.report.fall2026.dropout,1)
-  const students=[...db.students.values()].map(s=>withStanding(s))
+  for(const key of ['enrollments','classes','subjects']){
+    t.mock.method(models[key],'find',()=>({lean:()=>[...db[key].values()]}))
+  }
+  const progress=await studyProgress([...db.students.values()])
+  const students=[...db.students.values()].map(s=>withStanding(s,undefined,progress.get(String(s._id))))
+  assert.equal(students.filter(s=>s.canContinue).length,1)
   assert.equal(students.filter(s=>s.canReset).length,1)
-  assert.equal(students.filter(s=>s.elapsed===9).length,1)
+  assert.equal(students.find(s=>s.canContinue).elapsed,9)
+  assert.equal(students.find(s=>s.canReset).elapsed,11)
+  assert.equal(students.filter(s=>s.withdrawalWarning&&s.standing==='reserved').length,3)
   const basic=[...db.departments.values()].find(d=>d.name==='Bộ môn Cơ bản')
   assert.deepEqual(basic.majors,[])
   const units=[...db.departments.values()]
