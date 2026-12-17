@@ -33,7 +33,6 @@
               "enum": [
                 "classes",
                 "attendance",
-                "scores",
                 "auto"
               ]
             }
@@ -248,7 +247,6 @@
               "enum": [
                 "classes",
                 "attendance",
-                "scores",
                 "auto"
               ]
             }
@@ -301,7 +299,6 @@
                             "enum": [
                               "classes",
                               "attendance",
-                              "scores",
                               "auto"
                             ]
                           },
@@ -313,6 +310,7 @@
                             "type": "string",
                             "format": "date-time"
                           },
+                          "email": { "type": "string" },
                           "username": {
                             "type": "string"
                           },
@@ -429,7 +427,6 @@
                       "enum": [
                         "classes",
                         "attendance",
-                        "scores",
                         "auto"
                       ]
                     },
@@ -441,6 +438,7 @@
                       "type": "string",
                       "format": "date-time"
                     },
+                    "email": { "type": "string" },
                     "username": {
                       "type": "string"
                     },

@@ -1,14 +1,24 @@
 import mongoose from 'mongoose'
 import Student from '../models/Student.js'
-import StudentGroup from '../models/StudentGroup.js'
+import Enrollment from '../models/Enrollment.js'
+import CourseClass from '../models/CourseClass.js'
 import Department from '../models/Department.js'
 import Major from '../models/Major.js'
 import Subject from '../models/Subject.js'
 import Setting from '../models/Setting.js'
 import {httpError} from './errors.js'
 import {periodKey,terms} from '../rules/period.js'
-import {currentPeriod} from '../rules/standing.js'
 import {checkedDate,dateInVietnam} from './importHistory.js'
+
+// Only backfill unassigned profiles. Keep archived group IDs for historical lookups.
+export async function backfillStudentMajors(){
+  const {default:StudentGroup}=await import('../models/StudentGroup.js')
+  for(const g of await StudentGroup.find({major:{$ne:null}}).lean()){
+    const cohort=/^K\d{2,4}$/.test(g.cohort)?g.cohort:/^[A-Z]{2}\d{5}$/.test(g.code)?'K'+g.code.slice(2,4):null
+    await Student.updateMany({group:g._id,major:null},{$set:{major:g.major}})
+    if(cohort)await Student.updateMany({group:g._id,cohort:null},{$set:{cohort}})
+  }
+}
 
 export function periodForDate(periods,today){
   let latest
@@ -25,7 +35,7 @@ export async function calendar(){
   const today=dateInVietnam()
   periods.sort((a,b)=>periodKey(b.schoolYear,b.term)-periodKey(a.schoolYear,a.term))
   const current=periodForDate(periods,today)
-  return {periods,current,now:current?periodKey(current.schoolYear,current.term):currentPeriod()}
+  return {periods,current}
 }
 export function validatePeriod(input){
   const {schoolYear,term,start,end,block1,block2}=input??{}
@@ -61,37 +71,41 @@ export async function subjectFields(fields,previous){
     await Major.countDocuments({_id:{$in:ids}})!==ids.length)throw httpError(400,'Chọn chuyên ngành hợp lệ')
   if(fields.shared!==undefined && typeof fields.shared!=='boolean')throw httpError(400,'Loại môn không hợp lệ')
   const shared=fields.shared??previous?.shared??false
-  const key=fields.department??previous?.department
-  if(!shared&&key&&!mongoose.isObjectIdOrHexString(key))throw httpError(400,'Ngành không hợp lệ')
-  const owner=await Department.findOne(shared?{code:'CB'}:key?{_id:key}:{majors:ids[0]})
-  if(!owner)throw httpError(400,shared?'Chưa khởi tạo Bộ môn Cơ bản':'Chọn ngành phụ trách')
+  const owner=await Department.findOne(shared?{code:'CB'}:{majors:ids[0]})
+  if(!owner)throw httpError(400,shared?'Chưa khởi tạo Bộ môn Cơ bản':'Chuyên ngành đầu tiên chưa thuộc ngành nào')
   return {...fields,majors:ids,major:ids[0],department:owner._id,shared}
 }
 
 export async function transfer(req,res){
-  const {group,reason}=req.body??{}
-  if(!mongoose.isObjectIdOrHexString(group))throw httpError(400,'Chọn lớp đích')
-  const student=await Student.findById(req.params.id).lean()
-  if(!student)throw httpError(404,'Không tìm thấy sinh viên')
-  if(String(student.group)===String(group).toLowerCase())throw httpError(409,'Sinh viên đã ở lớp này')
-  const lookup=id=>StudentGroup.findById(id).populate('major','name').lean()
-  const [from,to]=await Promise.all([lookup(student.group),lookup(group)])
-  if(!to?.major)throw httpError(400,'Lớp đích chưa có chuyên ngành')
-  const move={from:from?.code,to:to.code,fromMajor:from?.major?.name,toMajor:to.major.name,
-    fromGroup:student.group,toGroup:to._id,by:req.user.username,at:new Date(),reason:String(reason||'').trim()}
-  // One atomic change. All enrollments, grades and attendance reference the same student ID.
-  const updated=await Student.findOneAndUpdate({_id:student._id,group:student.group??null},
-    {$set:{group:to._id},$push:{moves:move}},{returnDocument:'after',runValidators:true})
-  if(!updated)throw httpError(409,'Lớp đã thay đổi. Hãy tải lại hồ sơ.')
-  res.json(updated)
+  const {major,reason,fromClass,toClass}=req.body??{}
+  const result=await mongoose.connection.transaction(async session=>{
+    const s=await Student.findById(req.params.id).session(session)
+    if(!s)throw httpError(404,'Không tìm thấy sinh viên')
+    const move={by:req.user.username,at:new Date(),reason:String(reason||'').trim()}
+    if(fromClass||toClass){
+      const from=await CourseClass.findById(fromClass).session(session)
+      const to=await CourseClass.findById(toClass).session(session)
+      if(!from||!to||fromClass===toClass||['subject','schoolYear','term','block'].some(k=>String(from[k])!==String(to[k])))
+        throw httpError(400,'Chọn hai mã lớp cùng môn, kỳ và Block')
+      const change=await Enrollment.updateOne({student:s._id,class:fromClass},{$set:{class:toClass}},{session})
+      if(!change.matchedCount)throw httpError(409,'Không thuộc lớp nguồn')
+      Object.assign(move,{from:from.name,to:to.name,kind:'class'})
+    }else{
+      const target=await Major.findById(major).session(session)
+      if(!target||String(s.major)===major)throw httpError(400,'Chọn chuyên ngành khác')
+      const old=await Major.findById(s.major).session(session)
+      Object.assign(move,{fromMajor:old?.name,toMajor:target.name,kind:'major'})
+      s.major=target._id
+    }
+    s.moves.push(move)
+    return s.save({session})
+  })
+  res.json(result)
 }
 
 export async function protectGroup(model,doc,fields){
-  if(model===Student && 'group' in fields && String(fields.group??'')!==String(doc.group??'')){
-    throw httpError(409,'Dùng chức năng chuyển lớp trong hồ sơ sinh viên')
-  }
-  if(model===StudentGroup && doc.major && 'major' in fields && String(fields.major)!==String(doc.major)
-      && await Student.exists({group:doc._id}))throw httpError(409,'Chuyển sinh viên sang lớp mới trước khi đổi chuyên ngành của lớp')
+  if(model===Student&&doc.major&&fields.major&&String(fields.major)!==String(doc.major))
+    throw httpError(409,'Dùng chức năng chuyển chuyên ngành trong hồ sơ')
   if(model===Subject)return subjectFields(fields,doc)
   return fields
 }

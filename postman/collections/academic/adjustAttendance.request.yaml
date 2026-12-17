@@ -1,7 +1,7 @@
 $kind: http-request
-name: put-event-photo
-method: PUT
-url: '{{baseUrl}}/api/events/000000000000000000000001/photo'
+name: adjustAttendance
+method: PATCH
+url: '{{baseUrl}}/api/attendance/000000000000000000000001'
 scripts:
   - type: afterResponse
     language: text/javascript

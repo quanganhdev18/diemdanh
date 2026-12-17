@@ -5,8 +5,8 @@ import Setting from '../models/Setting.js'
 import User from '../models/User.js'
 import { httpError } from './errors.js'
 
-export function publicUser({ _id, username, fullName, role, isLocked, mustChangePassword, lastLoginAt }) {
-  return { _id, username, fullName, role, isLocked, mustChangePassword, lastLoginAt }
+export function publicUser({ _id, access, email, username, fullName, role, isLocked, mustChangePassword, lastLoginAt }) {
+  return { _id, access, email, username, fullName, role, isLocked, mustChangePassword, lastLoginAt }
 }
 
 export function hashPassword(value) {

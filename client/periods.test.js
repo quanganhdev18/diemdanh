@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {createElement as h} from 'react'
 import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
-import {blockToday,dateError,activeBlock,selectedPeriod} from './src/period.js'
+import {blockToday,dateError,activeBlock,selectedPeriod,periodId,matchesPeriod,allPeriods} from './src/period.js'
 
 const dates={start:'2026-09-01',end:'2026-12-25',firstEnd:'2026-10-20',secondStart:'2026-11-02'}
 const p={schoolYear:'2026-2027',term:'Fall',start:dates.start,end:dates.end,
@@ -48,4 +48,21 @@ test('Chỉ chọn kỳ có trong danh mục và không tự gán Block trong k�
   assert.equal(activeBlock(p,'2026-10-25'),'')
   assert.equal(activeBlock(p,'2026-12-25'),'2')
   assert.equal(activeBlock(old),'')
+})
+
+test('Có thể quay về tất cả sau khi chọn kỳ, không áp dụng cho biểu mẫu nhập',async t=>{
+  const vite=await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {default:PeriodOptions}=await vite.ssrLoadModule('/src/components/PeriodOptions.jsx')
+  const periods=[p,{schoolYear:'2026-2027',term:'Spring'}]
+  const render=(value,allowAll)=>renderToStaticMarkup(h('select',{defaultValue:value},h(PeriodOptions,{periods,allowAll})))
+  const options={periods,current:p}
+  for(const requested of [periodId(p),periodId(periods[1]),periodId(allPeriods)]){
+    const selected=selectedPeriod(options,requested)
+    assert.equal(periodId(selected),requested)
+    assert.match(render(requested,true),/Tất cả học kỳ/)
+    assert.equal(periods.filter(c=>matchesPeriod(c,selected.schoolYear,selected.term)).length,selected===allPeriods?2:1)
+  }
+  assert.equal(activeBlock(allPeriods,'2026-09-15'),'')
+  assert.doesNotMatch(render(periodId(p),false),/Tất cả học kỳ/)
 })

@@ -9,7 +9,7 @@ import { writeWorkbook } from './excel.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import mongoose from 'mongoose'
-import { detectImport, importAttendance, importClasses, importScores } from './importer.js'
+import { detectImport, importAttendance, importClasses } from './importer.js'
 import { undoBatch } from './importHistory.js'
 import ImportHistory, { ImportChange } from '../models/ImportHistory.js'
 import Setting from '../models/Setting.js'
@@ -21,14 +21,14 @@ const classes = [['Tên lớp','Mã môn','Ngày bắt đầu','Ngày kết thú
 const header = ['Mã sinh viên','Họ và tên','Tên lớp','Mã môn','Ngày học','Ca học','Trạng thái']
 const lesson = (day, status = 0, shift = 1) => ['PA00001','Sinh viên A','IT12345','DEMO',day + '/12/2026',shift,status]
 const scores = (a,b) => [['Mã sinh viên','Mã môn','Lớp môn','Điểm thành phần','Điểm thi'],['PA00001','DEMO','DEMO.01',a,b]]
-const run = (type, rows, day, extra = {}) => ({ classes:importClasses, attendance:importAttendance, scores:importScores })[type](
+const run = (type, rows, day, extra = {}) => ({ classes:importClasses, attendance:importAttendance })[type](
   [{ rows }], { type, schoolYear:'2026-2027', term:'Fall', dataDate:'2026-12-' + day,
     user:{username:'admin'}, batch:new mongoose.Types.ObjectId(), uploadedAt:new Date(), dryRun:false, ...extra })
 const attend = (day, rows, options) => run('attendance', [header,...rows], day, options)
 
-test('Tự nhận cả ba mẫu, từ chối bảng lạ và bảng nhập nhằng',()=>{
+test('Tự nhận hai mẫu, từ chối bảng lạ và bảng nhập nhằng',()=>{
   const attendance = [[...header.slice(0,-1),'Trạng Thái (1 là điểm danh, 0 là vắng)'],lesson(10)]
-  for(const [type,rows] of Object.entries({classes,attendance,scores:scores(6,7)})){
+  for(const [type,rows] of Object.entries({classes,attendance})){
     assert.equal(detectImport([{rows}]),type)
   }
   assert.throws(()=>detectImport([{rows:[header]}]),{status:400})
@@ -85,29 +85,66 @@ async function fixture(t) {
   return db
 }
 
+test('Mã lớp ghép nhiều chuyên ngành và khóa, giữ điều chỉnh, không cho nhập bù',async t=>{
+  const db=await fixture(t)
+  const majors=['Web','Marketing'].map(name=>({_id:new mongoose.Types.ObjectId(),name}))
+  const columns=[...header,'Chuyên ngành','Khóa']
+  columns[2]='Mã lớp'
+  const row=(code,major,cohort,status=0)=>[code,'Sinh viên','DEMO.01','DEMO','10/12/2026',1,status,major,cohort]
+  const rows=[columns,row('PA00001','Web','K20'),row('PA00002','Marketing','K21')]
+  const user={username:'training',email:'training@fe.edu.vn'}
+  assert.equal(detectImport([{rows}]),'attendance')
+  assert.equal((await run('attendance',rows,10,{majors,user})).committed,true)
+  assert.equal(db.history.at(-1).email,user.email)
+  assert.equal(db.Enrollment.size,2)
+  assert.deepEqual([...db.Student.values()].map(s=>s.cohort),['K20','K21'])
+  assert.equal(db.StudentGroup.size,0)
+  Object.assign(db.current().attendance[0],{status:'present',adjusted:true})
+  await run('attendance',rows,12,{majors,overwrite:true})
+  assert.equal(db.current().attendance[0].status,'present')
+  assert.equal((await run('attendance',[columns,row('PA00002','Marketing','K21',2)],13,{majors})).committed,false)
+  const other=[columns,row('PH00003','Marketing','K21')]
+  assert.equal((await run('attendance',other,14,{majors})).committed,false)
+  ;[...db.CourseClass.values()][0].interCampus=true
+  assert.equal((await run('attendance',other,14,{majors})).committed,true)
+})
+
 test('Tạo môn 15 buổi qua Excel, bảo vệ quy định đã lưu và nhận mẫu cũ khi có môn',async t=>{
   const db=await fixture(t)
   const row=['TEST.01','TEST','01/12/2026','31/12/2026',1,15,4,0,'gv1']
   assert.equal((await run('classes',[classes[0],row.slice(0,5)],11)).committed,false)
   assert.equal((await run('classes',[classes[0],row],11)).committed,true)
   const subject=[...db.Subject.values()].find(s=>s.code==='TEST')
-  assert.deepEqual([subject.totalSessions,subject.maxAbsences,subject.makeupLimit],[15,4,0])
+  assert.deepEqual([subject.totalSessions,subject.maxAbsences,subject.makeupLimit],[15,4,1])
   assert.equal((await run('classes',[classes[0],row.slice(0,5)],12)).committed,true)
   row[5]=12
   assert.equal((await run('classes',[classes[0],row],13,{overwrite:true})).committed,false)
 })
 
-test('Mã cũ không tạo lại sinh viên khi nhập điểm danh hoặc điểm',async t=>{
+test('Mã cũ không tạo lại sinh viên khi nhập điểm danh',async t=>{
   const db=await fixture(t)
   await attend(10,[lesson(10)])
   const student=[...db.Student.values()][0]
-  student.codeHistory=[{from:student.code,to:'PA99999',action:'continue'}]
+  student.usedCodes=[student.code,'PA99999']
   student.code='PA99999'
-  for(const result of [await attend(11,[lesson(11)]),await run('scores',scores(7,8),11)]){
+  for(const result of [await attend(11,[lesson(11)])]){
     assert.equal(result.committed,false)
     assert.match(result.rows[0].errors.join(' '),/Mã sinh viên cũ/)
   }
   assert.equal(db.Student.size,1)
+})
+
+test('Vào học giữa kỳ chỉ tính bản ghi Excel của từng sinh viên',async t=>{
+  const db=await fixture(t)
+  const existing=day=>['PA00002',...lesson(day,1).slice(1)]
+  const rows=[existing(1),existing(3),existing(5),lesson(8,1),lesson(10,0)]
+  assert.equal((await attend(10,rows)).committed,true)
+  const student=[...db.Student.values()].find(s=>s.code==='PA00001')
+  const entry=[...db.Enrollment.values()].find(e=>String(e.student)===String(student._id))
+  assert.deepEqual(entry.attendance.map(a=>a.date.getUTCDate()),[8,10])
+  const result=evaluateSubject({totalSessions:18,sessions:toSessions(entry.attendance,18)})
+  assert.equal(result.absences,1)
+  assert.equal(result.status,STATUS.STUDYING)
 })
 
 test('10/12 + 12/12 thành 2 buổi vắng, nhập lại không trùng, ca khác là buổi mới', async t => {
@@ -130,10 +167,10 @@ test('file cũ chỉ bổ sung, hoàn tác khôi phục cả ngày dữ liệu v
   const db = await fixture(t)
   await attend(12,[lesson(10)])
   const first = db.history.at(-1)
-  assert.equal((await attend(11,[lesson(10,2)],{overwrite:true})).summary.blocked,1)
-  assert.equal((await attend(13,[lesson(10,1)])).summary.kept,1)
-  await attend(14,[lesson(10,2)])
-  assert.equal(db.current().attendance[0].status,'makeup')
+  assert.equal((await attend(11,[lesson(10,1)],{overwrite:true})).summary.blocked,1)
+  assert.equal((await attend(12,[lesson(10)])).summary.kept,1)
+  await attend(14,[lesson(10,1)],{overwrite:true})
+  assert.equal(db.current().attendance[0].status,'present')
   await assert.rejects(undoBatch(first._id,'admin'),{status:409})
   const latest = db.history.at(-1)
   await undoBatch(latest._id,'admin')
@@ -144,17 +181,7 @@ test('file cũ chỉ bổ sung, hoàn tác khôi phục cả ngày dữ liệu v
   assert.equal(db.current().attendance[0].status,'present')
 })
 
-test('điểm được so sánh riêng từng ô, ô trống không xóa điểm, giữ điểm 0', async t => {
-  const db = await fixture(t)
-  await attend(10,[lesson(10)])
-  await run('scores',scores(8,''),14)
-  const report = await run('scores',scores(6,0),11,{overwrite:true})
-  assert.equal(report.summary.blocked,1)
-  assert.deepEqual(report.rows[0].changes.map(c=>c.after),[8,0])
-  await run('scores',scores('',7),12,{overwrite:true})
-  assert.equal(db.current().componentScore,8)
-  assert.equal(db.current().examScore,7)
-})
+test('Từ chối bảng điểm',()=>assert.throws(()=>detectImport([{rows:scores(8,7)}]),{status:400}))
 
 test('bỏ qua giảng viên cũ, lỗi một dòng hoặc trùng buổi chặn cả file', async t => {
   const db = await fixture(t)
@@ -172,9 +199,9 @@ test('Nhận tiền tố, chặn nhập sai lớp quản lý, ca và giảng vi�
   const major=new mongoose.Types.ObjectId()
   const classId=[...db.CourseClass.keys()][0]
   await attend(10,[lesson(10)],{majors:[{_id:major,classPrefixes:['IT']}]})
-  assert.equal(String([...db.StudentGroup.values()][0].major),String(major))
+  assert.equal(String([...db.Student.values()][0].major),String(major))
   const other=lesson(11)
-  other[2]='DX12345'
+  other[2]='SOF9999.05'
   for(const row of [other,lesson(11,1,2)]){
     const result=await attend(11,[row],{classId,overwrite:true})
     assert.equal(result.committed,false)
@@ -198,7 +225,6 @@ test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn 
   for (const [type,rows,day,ext] of [
     ['classes',classes,10,'xlsx'],
     ['attendance',[header,lesson(10)],10,'csv'],
-    ['scores',scores(8,7),11,'xlsx'],
     ['attendance',[header,lesson(12)],12,'xlsx'],
   ]) {
     const contents = ext === 'csv' ? rows.map(row=>row.join(',')).join('\n') : writeWorkbook('Demo', rows)
@@ -220,7 +246,6 @@ test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn 
     assert.equal((await send()).committed,true)
   }
   assert.equal(db.current().attendance.length,2)
-  assert.equal(db.current().componentScore,8)
   const latest = db.history.at(-1)
   t.mock.method(ImportHistory,'find',filter => {
     assert.equal(filter.uploadedAt.$gte.toISOString(),'2026-12-11T17:00:00.000Z')
@@ -229,6 +254,7 @@ test('HTTP nhập CSV, XLSX, lọc ngày upload theo giờ Việt Nam và hoàn 
   })
   const result = await fetch(base+'history?uploadedDate=2026-12-12',{headers:{cookie}})
   assert.equal((await result.json()).items[0].dataDate,'2026-12-12')
+  t.mock.method(ImportHistory,'exists',async()=>true)
   const undone = await fetch(base+'history/'+latest._id+'/undo',{method:'POST',headers:{cookie}})
   assert.equal(undone.status,200)
   assert.equal(db.current().attendance.length,1)

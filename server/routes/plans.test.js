@@ -8,6 +8,9 @@ import AcademicEvent from '../models/AcademicEvent.js'
 import Department from '../models/Department.js'
 import EventArchive from '../models/EventArchive.js'
 import Notification from '../models/Notification.js'
+import Teacher from '../models/Teacher.js'
+import CourseClass from '../models/CourseClass.js'
+import Setting from '../models/Setting.js'
 import User from '../models/User.js'
 import {writeWorkbook} from '../services/excel.js'
 
@@ -19,6 +22,10 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   const folder=new mongoose.Types.ObjectId()
   t.mock.method(Notification,'insertMany',async()=>[])
   let event,file
+  t.mock.method(Setting,'findOne',()=>({periods:[{schoolYear:'2026-2027',term:'Fall',start:'2000-01-01',end:'2099-12-31'}]}))
+  t.mock.method(Teacher,'find',()=>({lean:()=>[lecturer,other].map(u=>({_id:u._id,user:u._id}))}))
+  t.mock.method(CourseClass,'distinct',()=>[lecturer._id,other._id])
+  t.mock.method(AcademicEvent,'find',()=>({lean:()=>[]}))
   t.mock.method(User,'findById',async id=>users.find(u=>u._id.equals(id)))
   t.mock.method(User,'exists',async query=>lecturer._id.equals(query._id))
   t.mock.method(Department,'exists',async query=>head._id.equals(query.head)&&lecturer._id.equals(query.lecturers))
@@ -61,7 +68,7 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
     return response.json()
   }
   await post(head,'',{name:'Test',lecturer:other.id},400)
-  await post(head,'',{name:'Test',lecturer:lecturer.id},201)
+  await post(head,'',{schoolYear:'2026-2027',term:'Fall',name:'Test',lecturer:lecturer.id},201)
   assert.ok(event.assignee.equals(head._id))
   const root='/'+event.id
   await post(lecturer,'',{name:'Test'},403)
@@ -95,4 +102,11 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   assert.equal(event.planState,'pending')
   await plan(head,'approve',200)
   assert.equal(event.log.length,6)
+  const driveUrl='https://drive.google.com/file/d/test/view'
+  await post(lecturer,root+'/plan',{action:'revise',driveUrl,fileId:file.id},400)
+  await post(lecturer,root+'/plan',{action:'revise',driveUrl:'https://drive.google.com.invalid/x'},400)
+  await post(lecturer,root+'/plan',{action:'revise',driveUrl},200)
+  assert.equal(event.planFile,null)
+  assert.equal(event.driveUrl,driveUrl)
+  await post(head,root+'/plan',{action:'approve',driveUrl},200)
 })

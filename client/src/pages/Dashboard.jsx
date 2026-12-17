@@ -1,15 +1,13 @@
-import {activeBlock} from '../period'
+import {activeBlock,matchesPeriod,period} from '../period'
 import { useSearchParams } from 'react-router-dom'
-import DropoutPanel from '../components/ui/DropoutPanel'
-import { groupDropouts, priorityFirst } from '../dropout'
 import { recordColumns } from '../components/ui/recordColumns'
 import { query, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
 import DataTable from '../components/ui/DataTable'
 
-const types = {dropout:'Cảnh báo bỏ học', risk:'Cảnh báo cấm thi', failed:'Đã trượt / Cấm thi'}
+const types = {risk:'Sinh viên có nguy cơ', failed:'Đã trượt điểm danh'}
 export default function Reports({ warnings = false }) {
-  const {canWrite,options,schoolYear,term,version,priority,check} = useWorkspace()
+  const {canWrite,options,schoolYear,term,version,check} = useWorkspace()
   const [search, setSearch] = useSearchParams()
   const selected = search.get('type')
   const order=['departmentId','majorId','block','subjectId','classId']
@@ -22,7 +20,7 @@ export default function Reports({ warnings = false }) {
   if(!departments.some(d=>d._id===filters.departmentId))filters.departmentId=''
   const majors=options.majors.filter(m=>!filters.departmentId || departments.some(d=>d._id===filters.departmentId && d.majors.includes(m._id)))
   if(!majors.some(m=>m._id===filters.majorId))filters.majorId=''
-  const termClasses=options.classes.filter(c=>c.schoolYear===schoolYear && c.term===term && (!filters.block || String(c.block)===filters.block))
+  const termClasses=options.classes.filter(c=>matchesPeriod(c,schoolYear,term) && (!filters.block || String(c.block)===filters.block))
   const offered=new Set(termClasses.map(c=>c.subject))
   const subjects=options.subjects.filter(s=>offered.has(s._id) &&
     ((!filters.majorId&&!filters.departmentId) || majors.some(m=>(!filters.majorId||filters.majorId===m._id) &&
@@ -40,35 +38,27 @@ export default function Reports({ warnings = false }) {
   const params = query({schoolYear,term,...active})
   const revision = version + ':' + check
   const filtered = Object.values(active).some(Boolean)
-  const scoped = useLoad(schoolYear && filtered ? '/warnings?'+params+'&type=dropout' : null, revision, {keepPrevious:true})
-  const urgent = filtered ? scoped : priority
-  const students = groupDropouts(urgent.data)
-  const defaultType = students.length || urgent.loading ? 'dropout' : 'risk'
-  const type = Object.hasOwn(types,selected) ? selected : defaultType
+  const type = Object.hasOwn(types,selected)?selected:'risk'
   const dashboard = useLoad(schoolYear && !warnings ? '/dashboard?'+params : null,revision,{keepPrevious:true})
-  const other = useLoad(schoolYear && type !== 'dropout' ? '/warnings?'+params+'&type='+type : null,revision,{keepPrevious:true})
-  const alerts = type === 'dropout' ? urgent : other
+  const alerts = useLoad(schoolYear ? '/warnings?'+params+'&type='+type : null,revision,{keepPrevious:true})
   const summary = dashboard.data
   function filter(label, key, list) {
     return <label>{label}<select value={active[key] || ''} onChange={e=>update({
       ...Object.fromEntries(order.slice(order.indexOf(key)+1).map(k=>[k,''])),[key]:e.target.value})}>
-      <option value="">Tất cả</option>{list.map(i=><option key={i._id} value={i._id}>{i.code ? [i.code,i.name].filter(Boolean).join(' · ') : i.name}</option>)}</select></label>
+      <option value="">Tất cả</option>{list.map(i=><option key={i._id} value={i._id}>{i.code ? [i.code,i.name].filter(Boolean).join(' · ') : i.name}{key==='classId'&&schoolYear==='all'&&' · '+period(i.schoolYear,i.term)+' · Block '+(i.block||'—')}</option>)}</select></label>
   }
-  return <><div className="page-head"><h1>{warnings?'Cảnh báo học tập':'Tổng quan'}</h1>
+  return <><div className="page-head"><h1>{warnings?'Cảnh báo điểm danh':'Tổng quan'}</h1>
     {schoolYear && canWrite!==false && <a className="button" href={'/api/export?'+params+(warnings?'&type='+type:'')} download>↓ Xuất Excel</a>}</div>
-    {!warnings && <DropoutPanel students={students} compact allLink={'/warnings?'+query({...active,block:active.block||(automaticBlock?'all':''),type:'dropout'})}/>}
-    {urgent.error && type !== 'dropout' && <p role="alert">Không tải được cảnh báo bỏ học. {urgent.error}</p>}
     <section className="filters">{filter('Ngành','departmentId',departments)}{filter('Chuyên ngành','majorId',majors)}
     {filter('Block','block',[{_id:'1',name:'Block 1'},{_id:'2',name:'Block 2'}])}
     {filter('Mã môn','subjectId',subjects)}{filter('Mã lớp','classId',classes)}
     {filtered && <button onClick={()=>setSearch(query({type:selected,block:automaticBlock?'all':''}))}>Xóa lọc</button>}</section>
     {dashboard.error && <p role="alert">{dashboard.error}</p>}{dashboard.loading && <p>Đang tải…</p>}
-    {summary && <><div className="metrics">{[['Cảnh báo bỏ học','dropout'],['Sinh viên','students'],['Lớp môn','classes'],['Cảnh báo cấm thi','atRisk'],['Đã trượt / Cấm thi','failed']].map(([label,key])=>
-      <article key={key} className={key==='dropout' && summary.dropout ? 'metric-urgent' : undefined}><span>{label}</span><strong>{summary[key]}</strong></article>)}</div><section className="panel"><h2>Theo chuyên ngành</h2>
-      <DataTable rows={summary.byMajor} columns={ [['Chuyên ngành','major'],['Cảnh báo cấm thi','atRisk'],['Đã trượt / Cấm thi','failed']] }/></section></>}
+    {summary && <><div className="metrics">{[['Sinh viên','students'],['Mã lớp','classes'],['Sinh viên có nguy cơ','atRisk'],['Đã trượt điểm danh','failed']].map(([label,key])=>
+      <article key={key} className={key==='atRisk' && summary.atRisk ? 'metric-urgent' : undefined}><span>{label}</span><strong>{summary[key]}</strong></article>)}</div><section className="panel"><h2>Theo chuyên ngành</h2>
+      <DataTable rows={summary.byMajor} columns={ [['Chuyên ngành','major'],['Sinh viên có nguy cơ','atRisk'],['Đã trượt điểm danh','failed']] }/></section></>}
     <section className="panel"><h2>{warnings?'Danh sách cảnh báo':'Sinh viên cần chú ý'}</h2>
-    <div className="tabs">{Object.entries(types).map(([key,name])=><button aria-pressed={type===key} key={key} className={key==='dropout' && students.length ? 'tab-priority' : undefined} onClick={()=>update({type:key})}>{name}{key==='dropout' && students.length ? ' ('+students.length+')' : ''}</button>)}</div>
+    <div className="tabs">{Object.entries(types).map(([key,name])=><button aria-pressed={type===key} key={key} onClick={()=>update({type:key})}>{name}</button>)}</div>
     {alerts.error ? <p role="alert">{alerts.error}</p> : alerts.loading ? <p>Đang tải…</p> :
-    warnings && type==='dropout' && students.length ? <DropoutPanel students={students}/> :
-    <DataTable rows={priorityFirst(alerts.data)} columns={[...recordColumns,['Lý do','reason']]}/>}</section></>
+    <DataTable rows={alerts.data||[]} columns={[...recordColumns,['Lý do','reason']]}/>}</section></>
 }

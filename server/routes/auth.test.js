@@ -23,7 +23,7 @@ test('API đăng nhập và phân quyền', async t => {
   const password = 'Temporary123'
   const passwordHash = await bcrypt.hash(password, 4)
   const users = ROLES.map(role => new User({ username: role, role, passwordHash, mustChangePassword: false }))
-  const setting = { forcePasswordChange: true }
+  const setting = { periods:[{schoolYear:'2026-2027',term:'Fall',start:'2000-01-01',end:'2099-12-31'}], forcePasswordChange: true }
   const byId = id => users.find(user => String(user._id) === String(id))
   const lookup = user => ({
     then: (resolve, reject) => Promise.resolve(user).then(resolve, reject),
@@ -62,6 +62,9 @@ test('API đăng nhập và phân quyền', async t => {
   }
 
   for (const model of [Teacher,Student,Department,Subject,StudentGroup,CourseClass,Enrollment]) t.mock.method(model,'distinct',async () => [])
+  t.mock.method(Teacher,'find',()=>({lean:()=>[{user:users[3]._id,_id:users[3]._id}]}))
+  t.mock.method(CourseClass,'distinct',async key=>key==='teacher'?[users[3]._id]:[])
+  t.mock.method(AcademicEvent,'find',()=>({lean:()=>[]}))
   t.mock.method(Notification,'insertMany',async()=>[])
   t.mock.method(Notification,'find',()=>({sort:()=>({lean:()=>[]})}))
   const server = createApp({ secret: randomBytes(32).toString('hex'), secure: true }).listen(0, '127.0.0.1')
@@ -132,40 +135,33 @@ test('API đăng nhập và phân quyền', async t => {
       return [event]
     })
     for (const role of ['training','super_admin']) {
-      const response = await call('/events','POST',cookies[role],{name:'Demo',assignee,createdByRole:'training'})
+      const response = await call('/events','POST',cookies[role],{schoolYear:'2026-2027',term:'Fall',name:'Demo',assignee,createdByRole:'training'})
       assert.equal(response.status,201)
       assert.equal((await response.json()).createdByRole,role)
     }
     events.push({_id:id(),assignee}, {_id:id(),assignee:other,createdByRole:'training'})
     const own = events[0]._id
     const matches = filter => events.filter(event => Object.entries(filter).every(([k,v])=>event[k]===String(v)))
-    t.mock.method(AcademicEvent,'find',filter=>({sort:()=>({lean:()=>matches(filter)})}))
+    t.mock.method(AcademicEvent,'find',filter=>({lean:()=>[],sort:()=>({lean:()=>matches(filter)})}))
     t.mock.method(AcademicEvent,'findOne',filter=>({...matches(filter)[0],select:()=>matches(filter).length
       ? {photo:{type:'image/png',data:Buffer.from('89504e470d0a1a0a','hex')}} : null}))
     t.mock.method(AcademicEvent,'updateOne',async filter=>({matchedCount:matches(filter).length}))
     const list = async session => (await call('/events','GET',session)).json()
-    assert.deepEqual(await list(cookie),events.slice(0,3))
+    assert.deepEqual(await list(cookie),events.slice(0,3).map(e=>({...e,bookmarked:false})))
     assert.equal((await list(admin)).length,4)
     assert.equal((await list(cookies.training)).length,4)
     assert.equal((await call('/events','POST',cookie,{})).status,400)
     assert.equal((await call('/events/'+own,'PATCH',cookie,{assignee})).status,400)
     assert.equal((await call('/events/'+own,'DELETE',cookies.lecturer)).status,403)
-    for (const {_id,assignee:assigned} of events) {
-      const path = '/events/'+_id+'/photo'
-      assert.equal((await call(path,'GET',cookie)).status,assigned===assignee ? 200 : 404)
-      const payload = new FormData()
-      payload.set('photo',new Blob([Buffer.from('89504e470d0a1a0a','hex')]),'test.png')
-      const response = await fetch(url+path,{method:'PUT',headers:{cookie},body:payload})
-      assert.equal(response.status,assigned===assignee ? 204 : 404)
-    }
+    assert.equal((await call('/events/'+own+'/photo','GET',admin)).status,404)
     for (const event of events.slice(0,3)) {
       assert.equal((await call('/events/'+event._id,'PATCH',admin,{assignee:other})).status,200)
-      assert.equal((await call('/events/'+event._id+'/photo','GET',cookie)).status,404)
+      assert.equal((await call('/events/'+event._id+'/photo','GET',cookie)).status,403)
     }
     assert.deepEqual(await list(cookie),[])
     const adminEvent = events[1]
     assert.equal((await call('/events/'+adminEvent._id,'PATCH',admin,{assignee})).status,200)
-    assert.deepEqual(await list(cookie),[adminEvent])
+    assert.deepEqual(await list(cookie),[{...adminEvent,bookmarked:false}])
     assert.equal(adminEvent.createdByRole,'super_admin')
   })
   await t.test('chỉ bốn vai trò được cấp tài khoản và sử dụng phiên', async () => {
@@ -200,30 +196,71 @@ test('API đăng nhập và phân quyền', async t => {
     const missing = '/catalog/students/' + new mongoose.Types.ObjectId()
     assert.equal((await call(missing, 'GET', cookies.training)).status, 404)
   })
-  await t.test('Chỉ quản trị và đào tạo được cấp mã mới sau 11 kỳ',async t=>{
+  await t.test('Liên kết và gỡ mã cũ theo quyền, chặn trùng và vòng liên kết',async t=>{
+    const students=['PA00001','PA00002','PA00003'].map(code=>({_id:String(new mongoose.Types.ObjectId()),code,save:async()=>{}}))
+    const [a,b,c]=students
+    const lookup=s=>({session(){return this},then:resolve=>resolve(s),lean:()=>s})
+    t.mock.method(Student,'findById',id=>lookup(students.find(s=>s._id===id)))
+    t.mock.method(Student,'findOne',q=>lookup(students.find(s=>s.code===q.code||s._id===q.$and?.[0]._id)))
+    const path=s=>'/catalog/students/'+s._id
+    const link=(s,code,cookie=admin)=>call(path(s)+'/previous-code','PUT',cookie,{code}).then(r=>r.status)
+    const unlink=(s,code)=>call(path(s)+'/previous-code?code='+code,'DELETE',admin).then(r=>r.status)
+    for(const cookie of [cookies.lecturer,cookies.department_head]){
+      assert.equal(await link(b,a.code,cookie),403)
+      assert.equal((await call(path(b)+'/previous-code?code='+a.code,'DELETE',cookie)).status,403)
+    }
+    assert.equal(await link(b,b.code),400)
+    assert.equal(await link(b,'PA00099'),404)
+    assert.equal(await link(b,' pa00001 ',cookies.training),204)
+    assert.equal(b.previousCode,a.code)
+    assert.equal(a.nextCode,b.code)
+    assert.equal(await link(c,a.code),409)
+    assert.equal(await link(c,b.code),204)
+    assert.equal(await link(a,c.code),409)
+    t.mock.method(Enrollment,'find',q=>({populate:()=>({lean:()=>q.student.$in.map((id,i)=>({
+      student:id,class:{name:'COM1031.01',term:'Fall',schoolYear:'2026-2027',subject:{code:'COM1031',totalSessions:9}},
+      attendance:[{date:new Date(),shift:1,status:i===0?'present':'absent'}]
+    }))})}))
+    const history=async cookie=>(await call(path(c)+'/history','GET',cookie)).json()
+    const rows=await history(admin)
+    assert.deepEqual(rows.map(r=>r.studentCode),[c.code,b.code,a.code])
+    assert.deepEqual(rows.map(r=>r.absences),[0,1,1])
+    assert.equal((await history(cookies.lecturer)).length,1)
+    assert.equal(await unlink(c,a.code),409)
+    assert.equal(await unlink(c,b.code),204)
+    assert.equal(c.previousCode,undefined)
+    assert.equal(b.nextCode,undefined)
+    assert.equal((await history(admin)).length,1)
+  })
+  await t.test('Ngừng API cũ và không trả trường cũ trong hồ sơ',async t=>{
     const id=String(new mongoose.Types.ObjectId())
-    const student={_id:id,code:'PA12345',standing:'reserved',admission:5998,leaveStart:6000}
-    t.mock.method(Enrollment,'find',()=>({lean:()=>[{class:'c',student:id,attendance:[]}]}))
-    t.mock.method(CourseClass,'find',()=>({lean:()=>[{_id:'c',schoolYear:'2000-2001',term:'Fall',subject:'s'}]}))
-    t.mock.method(Subject,'find',()=>({lean:()=>[{_id:'s',code:'TEST',totalSessions:9}]}))
-    t.mock.method(Student,'exists',()=>({session:()=>false}))
+    const student={_id:id,code:'PA12345',standing:'reserved',admission:5998,leaveStart:6000,codeHistory:[{}],statusHistory:[{}]}
     t.mock.method(Student,'findById',()=>({lean:()=>student}))
-    t.mock.method(Student,'findOneAndUpdate',(_,change)=>({lean:()=>{
-      const h=change.$push.codeHistory
-      assert.equal(h.from,student.code)
-      assert.equal(h.to,'PA99999')
-      assert.equal(h.period,change.$set.resetBefore)
-      assert.ok(h.by)
-      assert.deepEqual(change.$addToSet.usedCodes.$each,[student.code,h.to])
-      return {...student,...change.$set,codeHistory:[h]}
-    }}))
-    const path='/catalog/students/'+id+'/status'
-    for(const role of ROLES){
-      const notices=await call('/catalog/standing-alerts','GET',cookies[role])
-      assert.equal(notices.status,['training','super_admin'].includes(role)?200:403)
-      const result=await call(path,'PATCH',cookies[role],{action:'reset',newCode:'PA99999',confirm:true})
-      assert.equal(result.status,['training','super_admin'].includes(role)?200:403)
-      if(role==='training')assert.equal((await result.json()).standing,'active')
+    for(const cookie of [admin,cookies.training]){
+      const path='/catalog/students/'+id
+      assert.deepEqual(await (await call(path,'GET',cookie)).json(),{_id:id,code:student.code})
+      assert.equal((await call('/catalog/standing-alerts','GET',cookie)).status,404)
+      assert.equal((await call(path+'/status','PATCH',cookie,{action:'reset'})).status,404)
+    }
+  })
+  await t.test('Chỉ Đào tạo và Cán bộ đào tạo được sửa bảy trạng thái sinh viên',async t=>{
+    const student=new Student({code:'PA99001',fullName:'Mẫu'})
+    const path='/catalog/students/'+student._id
+    t.mock.method(Student,'findById',async()=>student)
+    t.mock.method(student,'save',async()=>{await student.validate();return student})
+    for(const cookie of [cookies.lecturer,cookies.department_head]){
+      assert.equal((await call(path,'PATCH',cookie,{studentStatus:'HL'})).status,403)
+      assert.equal((await call('/catalog/students','POST',cookie,{studentStatus:'HL'})).status,403)
+    }
+    for(const cookie of [admin,cookies.training]){
+      for(const studentStatus of ['HDI','HL','TN','THO','CTN','TNG','CHO']){
+        const res=await call(path,'PATCH',cookie,{studentStatus})
+        assert.equal(res.status,200)
+        assert.equal((await res.json()).studentStatus,studentStatus)
+      }
+      for(const studentStatus of [null,'','OTHER',['HL']])
+        assert.equal((await call(path,'PATCH',cookie,{studentStatus})).status,400)
+      assert.equal(student.studentStatus,'CHO')
     }
   })
   await t.test('Giới hạn hồ sơ theo lớp dạy và bộ môn',async t=>{
@@ -232,7 +269,7 @@ test('API đăng nhập và phân quyền', async t => {
     t.mock.method(Student,'findOne',filter=>({lean:()=>{
       const [requested,scope]=filter.$and
       assert.equal(requested._id,id)
-      assert.deepEqual(scope._id?.$in??scope.group.$in,[])
+      assert.deepEqual(scope._id?.$in??scope.$or[0].major.$in,[])
       return null
     }}))
     for(const role of ['lecturer','department_head']){

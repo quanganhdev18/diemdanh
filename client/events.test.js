@@ -27,21 +27,22 @@ test('Trưởng bộ môn và giảng viên chỉ thấy các mục được ph�
   assert.match(lecturer,/Cảnh báo/)
   assert.match(lecturer,/Thông báo/)
   assert.doesNotMatch(lecturer,/Import|Tài khoản/)
+  user.access='event'
+  assert.doesNotMatch(render('/events'),/Sinh viên|Cảnh báo/)
 })
 
-test('Thư viện sự kiện giữ ảnh bìa cũ và cho phép thay, xóa', async t => {
+test('Nộp ZIP hoặc Drive và duyệt theo vai trò', async t => {
   const vite = await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
   t.after(()=>vite.close())
-  const {default:Gallery} = await vite.ssrLoadModule('/src/components/EventGallery.jsx')
-  const event = {_id:'test',name:'Ngày hội'}
-  const empty = renderToStaticMarkup(h(Gallery,{event}))
-  assert.match(empty,/Thư viện sự kiện/)
-  assert.match(empty,/Thêm ảnh bìa/)
-  event.photoUpdatedAt='2026-12-12'
-  const cover = renderToStaticMarkup(h(Gallery,{event}))
-  assert.match(cover,/Thay ảnh bìa/)
-  assert.match(cover,/Xóa ảnh bìa/)
-  assert.ok(cover.includes('/api/events/test/photo?v=2026-12-12'))
+  const {default:Plan}=await vite.ssrLoadModule('/src/components/EventPlan.jsx')
+  const event={_id:'test',name:'Ngày hội'}
+  const render=role=>renderToStaticMarkup(h(Plan,{event,user:{role}}))
+  assert.match(render('lecturer'),/Google Drive/)
+  assert.match(render('lecturer'),/Gửi kế hoạch/)
+  assert.doesNotMatch(render('department_head'),/Gửi kế hoạch/)
+  event.planState='pending'
+  assert.match(render('department_head'),/Trả lại/)
+  assert.doesNotMatch(render('lecturer'),/Trả lại/)
 })
 
 test('Chuyển lớp chỉ hiện cho người quản lý, hiển thị đủ lịch sử lớp và chuyên ngành',async t=>{
@@ -50,24 +51,34 @@ test('Chuyển lớp chỉ hiện cho người quản lý, hiển thị đủ l�
   const {Workspace}=await vite.ssrLoadModule('/src/context/AuthContext.jsx')
   const {default:Transfers}=await vite.ssrLoadModule('/src/components/Transfers.jsx')
   const student={moves:[{from:'DM00001',to:'DM00002',fromMajor:'M1',toMajor:'M2',by:'admin',at:'2026-12-10'}]}
-  const render=canWrite=>renderToStaticMarkup(h(Workspace.Provider,{value:{canWrite,options:{groups:[],majors:[]}}},h(Transfers,{student})))
+  const render=canWrite=>renderToStaticMarkup(h(Workspace.Provider,{value:{canWrite,options:{classes:[],majors:[]}}},h(Transfers,{student,rows:[]})))
   assert.equal(render(false),'')
   assert.match(render(true),/DM00001.*M1.*DM00002.*M2.*admin/)
 })
 
-test('Hồ sơ hiện đúng thao tác cấp mã và chỉ quản lý xem được lịch sử mã',async t=>{
+test('Thông báo chỉ hiển thị dữ liệu được gửi đến tài khoản',async t=>{
   const vite=await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
   t.after(()=>vite.close())
   const {Workspace}=await vite.ssrLoadModule('/src/context/AuthContext.jsx')
-  const {default:Standing}=await vite.ssrLoadModule('/src/components/Standing.jsx')
-  const student={admission:6069,standing:'reserved',canContinue:true,leaveStart:6070,elapsed:9}
-  const render=canWrite=>renderToStaticMarkup(h(Workspace.Provider,{value:{canWrite}},h(Standing,{student})))
-  assert.match(render(true),/Spring 2023/)
-  assert.match(render(true),/Đổi mã để học tiếp môn nợ/)
-  student.canContinue=false
-  student.canReset=true
-  student.codeHistory=[{_id:'1',from:'PA10001',to:'PA10002',by:'admin',action:'continue',period:6078,at:'2026-01-01'}]
-  assert.match(render(true),/Cấp mã mới và học lại từ đầu/)
-  assert.match(render(true),/PA10001 → PA10002/)
-  assert.doesNotMatch(render(false),/PA10001|newCode|Lưu trạng thái/)
+  const {default:Notifications}=await vite.ssrLoadModule('/src/pages/Notifications.jsx')
+  const notices={data:['Kế hoạch chờ duyệt','Đã trượt điểm danh'].map((message,i)=>({_id:i,message,createdAt:'2026-12-01'}))}
+  const html=renderToStaticMarkup(h(Workspace.Provider,{value:{canWrite:true}},h(Notifications,{notices})))
+  assert.match(html,/Kế hoạch chờ duyệt/)
+  assert.match(html,/Đã trượt điểm danh/)
+  assert.doesNotMatch(html,/bảo lưu|thôi học|cấp mã/i)
+})
+
+test('Biểu đồ tính tỷ lệ trên danh sách đã lọc, kể cả sự kiện cũ chưa có trạng thái',async t=>{
+  const vite=await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {default:Stats}=await vite.ssrLoadModule('/src/components/EventStats.jsx')
+  const states={planned:'Chưa tổ chức',ongoing:'Đang tổ chức',completed:'Hoàn thành',cancelled:'Đã hủy'}
+  const chart=events=>renderToStaticMarkup(h(Stats,{events,states}))
+  assert.equal(chart([]),'')
+  const mixed=chart([{}, {state:'completed'}, {state:'completed'}, {state:'ongoing'}])
+  assert.match(mixed,/<strong>4<\/strong>/)
+  assert.equal(mixed.match(/stroke-dasharray/g).length,3)
+  assert.match(mixed,/Hoàn thành<\/span><b>2<\/b><small>50%/)
+  assert.match(mixed,/Chưa tổ chức<\/span><b>1<\/b><small>25%/)
+  assert.match(chart([{state:'cancelled'}]),/stroke-dasharray="100 100"/)
 })

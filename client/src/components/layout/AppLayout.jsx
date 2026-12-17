@@ -1,9 +1,9 @@
 import PeriodOptions from '../PeriodOptions'
-import { blockToday, dateRange, periodId, selectedPeriod, vietnamDate } from '../../period'
+import { blockToday, matchesPeriod, dateRange, periodId, selectedPeriod, vietnamDate } from '../../period'
 import { useEffect, useState } from 'react'
-import { Link, NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { NavLink, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { Workspace, roles } from '../../context/AuthContext'
-import { query, useLoad } from '../../api/http'
+import { useLoad } from '../../api/http'
 import Periods from '../../pages/Periods'
 import Reports from '../../pages/Dashboard'
 import Catalog from '../../pages/Catalog'
@@ -14,7 +14,7 @@ import Settings from '../../pages/admin/Settings'
 import Permissions from '../../pages/admin/Permissions'
 import Detail from '../../pages/StudentDetail'
 import Notifications from '../../pages/Notifications'
-import { groupDropouts } from '../../dropout'
+import Modal from '../ui/Modal'
 
 const links = [['/', 'Tổng quan','▦'],['/warnings','Cảnh báo','△'],['/catalog','Quản lý đào tạo','▤'],
   ['/periods','Học kỳ','▦'],['/import','Import dữ liệu','⇧'],['/notifications','Thông báo','♧'],
@@ -46,43 +46,43 @@ export default function AppLayout({ user, logout }) {
     }
   }, [])
   const notices = useLoad('/notifications', version + ':' + check, {keepPrevious:true})
-  const priority = useLoad(schoolYear ? '/warnings?' + query({schoolYear, term:semester, type:'dropout'}) : null,
-    version + ':' + check, {keepPrevious:true})
-  const dropouts = groupDropouts(priority.data)
+  const [bell,setBell]=useState(null)
+  const eventOnly=lecturer&&user.access==='event'
+  const assigned=options.data?.classes.filter(c=>matchesPeriod(c,schoolYear,semester))||[]
+  const home=lecturer&&!eventOnly?(assigned.length===1?'/classes/'+assigned[0]._id:'/catalog'):'/events'
   const canWrite = ['super_admin', 'training'].includes(user.role)
   const admin = user.role === 'super_admin'
   const visible = limited ? [
     ['/events','Sự kiện','▣'],['/warnings','Cảnh báo','△'],['/catalog','Sinh viên','▤'],['/notifications','Thông báo','◉'],
-  ] : links.filter(([path]) => (path !== '/import' || canWrite) &&
+  ].filter(([path])=>!eventOnly||['/events','/notifications'].includes(path)) : links.filter(([path]) => (path !== '/import' || canWrite) &&
     (!['/accounts','/settings','/permissions'].includes(path) || admin))
   const title = visible.find(([path]) => path === pathname)?.[1] ?? 'Chi tiết'
   const unread = notices.data?.filter(n => !n.readAt).length
-  const value = { priority, dropouts, check, user, canWrite, options: options.data, schoolYear, term:semester, setYear, setTerm,
+  const value = { check, user, canWrite, options: options.data, schoolYear, term:semester, setYear, setTerm,
     version, refresh: () => setVersion(n => n + 1) }
   return <Workspace.Provider value={value}><div className={'workspace' + (collapsed ? ' collapsed':'')}>
     <aside><div className="brand-line"><span className="brand-symbol">▤</span><strong>FPT Polytechnic<small>Thanh Hóa</small></strong></div>
     <nav>{visible.map(([path,label,icon]) => <NavLink end={path === '/'} to={path} key={path} title={label}><i aria-hidden="true">{icon}</i><span>{label}</span></NavLink>)}</nav>
     <div className="identity"><b>{user.fullName || user.username}</b><small>{roles[user.role]}</small><button onClick={logout} title="Đăng xuất">Đăng xuất</button></div></aside>
     <div className="body"><header className="topbar"><button aria-label="Thu gọn hoặc mở menu" onClick={()=>setCollapsed(!collapsed)}>☰</button><b>{title}</b>
-    <div className="semester">{showSemester && <select aria-label="Học kỳ" disabled={!options.data?.periods?.length} value={periodId(schedule)} onChange={e=>{
+    <div className="semester">{showSemester && !eventOnly && <select aria-label="Học kỳ" disabled={!options.data?.periods?.length} value={periodId(schedule)} onChange={e=>{
       const [y,t]=e.target.value.split('/')
       setYear(y);setTerm(t)
     }}>
-    <PeriodOptions periods={options.data?.periods} empty={schedule?'':options.data?.periods?.length?'Chọn học kỳ':'Chưa có học kỳ'}/>
+    <PeriodOptions allowAll periods={options.data?.periods} empty={schedule?'':options.data?.periods?.length?'Chọn học kỳ':'Chưa có học kỳ'}/>
     </select>}
-    {showSemester&&block&&<span className="period-current"><b>{block}</b>{range&&<small>{dateRange(range)}</small>}</span>}
-    <span role="status" className="priority-status">{dropouts.length > 0 &&
-      <Link className="priority-link" to={limited?"/warnings?type=dropout&block=all":"/notifications"}>{dropouts.length} SV có cảnh báo bỏ học</Link>}</span>
-    {<Link className={'bell'+(dropouts.length ? ' bell-priority' : '')} aria-label={'Thông báo, '+(unread || 0)+' chưa đọc, '+dropouts.length+' sinh viên có cảnh báo bỏ học'} to="/notifications"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4"/></svg>{unread > 0 && <sup>{unread}</sup>}</Link>}</div></header>
+    {showSemester&&!eventOnly&&block&&<span className="period-current"><b>{block}</b>{range&&<small>{dateRange(range)}</small>}</span>}
+    <button className="bell" aria-label={'Thông báo, '+(unread||0)+' chưa đọc'} onClick={()=>setBell(pathname)}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4"/></svg>{unread > 0 && <sup>{unread}</sup>}</button></div></header>
+    {bell===pathname&&<Modal className="notice-aside" title="Hộp thư" close={()=>setBell(null)}><Notifications notices={notices}/></Modal>}
     <main className="content">{options.error ? <p role="alert">{options.error} <button onClick={value.refresh}>Thử lại</button></p> : !options.data ?
-    <p>Đang tải…</p> : <Routes>{!limited && <Route path="/" element={<Reports key="dashboard"/>}/>}{<Route path="/warnings" element={<Reports key="warnings" warnings/>}/>}
+    <p>Đang tải…</p> : <Routes key={pathname}>{!limited && <Route path="/" element={<Reports key="dashboard"/>}/>}{!eventOnly&&<><Route path="/warnings" element={<Reports key="warnings" warnings/>}/>
     <Route path="/catalog" element={<Catalog/>}/><Route path="/students/:id" element={<Detail key="student"/>}/>
-    <Route path="/classes/:id" element={<Detail key="class" course/>}/>
+    <Route path="/classes/:id" element={<Detail key="class" course/>}/></>}
     {<Route path="/notifications" element={<Notifications notices={notices}/>}/>}
     <Route path="/events" element={<Assignments key="events"/>}/>
     {canWrite && <Route path="/periods" element={<Periods/>}/>}
     {canWrite && <Route path="/departments" element={<Assignments key="departments" departments/>}/>}
     {canWrite && <Route path="/import" element={<ImportPage/>}/>}
     {admin && <><Route path="/accounts" element={<Accounts/>}/><Route path="/permissions" element={<Permissions/>}/><Route path="/settings" element={<Settings/>}/></>}
-    <Route path="*" element={<Navigate to={limited ? lecturer ? "/catalog" : "/events" : "/"} replace/>}/></Routes>}</main></div></div></Workspace.Provider>
+    <Route path="*" element={<Navigate to={limited ? home : "/"} replace/>}/></Routes>}</main></div></div></Workspace.Provider>
 }

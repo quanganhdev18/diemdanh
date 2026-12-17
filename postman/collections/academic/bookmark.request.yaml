@@ -1,7 +1,7 @@
 $kind: http-request
-name: delete-event-photos
-method: DELETE
-url: '{{baseUrl}}/api/events/000000000000000000000001/photos/000000000000000000000001'
+name: bookmark
+method: PUT
+url: '{{baseUrl}}/api/events/000000000000000000000001/bookmark'
 scripts:
   - type: afterResponse
     language: text/javascript

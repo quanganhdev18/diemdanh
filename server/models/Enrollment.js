@@ -6,6 +6,7 @@ const attendanceSchema = new Schema(
   {
     date: { type: Date, required: true }, // Ngày học
     shift: { type: Number, required: true }, // Ca học
+    absenceReason:String,adjusted:Boolean,
     status: { type: String, enum: ['present', 'absent', 'makeup'], required: true },
     teacher: { type: Schema.Types.ObjectId, ref: 'Teacher' },
     room: { type: Schema.Types.ObjectId, ref: 'Room' },
@@ -22,6 +23,7 @@ const enrollmentSchema = new Schema(
     student: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
     class: { type: Schema.Types.ObjectId, ref: 'CourseClass', required: true },
     attendance: [attendanceSchema],
+    corrections:[{date:Date,shift:Number,action:String,from:String,to:String,reason:String,by:String,at:Date}],
     componentScore: score,
     examScore: score,
   },

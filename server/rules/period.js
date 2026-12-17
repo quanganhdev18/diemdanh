@@ -1,3 +1,4 @@
+export const isAllPeriods=({schoolYear,term})=>schoolYear==='all'&&term==='all'
 export const terms = ['Spring','Summer','Fall']
 export function periodYear(year,term) {
   return Number(year.split('-')[term==='Fall'?0:1])

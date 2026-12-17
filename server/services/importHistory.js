@@ -48,7 +48,7 @@ export async function saveBatch(options, summary, caches) {
   if (changes.length) await ImportChange.insertMany(changes, { session, ordered: true })
   await ImportHistory.create([{ _id: batch, schoolYear, term, type, dataDate, uploadedAt,
     filename:options.filename,block:options.block,subjects:options.subjects,classes:options.classes,
-    mode: overwrite ? 'overwrite' : 'fill', actor: user._id, username: user.username,
+    mode: overwrite ? 'overwrite' : 'fill', actor: user._id, username: user.username, email:user.email||'',
     summary, changedDocuments: changes.length }], { session })
 }
 

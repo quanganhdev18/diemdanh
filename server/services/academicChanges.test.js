@@ -1,8 +1,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {id} from '../templates/demo.js'
-import {standingUpdate,withStanding} from '../rules/standing.js'
 import {buildRows,filterRows,summarize,WARNING_TYPES} from '../rules/report.js'
+import {studentHistory} from './studentHistory.js'
 import {newAlerts} from './notices.js'
 import {subjectFields,transfer,protectGroup} from './academicChanges.js'
 import {departmentScope} from './departmentScope.js'
@@ -24,55 +24,56 @@ function report(second,pattern,standing='active'){
 }
 
 test('Hai lớp một môn không tính hai môn trượt, hai Block khác môn vẫn tính chung kỳ',()=>{
-  assert.equal(summarize(report(1,'AAP')).dropout,0)
-  assert.equal(summarize(report(2,'AAP')).dropout,1)
-  assert.equal(summarize(filterRows(report(2,'AA'),{block:'1'})).dropout,1)
+  assert.equal(summarize(report(1,'AAP')).failed,1)
+  assert.equal(summarize(report(2,'AAP')).failed,1)
+  assert.equal(summarize(filterRows(report(2,'AA'),{block:'1'})).failed,1)
   assert.equal(report(2,'AAP')[0].majorId,'2')
 })
 
 test('Nghỉ liên tiếp một môn không báo bỏ học, lọc Block khớp số cảnh báo',()=>{
   const rows=report(1,'AA')
-  assert.equal(rows[1].status,'Cấm thi')
-  assert.equal(summarize(rows).dropout,0)
+  assert.equal(rows[1].status,'Đã trượt điểm danh')
+  assert.equal(summarize(rows).failed,1)
   const first=filterRows(rows,{block:'1'})
-  assert.equal(summarize(first).dropout,0)
-  assert.equal(first.filter(WARNING_TYPES.dropout).length,0)
+  assert.equal(summarize(first).failed,1)
+  assert.equal(first.filter(WARNING_TYPES.failed).length,1)
   assert.equal(newAlerts(rows,rows).length,0)
   assert.ok(!newAlerts([],rows).some(r=>r.type==='dropout_risk'))
   for(const standing of ['reserved','forced','voluntary']){
     const old=report(2,'AA',standing)
-    assert.equal(newAlerts([],old).length,0)
-    assert.equal(summarize(old).students,0)
+    assert.equal(newAlerts([],old).length,2)
+    assert.equal(summarize(old).students,1)
     assert.equal(old.length,2)
   }
 })
 
-test('Nhiều đợt bảo lưu vẫn dùng kỳ nhập học ban đầu',()=>{
-  const first={admission:6000,standing:'reserved',leaveStart:6002}
-  const returned=standingUpdate(first,{standing:'active'},6007)
-  const next=standingUpdate(returned,{standing:'reserved',year:2002,term:'Fall'},6009)
-  assert.equal(withStanding(next,6009).elapsed,9)
-  assert.equal(withStanding(next,6009,[{period:6002,subject:'A'}]).canContinue,true)
+test('Lịch sử chỉ tổng hợp điểm danh theo môn, kể cả dữ liệu trước lần đổi mã cũ',async t=>{
+  t.mock.method(Student,'findOne',()=>({lean:()=>({_id:'sv',resetBefore:9999})}))
+  const items=['Spring','Fall'].map(term=>({
+    class:{schoolYear:'2026-2027',term,block:1,name:'COM1031.01',subject:{code:'COM1031',totalSessions:9}},
+    attendance:[{date:new Date('2026-09-10'),shift:1,status:'absent'},{date:new Date('2026-09-11'),shift:1,status:'makeup'}]
+  }))
+  t.mock.method(Enrollment,'find',()=>({populate:()=>({lean:()=>items})}))
+  let result
+  await studentHistory({params:{id:'sv'}},{json:rows=>{result=rows}})
+  assert.deepEqual(result.map(r=>r.period),['Spring 2027','Fall 2026'])
+  for(const row of result){
+    assert.deepEqual([row.absences,row.makeups,row.totalSessions],[1,1,9])
+    assert.ok(!('archived' in row||'history' in row))
+  }
 })
 
 test('Chuyển lớp ghi lịch sử và chỉ cập nhật liên kết lớp trên cùng sinh viên',async t=>{
-  const student={_id:id('student'),group:id('a')}
+  const student={_id:id('student'),major:id('a'),moves:[],save(){return this}}
   const target=id('b')
-  t.mock.method(Student,'findById',()=>({lean:()=>student}))
-  t.mock.method(StudentGroup,'findById',v=>({populate(){return this},lean:()=>({
-    _id:v,code:target.equals(v)?'B':'A',major:{name:target.equals(v)?'M2':'M1'}
-  })}))
-  t.mock.method(Student,'findOneAndUpdate',(filter,update)=>{
-    assert.deepEqual(filter,{_id:student._id,group:student.group})
-    assert.deepEqual(Object.keys(update.$set),['group'])
-    assert.equal(update.$push.moves.fromMajor,'M1')
-    assert.equal(update.$push.moves.toMajor,'M2')
-    assert.equal(update.$push.moves.by,'test')
-    return {...student,...update.$set}
-  })
-  await transfer({params:{id:student._id},body:{group:String(target)},user:{username:'test'}},
-    {json:doc=>assert.ok(target.equals(doc.group))})
-  await assert.rejects(protectGroup(Student,student,{group:target}),{status:409})
+  t.mock.method(Student.db,'transaction',fn=>fn(null))
+  t.mock.method(Student,'findById',()=>({session:()=>student}))
+  t.mock.method(Major,'findById',v=>({session:()=>({_id:v,name:target.equals(v)?'M2':'M1'})}))
+  await transfer({params:{id:student._id},body:{major:String(target)},user:{username:'test'}},
+    {json:doc=>assert.ok(target.equals(doc.major))})
+  assert.equal(student.moves[0].fromMajor,'M1')
+  assert.equal(student.moves[0].toMajor,'M2')
+  await assert.rejects(protectGroup(Student,student,{major:id('a')}),{status:409})
 })
 
 test('Dùng lại bộ môn Cơ bản khi nâng cấp và khi khởi động lại',async t=>{
@@ -101,7 +102,7 @@ test('Dùng lại bộ môn Cơ bản khi nâng cấp và khi khởi động l�
 test('Nhiều chuyên ngành học môn chuyên môn, chỉ môn dùng chung chuyển sang bộ môn cơ bản',async t=>{
   const majors=[id('a'),id('b')]
   t.mock.method(Major,'countDocuments',()=>2)
-  t.mock.method(Department,'findOne',q=>({_id:q.code==='CB'?id('basic'):q._id}))
+  t.mock.method(Department,'findOne',q=>({_id:q.code==='CB'?id('basic'):q.majors===majors[0]?id('owner'):null}))
   const subject={majors,department:id('owner')}
   assert.ok((await subjectFields(subject)).department.equals(id('owner')))
   assert.ok((await subjectFields({...subject,shared:true})).department.equals(id('basic')))
@@ -143,7 +144,7 @@ test('Cảnh báo liên bộ môn, giới hạn chi tiết ngoài bộ môn, chu
   const [teaching]=await rows([],['c'])
   assert.equal(own.majorName,'M2')
   assert.ok(!own.dropout&&!teaching.dropout)
-  assert.equal(teaching.status,'Cấm thi')
+  assert.equal(teaching.status,'Đã trượt điểm danh')
   assert.equal(own.profileAllowed,true)
   assert.equal(teaching.profileAllowed,false)
   assert.deepEqual(teaching.sessions,[])
@@ -165,6 +166,28 @@ test('Tự chọn kỳ đang diễn ra hoặc kỳ kết thúc gần nhất, b�
   assert.equal(periodForDate(periods,'2027-06-01'),spring)
   t.mock.method(Setting,'findOne',async()=>({periods}))
   t.mock.method(Date,'now',()=>Date.parse('2027-01-04T17:00:00Z'))
-  assert.equal((await calendar()).now,2027*3)
   assert.equal((await calendar()).current,spring)
+})
+
+test('Tất cả học kỳ lấy đủ các lớp trùng mã nhưng vẫn giới hạn theo phân công',async t=>{
+  const {semesterRows}=await import('./report.js')
+  const all={schoolYear:'all',term:'all'}
+  const classes=['Fall','Spring','Summer'].map((term,i)=>({_id:String(i),schoolYear:'2026-2027',term,subject:'s',name:'COM1031.01',block:1}))
+  t.mock.method(CourseClass,'find',filter=>({lean:()=>classes.filter(c=>!filter.term||filter.term===c.term)}))
+  t.mock.method(Teacher,'distinct',()=>['teacher'])
+  t.mock.method(CourseClass,'distinct',(key,q)=>{
+    if(key==='subject')return ['s']
+    assert.deepEqual(q,{teacher:{$in:['teacher']}})
+    return ['0','1']
+  })
+  for(const model of [Student,StudentGroup,Enrollment])t.mock.method(model,'distinct',()=>['a'])
+  t.mock.method(Enrollment,'find',q=>({lean:()=>q.class.$in.map(id=>({student:'a',class:id,attendance:[{date:new Date(),shift:1,status:'absent'}]}))}))
+  for(const [model,data] of [[Student,[{_id:'a'}]],[Major,[]],[StudentGroup,[]],[Subject,[{_id:'s',totalSessions:9}]]])
+    t.mock.method(model,'find',()=>({lean:()=>data}))
+  const scope=await departmentScope({role:'lecturer',_id:'u'},all)
+  assert.deepEqual((await semesterRows(all,scope)).map(r=>r.period),['Fall 2026','Spring 2027'])
+  assert.equal((await semesterRows(all,null)).length,3)
+  assert.equal((await semesterRows({schoolYear:'2026-2027',term:'Fall'},null)).length,1)
+  assert.equal((await semesterRows({...all,classId:'1'},scope)).length,1)
+  assert.equal((await semesterRows({...all,classId:'2'},scope)).length,0)
 })

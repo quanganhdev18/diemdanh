@@ -9,7 +9,7 @@ export function provisionAccounts() {
   return accountTransaction(session => ensureAccounts(session))
 }
 
-export async function ensureAccounts(session, additional = []) {
+export async function ensureAccounts(session, additional = [], demoPassword) {
   const credentials = []
   for (const [username,role] of [...accounts,...additional]) {
     const existing = await User.findOne({ username }).session(session)
@@ -17,9 +17,9 @@ export async function ensureAccounts(session, additional = []) {
       if (existing.role !== role) throw new Error('Tên đăng nhập đã thuộc vai trò khác: ' + username)
       continue
     }
-    const password = randomBytes(20).toString('base64url') + 'aA1'
+    const password = demoPassword || randomBytes(20).toString('base64url') + 'aA1'
     const passwordHash = await hashPassword(password)
-    await User.create([{ username, role, passwordHash, mustChangePassword:true }], { session })
+    await User.create([{ username, role, passwordHash, ...(demoPassword?{email:username+'@fpt.edu.vn'}:{}), mustChangePassword:!demoPassword }], { session })
     credentials.push({ username,password })
   }
   return credentials

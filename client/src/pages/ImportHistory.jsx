@@ -37,7 +37,7 @@ export default function ImportHistory({ types }) {
   }
   const columns = [
     ['Tên tệp','filename'],['Ngày tải lên', r => dateTime(r.uploadedAt)], ['Người nhập','username'],
-    ['Block','block'],['Môn',r=>r.subjects?.join(', ')],['Lớp môn',r=>r.classes?.join(', ')],
+    ['Email','email'],['Block','block'],['Môn',r=>r.subjects?.join(', ')],['Mã lớp',r=>r.classes?.join(', ')],
     ['Ngày chốt dữ liệu', r => r.dataDate.split('-').reverse().join('/')],
     ['Học kỳ',r=>period(r.schoolYear,r.term)], ['Loại', r => types[r.type]],
     ['Cách nhập', r => r.mode === 'overwrite' ? 'Ghi đè' : 'Bổ sung'],

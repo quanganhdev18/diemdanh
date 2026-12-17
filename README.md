@@ -73,21 +73,26 @@ Sao lưu trước khi nâng cấp. Khởi động lại API sau khi cập nhật
 - Kiểm tra các phân công cũ. Mỗi giảng viên và mỗi trưởng bộ môn chỉ được gắn với một ngành. Nếu tồn tại phân công trùng, xử lý trước khi tạo chỉ mục duy nhất.
 - Lần đầu khởi động, hệ thống đối chiếu tên đăng nhập để liên kết hồ sơ giảng viên cũ chưa có liên kết. Kiểm tra các hồ sơ còn thiếu trong trang Tài khoản. Liên kết đã lưu dùng ID.
 - API tự tạo Bộ môn Cơ bản (mã CB) khi khởi động hoặc dùng lại đơn vị có tên Cơ bản hoặc Bộ môn Cơ bản. Phân công trưởng bộ môn và giảng viên tại mục Ngành. Chỉ các môn được đánh dấu dùng chung chuyển về đơn vị này. Môn liên kết nhiều chuyên ngành vẫn có thể do ngành khác phụ trách.
-- Trong Học kỳ, nhập ngày đầu và cuối kỳ, ngày kết thúc Block 1 và ngày bắt đầu Block 2. Block 1 bắt đầu cùng ngày với học kỳ, Block 2 kết thúc cùng ngày với học kỳ. Có thể nghỉ giữa hai Block nhưng không được trùng ngày. Chọn Sửa để bổ sung ngày cho các kỳ cũ. Hệ thống ưu tiên học kỳ và Block theo ngày tại Việt Nam. Giữa hai học kỳ, hệ thống dùng kỳ vừa kết thúc gần nhất cho bộ lọc và tính bảo lưu. Khi chưa có lịch phù hợp, cách tính bảo lưu mặc định vẫn dùng ba kỳ mỗi năm.
+- Trong Học kỳ, nhập ngày đầu và cuối kỳ, ngày kết thúc Block 1 và ngày bắt đầu Block 2. Block 1 bắt đầu cùng ngày với học kỳ, Block 2 kết thúc cùng ngày với học kỳ. Có thể nghỉ giữa hai Block nhưng không được trùng ngày. Chọn Sửa để bổ sung ngày cho các kỳ cũ. Hệ thống ưu tiên học kỳ và Block theo ngày tại Việt Nam. Giữa hai học kỳ, hệ thống dùng kỳ vừa kết thúc gần nhất cho bộ lọc.
 - Khi khởi động, API bổ sung các kỳ có lớp môn nhưng thiếu trong danh mục. Kỳ chưa thiết lập ngày vẫn xem được báo cáo. Trước khi thêm lớp hoặc import vào kỳ đó, vào Học kỳ → Sửa để khai báo lịch. Seeder giữ nguyên lịch đã nhập.
-- Mở hồ sơ bằng mã sinh viên để chuyển lớp. Chọn chuyên ngành và lớp đích. Lịch sử chỉ ghi nhận các lần chuyển thực hiện qua chức năng này từ khi cập nhật.
+- Mở hồ sơ bằng mã sinh viên để chuyển lớp. Chọn chuyên ngành mới hoặc chuyển sang mã lớp cùng môn, cùng kỳ và cùng Block. Lịch sử chỉ ghi nhận các lần chuyển thực hiện qua chức năng này từ khi cập nhật.
 - Kiểm tra kết nối bằng `npm --prefix server run seed:fresh -- --check`. Xem trước dữ liệu mẫu bằng `npm --prefix server run seed:fresh`. Tùy chọn `--reset-data` chỉ dành cho môi trường thử nghiệm vì thay thế dữ liệu nghiệp vụ.
 
-## 7. Quy định điểm danh
+## 7. Điểm danh
 
-- Khi tạo môn, nhập **Số buổi**, **Vắng tối đa** và **Bù tối đa**. Hai giới hạn có thể bằng 0 và không vượt tổng số buổi. Môn cũ 9 buổi giữ mức 1 vắng, 1 bù. Môn cũ 18 buổi giữ mức 3 vắng, 2 bù.
-- Khi nhập tệp lớp môn có mã mới, thêm ba cột trên hoặc tạo môn trước. Với mã đã có, mẫu cũ vẫn dùng được. Đổi quy định trong danh mục Môn để xác nhận áp dụng cho lớp đang học. Lớp đã hoàn thành giữ quy định cũ.
-- Khi đang học, vắng hai buổi gần nhất liên tiếp hoặc chạm giới hạn vắng sẽ có cảnh báo cấm thi. Vượt giới hạn thì bị cấm thi. Chỉ cảnh báo bỏ học khi bị cấm thi do vắng ở ít nhất hai môn khác nhau trong cùng kỳ, kể cả khác Block.
-- Bộ lọc Ngành và Chuyên ngành dựa trên lớp sinh viên hiện tại. Môn do ngành khác phụ trách vẫn xuất hiện nếu có liên kết với chuyên ngành đã chọn và có lớp trong kỳ.
+- Khi tạo môn, nhập số buổi và số buổi vắng tối đa. Mỗi sinh viên được điểm danh bù một lần cho mỗi lần học môn.
+- Nhập tệp mã lớp trước khi nhập điểm danh. Với môn mới, thêm cột Số buổi và Vắng tối đa hoặc tạo môn trước. Với sinh viên mới, ghi rõ chuyên ngành và khóa.
+- Khi đang học, sinh viên vắng hai buổi liên tiếp gần nhất hoặc chạm giới hạn vắng sẽ được đưa vào danh sách có nguy cơ. Vượt giới hạn sẽ chuyển sang Đã trượt điểm danh.
+- Mở hồ sơ sinh viên để xem lịch sử theo môn. Khôi phục điểm danh chuyển Vắng thành Có mặt. Chỉ giảng viên trực tiếp dạy lớp được xác nhận bù sau khi xem lý do vắng.
 
-## 8. Bảo lưu và lịch sử mã sinh viên
+### Sinh viên quay lại học
 
-- Trong hồ sơ sinh viên, nhập học kỳ đầu tiên nếu còn thiếu. Dùng kỳ hiện tại của hệ thống để tính số kỳ đã kết thúc, kể cả khi bảo lưu nhiều lần. Thay đổi bộ lọc trên đầu trang không làm thay đổi mốc này.
-- Sau 9 kỳ, sinh viên từng bảo lưu và còn nợ môn cần được cấp mã để học tiếp. Sau 11 kỳ, nếu chưa hoàn thành, cấp mã học lại từ đầu. Kỳ cấp mã học lại là kỳ đầu của chu kỳ mới. Kết quả trước đó vẫn xem được trong lịch sử.
-- Hệ thống đối chiếu các môn đã ghi danh ở kỳ trước với các môn đã đạt. Hãy kiểm tra dữ liệu còn thiếu trước khi xác nhận. Ba kỳ liên tiếp đã kết thúc mà không có lần có mặt hoặc học bù sẽ phát cảnh báo thôi học, kể cả khi đang bảo lưu. Hệ thống không tự chuyển sang thôi học.
-- Super Admin và Quản lý đào tạo mở Thông báo, chọn mã sinh viên để kiểm tra và nhập mã mới. Có thể tra cứu mã cũ ở danh sách sinh viên. Tệp dùng mã cũ sẽ bị chặn để tránh tạo trùng hồ sơ. Mã đăng nhập được giữ nguyên.
+- Nếu mã sinh viên không đổi, nhập điểm danh với mã đó. Chỉ những buổi có bản ghi trong tệp được tính. Hệ thống không tự ghi vắng cho các buổi trước khi sinh viên tham gia.
+- Nếu mã thay đổi, tạo hoặc nhập hồ sơ mã mới. Đào tạo hoặc Cán bộ đào tạo mở hồ sơ mới, nhập mã cũ, đối chiếu họ tên và khóa rồi chọn **Liên kết mã cũ**.
+- Lịch sử điểm danh theo môn hiển thị mã gốc của từng lớp cho hai vai trò trên. Có thể gỡ liên kết ngay tại hồ sơ mới. Liên kết và gỡ liên kết đều giữ nguyên dữ liệu điểm danh từng lớp.
+
+## 8. Quản lý sự kiện
+
+- Trưởng bộ môn giao sự kiện theo học kỳ cho một giảng viên trong ngành. Giảng viên chỉ phụ trách sự kiện vẫn có thể đăng nhập trong kỳ đó.
+- Mỗi lần gửi kế hoạch, giảng viên chọn tệp ZIP hoặc liên kết Google Drive. Trưởng bộ môn duyệt hoặc trả lại kèm lý do. Thông báo hiển thị trong hộp thư của người nhận.
+- Mỗi tài khoản có danh sách sự kiện đã đánh dấu riêng.

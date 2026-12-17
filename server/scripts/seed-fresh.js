@@ -16,7 +16,7 @@ try {
     console.log('Làm mới dữ liệu học vụ, bộ môn, sự kiện, thông báo và lịch sử nhập. Giữ tài khoản và cài đặt.')
     const {created,report}=await seedFresh()
     console.log('Đã hoàn tất giao dịch.',report)
-    for(const {username,password} of created) console.log('Tài khoản mới',username,'· mật khẩu tạm',password)
+    for(const {username,password} of created) console.log('Tài khoản mới',username,process.env.DEMO_PASSWORD?'· dùng mật khẩu demo':'· mật khẩu tạm '+password)
     if(!created.length)console.log('Giữ nguyên tất cả mật khẩu hiện có.')
   }else{
     console.log('Xem trước, chưa ghi database.',await previewFresh())

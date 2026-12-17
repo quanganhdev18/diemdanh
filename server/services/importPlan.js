@@ -42,17 +42,16 @@ export function merge(doc, values, options, row, record = doc, prefix = '') {
     const old = record[field]
     const previous = doc.importMeta?.[key]
     const older = previous?.dataDate > options.dataDate
-    const makeup = field === 'status' && old === 'absent' && incoming === 'makeup'
     const equal = !empty(old) && comparable(old) === comparable(incoming)
     let action = 'kept'
     if (empty(old)) action = 'added'
-    else if (!equal && !older && (options.overwrite || makeup)) action = 'overwritten'
+    else if (!equal && !older && options.overwrite) action = 'overwritten'
     if (action !== 'kept') record[field] = incoming
     // A newer file confirming an unchanged value also protects it from an older upload.
     if (action !== 'kept' || (equal && (!previous || previous.dataDate < options.dataDate))) {
       doc.set('importMeta.' + key, stamp)
     }
-    if (!equal || field === 'status' || field.endsWith('Score')) {
+    if (!equal || field === 'status') {
       row.changes.push({ field, before: display(old), incoming: display(incoming), after: display(record[field]), action,
         blocked: Boolean(older && !equal && !empty(old)) })
     }
@@ -65,7 +64,7 @@ export async function finish(report, options, caches) {
     if (row.errors.length) row.action = 'invalid'
     else if (row.created) row.action = 'added'
     else if (row.changes.some(c => c.action === 'overwritten')) row.action = 'overwritten'
-    else if (row.changes.some(c => c.action === 'added')) row.action = options.type === 'scores' ? 'added' : 'overwritten'
+    else if (row.changes.some(c => c.action === 'added')) row.action = 'overwritten'
     else row.action = 'kept'
     summary[row.action]++
     if (row.changes.some(c => c.blocked)) summary.blocked++

@@ -9,13 +9,11 @@ import {periodLabel} from '../rules/period.js'
 
 export function newAlerts(before,after){
   const old=new Map(before.map(r=>[r.studentId+'/'+r.classId,r]))
-  const dropout=new Set(before.filter(r=>r.dropout).map(r=>r.studentId))
   const results=[]
   for(const r of after){
     if(!r.subjectWarning)continue
     const previous=old.get(r.studentId+'/'+r.classId)
     if(!previous?.subjectWarning||previous.status!==r.status)results.push({row:r,type:'fail_risk'})
-    if(r.dropoutReason&&!dropout.has(r.studentId))results.push({row:r,type:'dropout_risk'})
   }
   return results
 }
@@ -39,10 +37,10 @@ export async function notifyImport(options,before,session){
     const course=courses.find(c=>String(c._id)===r.classId)
     const teacher=teachers.find(t=>String(t._id)===String(course?.teacher))
     for(const recipient of [...managers,home?.head,owner?.head,teacher?.user].filter(Boolean).map(String)){
-      const key=[recipient,type,r.studentId,type==='dropout_risk'?'':r.classId].join('/')
+      const key=[recipient,type,r.studentId,r.classId].join('/')
       if(!active.has(recipient)||seen.has(key))continue
       seen.add(key)
-      const message=[term,r.studentCode,r.subjectCode,type==='dropout_risk'?'Cảnh báo bỏ học':r.status].join(' · ')
+      const message=[term,r.studentCode,r.subjectCode,r.status].join(' · ')
       out.push({recipient,student:r.studentId,class:r.classId,type,message})
     }
   }

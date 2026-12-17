@@ -10,6 +10,7 @@ const history = new Schema({
   dataDate: String,
   uploadedAt: { type: Date, default: Date.now, index: true },
   actor: { type: Schema.Types.ObjectId, ref: 'User' },
+  email:String,
   username: String,
   summary: Schema.Types.Mixed,
   changedDocuments: Number,

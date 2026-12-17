@@ -1,7 +1,7 @@
 $kind: http-request
-name: post-event-photos
-method: POST
-url: '{{baseUrl}}/api/events/000000000000000000000001/photos'
+name: linkPreviousCode
+method: PUT
+url: '{{baseUrl}}/api/catalog/students/000000000000000000000001/previous-code'
 scripts:
   - type: afterResponse
     language: text/javascript

@@ -1,3 +1,4 @@
+import {checkAccess} from '../services/lecturers.js'
 import jwt from 'jsonwebtoken'
 import User, { ROLES } from '../models/User.js'
 import { forceChangeEnabled } from '../services/accounts.js'
@@ -18,11 +19,12 @@ export async function authenticate(req, res, next) {
   }
   const user = await User.findById(claims.sub)
   if (!user || !ROLES.includes(user.role) || user.isLocked || claims.version !== (user.sessionVersion ?? 0)) throw httpError(401, 'Cần đăng nhập')
+  if(req.path!=='/logout')await checkAccess(user)
   req.user = user
   next()
 }
 
 export async function requireChangedPassword(req, res, next) {
-  if (req.user.mustChangePassword && await forceChangeEnabled()) throw httpError(403, 'Cần đổi mật khẩu')
+  if (req.user.mustChangePassword && (req.user.role==='lecturer'||await forceChangeEnabled())) throw httpError(403, 'Cần đổi mật khẩu')
   next()
 }

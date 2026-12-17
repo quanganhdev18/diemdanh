@@ -4,9 +4,9 @@ import { checkedDate } from '../services/importHistory.js'
 import EventPhoto from '../models/EventPhoto.js'
 import EventArchive from '../models/EventArchive.js'
 import { registerPlans } from './plans.js'
-import { registerGallery } from './gallery.js'
+import {requirePeriod} from '../services/periodCatalog.js'
 import { Router } from 'express'
-import multer from 'multer'
+
 import mongoose from 'mongoose'
 import User from '../models/User.js'
 import Major from '../models/Major.js'
@@ -19,9 +19,9 @@ const router = Router()
 export const eventAccess = Router()
 const organizers=allowRoles('super_admin','training','department_head')
 const managers = allowRoles('super_admin', 'training')
-const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024, files: 1 } })
+
 function eventFilter(req) {
-  if (req.user.role === 'lecturer') return { $or:[{lecturer:req.user._id},{assistants:req.user._id}],assignee:{$in:req.headIds} }
+  if (req.user.role === 'lecturer') return { lecturer:req.user._id,assignee:{$in:req.headIds} }
   return req.user.role === 'department_head' ? { assignee: req.user._id } : {}
 }
 function title(value) {
@@ -36,11 +36,11 @@ async function head(id) {
 }
 router.get('/lecturers',allowRoles('department_head','super_admin','training'),async (req,res)=>{
   const filter = {role:'lecturer',isLocked:false}
-  if (req.user.role==='department_head') filter._id = {$in:await Department.distinct('lecturers',{head:req.user._id})}
-  res.json(await User.find(filter).select('username fullName').sort('username').lean())
+  if (req.user.role==='department_head') filter._id = req.query.available==='1'?{$nin:await Department.distinct('lecturers',{head:{$ne:req.user._id}})}:{$in:await Department.distinct('lecturers',{head:req.user._id})}
+  res.json(await User.find(filter).select('username fullName email').sort('username').lean())
 })
 router.get('/department-heads', managers, async (req,res) => {
-  res.json(await User.find({ role: 'department_head', isLocked: false }).select('username fullName').sort('username').lean())
+  res.json(await User.find({ role: 'department_head', isLocked: false }).select('username fullName email').sort('username').lean())
 })
 router.get('/departments', managers, async (req,res) => {
   const items=await Department.find().sort('name').lean()
@@ -72,11 +72,23 @@ async function saveDepartment(req,res) {
   res.json(item)
 }
 router.post('/departments', managers,saveDepartment)
+router.put('/departments/me/lecturers',allowRoles('department_head'),async(req,res)=>{
+  const d=await Department.findOne({head:req.user._id}).lean()
+  if(!d)throw httpError(404,'Chưa được giao ngành')
+  const ids=req.body?.lecturers
+  if(!Array.isArray(ids)||!ids.every(id=>mongoose.isObjectIdOrHexString(id))||
+    await User.countDocuments({_id:{$in:ids},role:'lecturer',isLocked:false})!==ids.length)
+    throw httpError(400,'Giảng viên không hợp lệ')
+  if(await Department.exists({_id:{$ne:d._id},lecturers:{$in:ids}}))throw httpError(409,'Giảng viên đã thuộc ngành khác')
+  if(await AcademicEvent.exists({assignee:req.user._id,lecturer:{$in:d.lecturers.filter(id=>!ids.includes(String(id)))},state:{$nin:['completed','cancelled']}}))
+    throw httpError(409,'Hãy chuyển sự kiện đang phụ trách trước')
+  res.json(await Department.findOneAndUpdate({_id:d._id,head:req.user._id},{$set:{lecturers:ids}},{returnDocument:'after'}))
+})
 router.put('/departments/:id', managers,saveDepartment)
 eventAccess.use('/events',async (req,res,next)=>{
   if(req.user.role==='lecturer'){
     req.headIds=(await Department.distinct('head',{lecturers:req.user._id})).filter(Boolean)
-    if(!['GET','HEAD'].includes(req.method) && !/^\/[^/]+\/(archives|plan|photos|photo|folders)(\/[^/]+)?$/.test(req.path)){
+    if(!['GET','HEAD'].includes(req.method) && !/^\/[^/]+\/(archives|plan|bookmark)(\/[^/]+)?$/.test(req.path)){
       return res.status(403).json({error:'Không có quyền quản lý sự kiện'})
     }
   }
@@ -84,9 +96,16 @@ eventAccess.use('/events',async (req,res,next)=>{
 })
 eventAccess.get('/events', async (req,res) => {
   const events = await AcademicEvent.find(eventFilter(req)).sort({createdAt:-1}).lean()
-  res.set('Cache-Control','private, no-store').json(events)
+  res.set('Cache-Control','private, no-store').json(events.map(e=>({...e,bookmarked:req.user.bookmarks?.some(id=>String(id)===String(e._id))??false})))
+})
+eventAccess.put('/events/:id/bookmark',async(req,res)=>{
+  if(!await AcademicEvent.exists({_id:req.params.id,...eventFilter(req)}))throw httpError(404,'Không tìm thấy sự kiện')
+  const bookmarked=req.body?.bookmarked===true
+  await User.updateOne({_id:req.user._id},{[bookmarked?'$addToSet':'$pull']:{bookmarks:req.params.id}})
+  res.json({bookmarked})
 })
 async function assignment(req){
+  if(req.body?.assistants?.length)throw httpError(400,'Chỉ chọn một giảng viên phụ trách')
   if(req.user.role!=='department_head') return {assignee:await head(req.body?.assignee)}
   const lecturer=req.body?.lecturer
   if(!mongoose.isObjectIdOrHexString(lecturer) ||
@@ -94,17 +113,15 @@ async function assignment(req){
     !await User.exists({_id:lecturer,role:'lecturer',isLocked:false})){
     throw httpError(400,'Chọn giảng viên thuộc ngành phụ trách')
   }
-  const assistants=req.body.assistants??[]
-  if(!Array.isArray(assistants)||assistants.includes(lecturer)||new Set(assistants).size!==assistants.length)
-    throw httpError(400,'Không chọn trùng giảng viên')
-  for(const id of assistants){
-    if(!mongoose.isObjectIdOrHexString(id)||!await Department.exists({head:req.user._id,lecturers:id})||
-      !await User.exists({_id:id,role:'lecturer',isLocked:false}))throw httpError(400,'Giảng viên phối hợp không thuộc ngành')
-  }
-  return {assignee:req.user._id,lecturer,assistants}
+  return {assignee:req.user._id,lecturer}
 }
-function details(body,previous={}){
+async function details(body,previous={}){
   const fields={}
+  if(body.schoolYear||body.term||!previous._id){
+    await requirePeriod(body.schoolYear,body.term)
+    Object.assign(fields,{schoolYear:body.schoolYear,term:body.term})
+  }
+  if(body.category)fields.category=title(body.category).slice(0,60)
   for(const key of ['deadline','eventDate'])if(key in body)fields[key]=body[key]?checkedDate(body[key]):''
   if('location' in body)fields.location=String(body.location).trim()
   if('state' in body){
@@ -116,11 +133,11 @@ function details(body,previous={}){
   if(deadline&&eventDate&&deadline>eventDate)throw httpError(400,'Hạn nộp sau ngày tổ chức')
   return fields
 }
-const assigned=e=>[e.assignee,e.lecturer,...(e.assistants??[])]
+const assigned=e=>[e.assignee,e.lecturer]
 router.post('/events', organizers, async (req,res) => {
   const name=title(req.body?.name)
-  const fields={createdByRole:req.user.role,name,...await assignment(req),...details(req.body),
-    folders:['Kế hoạch','Ảnh','Minh chứng'].map(name=>({name}))}
+  const fields={createdByRole:req.user.role,name,...await assignment(req),...await details(req.body),
+    folders:['Kế hoạch'].map(name=>({name}))}
   const event=await mongoose.connection.transaction(async session=>{
     const [item]=await AcademicEvent.create([fields],{session})
     await eventNotice(item,assigned(item),'Phân công mới',session)
@@ -135,11 +152,11 @@ router.patch('/events/:id', organizers, async (req,res) => {
   if(!previous)throw httpError(404,'Không tìm thấy sự kiện')
   const changed=String(previous.assignee)!==String(next.assignee)||
     (next.lecturer && String(previous.lecturer)!==next.lecturer)
-  Object.assign(next,details(req.body,previous.toObject?.()??previous))
-  if(changed)Object.assign(next,{planState:'draft',planFile:null,lecturer:next.lecturer||null,assistants:next.assistants||[],state:'planned'})
+  Object.assign(next,await details(req.body,previous.toObject?.()??previous))
+  if(changed)Object.assign(next,{planState:'draft',planFile:null,lecturer:next.lecturer||null,driveUrl:null,state:'planned'})
   if(req.body.name!==undefined)next.name=title(req.body.name)
   const update={$set:next}
-  if(changed)update.$push={log:{action:'reassign',file:previous.planFile,reason:previous.planState,at:new Date(),by:req.user.username}}
+  if(changed)update.$push={log:{action:'reassign',driveUrl:previous.driveUrl,file:previous.planFile,reason:previous.planState,at:new Date(),by:req.user.username}}
   const item=await mongoose.connection.transaction(async session=>{
     const result=await AcademicEvent.findOneAndUpdate({...filter,assignee:previous.assignee,updatedAt:previous.updatedAt},update,{returnDocument:'after',session})
     if(!result)throw httpError(409,'Sự kiện đã thay đổi')
@@ -159,20 +176,5 @@ router.delete('/events/:id',organizers,async(req,res)=>{
   })
   res.json({deleted:true})
 })
-eventAccess.get('/events/:id/photo', async (req,res) => {
-  const event = await AcademicEvent.findOne({ _id:req.params.id,...eventFilter(req) }).select('+photo')
-  if (!event?.photo) throw httpError(404,'Không tìm thấy ảnh')
-  res.set({'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}).type(event.photo.type).send(event.photo.data)
-})
-eventAccess.put('/events/:id/photo',upload.single('photo'), async (req,res) => {
-  const bytes = req.file?.buffer
-  const png = bytes?.subarray(0,8).toString('hex') === '89504e470d0a1a0a'
-  if (!png && bytes?.subarray(0,3).toString('hex') !== 'ffd8ff') throw httpError(400,'Chọn ảnh PNG hoặc JPEG')
-  const result = await AcademicEvent.updateOne({ _id:req.params.id,...eventFilter(req) },
-    { $set: { photo: { data:bytes,type:png?'image/png':'image/jpeg' }, photoUpdatedAt:new Date() } })
-  if (!result.matchedCount) throw httpError(404,'Không tìm thấy sự kiện')
-  res.status(204).end()
-})
-registerGallery(eventAccess, eventFilter)
 registerPlans(eventAccess,eventFilter)
 export default router

@@ -1,5 +1,7 @@
+export const allPeriods={schoolYear:'all',term:'all'}
+export const matchesPeriod=(item,year,term)=>year==='all'&&term==='all'||(item.schoolYear===year&&item.term===term)
 export const terms = ['Spring','Summer','Fall']
-export const period = (year,term) => year ? term+' '+year.split('-')[term==='Fall'?0:1] : term
+export const period = (year,term) => year==='all'?'Tất cả học kỳ':year ? term+' '+year.split('-')[term==='Fall'?0:1] : term
 export const rangeYear = (year,term) => {
   const start = Number(year) - (term==='Fall'?0:1)
   return start+'-'+(start+1)
@@ -32,6 +34,7 @@ export function activeBlock(p,today=vietnamDate()){
   return label==='Block 1'?'1':label==='Block 2'?'2':''
 }
 export function selectedPeriod(options,requested){
+  if(requested===periodId(allPeriods))return allPeriods
   const list=options?.periods??[]
   return list.find(p=>periodId(p)===requested)??options?.current
 }

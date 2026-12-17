@@ -5,7 +5,7 @@ import {renderToStaticMarkup} from 'react-dom/server'
 import {createServer} from 'vite'
 import {rangeYear,period} from './src/period.js'
 
-test('Một ô tải Excel/CSV cho ba mẫu, hiển thị năm theo học kỳ',async t=>{
+test('Một ô tải Excel/CSV cho hai mẫu, hiển thị năm theo học kỳ',async t=>{
   const vite=await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
   t.after(()=>vite.close())
   const {default:ImportPage}=await vite.ssrLoadModule('/src/pages/Import.jsx')
@@ -20,7 +20,7 @@ test('Một ô tải Excel/CSV cho ba mẫu, hiển thị năm theo học kỳ',
     assert.match(html,/Tự nhận diện/)
     assert.ok(html.includes(term+' '+year))
     assert.equal(html.match(/2026-2027\//g)?.length,1)
-    assert.match(html,/Block 1.*Block 2.*Môn.*Lớp môn/)
+    assert.match(html,/Block 1.*Block 2.*Mã môn.*Mã lớp/)
     assert.doesNotMatch(html,/Google Sheets|name="type"/)
   }
 })

@@ -10,15 +10,16 @@ import { Router } from 'express'
 import multer from 'multer'
 import { readSheets } from '../services/excel.js'
 import { httpError } from '../services/errors.js'
-import { detectImport, importAttendance, importClasses, importScores } from '../services/importer.js'
+import { detectImport, importAttendance, importClasses } from '../services/importer.js'
 
 const router = Router()
 const upload = multer({ defParamCharset:'utf8',storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } })
-const importers = { classes: importClasses, attendance: importAttendance, scores: importScores }
+const importers = { classes: importClasses, attendance: importAttendance }
 
 router.get('/history', async (req, res) => {
   const { type, schoolYear, term, uploadedDate } = req.query
-  const filter = {}
+  const filter = {type:{$in:Object.keys(importers)}}
+  if(type&&!Object.hasOwn(importers,type))throw httpError(400,'Loại tệp không hỗ trợ')
   if (type) filter.type = String(type)
   if (schoolYear) filter.schoolYear = String(schoolYear)
   if (term) filter.term = String(term)
@@ -32,6 +33,7 @@ router.get('/history', async (req, res) => {
 })
 
 router.post('/history/:id/undo', allowRoles('super_admin'), async (req, res) => {
+  if(!await ImportHistory.exists({_id:req.params.id,type:{$in:Object.keys(importers)}}))throw httpError(404,'Không tìm thấy lần nhập')
   res.json(await undoBatch(req.params.id, req.user.username))
 })
 

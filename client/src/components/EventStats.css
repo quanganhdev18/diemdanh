@@ -1,0 +1,43 @@
+.panel.event-stats {
+  container-type: inline-size;
+  background: radial-gradient(ellipse at top left, #edf5ff, transparent 55%), #fff;
+  color: #18324b;
+  font-variant-numeric: tabular-nums;
+}
+.event-stats-body {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  align-items: center;
+  gap: 5%;
+  max-width: 900px;
+  margin: 18px auto 6px;
+}
+.event-ring {
+  width: min(100%, 204px);
+  display: grid;
+  justify-self: center;
+  place-items: center;
+  text-align: center;
+  color: #526a82;
+  font-size: .9rem;
+}
+.event-ring > * {grid-area: 1 / 1}
+.event-ring svg {width: 100%; height: auto}
+.event-ring strong {display: block; font-size: 2.1rem; line-height: 1.2; color: #132e49}
+.event-stats ul {list-style: none; padding: 0; margin: 0; display: grid; gap: 16px}
+.event-stats li {
+  display: grid;
+  grid-template-columns: 1fr auto 4.3em;
+  align-items: center;
+  gap: 6px;
+}
+.event-stats li span {display: flex; align-items: center; gap: 9px; font-weight: 500}
+.event-stats li span::before {content: ''; flex: 0 0 10px; height: 10px; border-radius: 50%; background: var(--tone)}
+.event-stats li small {text-align: right; color: #526a82}
+.event-stats li > div {grid-column: 1 / -1; height: 6px; background: #edf2f8; border-radius: 8px}
+.event-stats li > div > div {height: 100%; background: var(--tone); border-radius: inherit}
+@container (max-width: 510px) {
+  .event-stats-body {grid-template-columns: 1fr; gap: 20px}
+  .event-ring {width: 154px}
+  .event-stats li {font-size: .88rem}
+}

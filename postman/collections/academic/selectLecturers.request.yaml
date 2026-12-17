@@ -1,7 +1,7 @@
 $kind: http-request
-name: post-event-folders
-method: POST
-url: '{{baseUrl}}/api/events/000000000000000000000001/folders'
+name: selectLecturers
+method: PUT
+url: '{{baseUrl}}/api/departments/me/lecturers'
 scripts:
   - type: afterResponse
     language: text/javascript

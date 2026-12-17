@@ -49,7 +49,10 @@
                     "fullName": {
                       "type": "string"
                     },
-                    "group": {
+                    "major": {
+                      "type": "string"
+                    },
+                    "cohort": {
                       "type": "string",
                       "nullable": true
                     }
@@ -143,7 +146,13 @@
           {
             "name": "block",
             "in": "query",
-            "schema": {"type": "integer", "enum": [1, 2]}
+            "schema": {
+              "type": "integer",
+              "enum": [
+                1,
+                2
+              ]
+            }
           },
           {
             "name": "departmentId",
@@ -213,7 +222,7 @@
     },
     "/api/events": {
       "get": {
-        "summary": "Trưởng bộ môn thấy tất cả sự kiện được giao trực tiếp, kể cả sự kiện cũ và sự kiện do Super Admin tạo",
+        "summary": "Trưởng bộ môn thấy tất cả sự kiện được giao trực tiếp, kể cả sự kiện cũ và sự kiện do Đào tạo tạo",
         "responses": {
           "200": {
             "description": "Thành công"
@@ -247,12 +256,6 @@
                   "lecturer": {
                     "type": "string"
                   },
-                  "assistants": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
                   "location": {
                     "type": "string"
                   },
@@ -263,6 +266,15 @@
                     "type": "string"
                   },
                   "state": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "schoolYear": {
+                    "type": "string"
+                  },
+                  "term": {
                     "type": "string"
                   }
                 }
@@ -309,12 +321,6 @@
                   "lecturer": {
                     "type": "string"
                   },
-                  "assistants": {
-                    "type": "array",
-                    "items": {
-                      "type": "string"
-                    }
-                  },
                   "location": {
                     "type": "string"
                   },
@@ -325,6 +331,15 @@
                     "type": "string"
                   },
                   "state": {
+                    "type": "string"
+                  },
+                  "category": {
+                    "type": "string"
+                  },
+                  "schoolYear": {
+                    "type": "string"
+                  },
+                  "term": {
                     "type": "string"
                   }
                 }
@@ -359,462 +374,6 @@
         }
       }
     },
-    "/api/events/{id}/photo": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "summary": "Xem ảnh trong phạm vi sự kiện được phép",
-        "responses": {
-          "200": {
-            "description": "Thành công"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "403": {
-            "description": "Không đủ quyền"
-          },
-          "404": {
-            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
-          }
-        }
-      },
-      "put": {
-        "summary": "Cập nhật ảnh PNG hoặc JPEG tối đa 5 MB trong phạm vi sự kiện được phép",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "photo"
-                ],
-                "properties": {
-                  "photo": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Thành công"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "403": {
-            "description": "Không đủ quyền"
-          },
-          "404": {
-            "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Xóa ảnh bìa cũ",
-        "responses": {
-          "204": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      }
-    },
-    "/api/events/{id}/gallery": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "summary": "Danh sách ảnh và thư mục sự kiện",
-        "responses": {
-          "200": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      }
-    },
-    "/api/events/{id}/folders": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "post": {
-        "summary": "Thêm thư mục",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      }
-    },
-    "/api/events/{id}/folders/{folderId}": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "folderId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "patch": {
-        "summary": "Đổi tên thư mục",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Xóa thư mục và ảnh trong thư mục",
-        "responses": {
-          "204": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Số lượng ảnh đã thay đổi"
-          }
-        },
-        "parameters": [
-          {
-            "name": "count",
-            "in": "query",
-            "description": "Số ảnh được xác nhận khi xóa",
-            "schema": {
-              "type": "integer",
-              "minimum": 0
-            }
-          }
-        ]
-      }
-    },
-    "/api/events/{id}/photos": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "post": {
-        "summary": "Tải tối đa 10 ảnh PNG hoặc JPEG, mỗi ảnh tối đa 5 MB",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "photos"
-                ],
-                "properties": {
-                  "photos": {
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "format": "binary"
-                    },
-                    "minItems": 1,
-                    "maxItems": 10
-                  },
-                  "folder": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      }
-    },
-    "/api/events/{id}/photos/{photoId}": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        },
-        {
-          "name": "photoId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string"
-          }
-        }
-      ],
-      "get": {
-        "summary": "Xem ảnh",
-        "responses": {
-          "200": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      },
-      "patch": {
-        "summary": "Đổi tên và chuyển thư mục ảnh",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "name"
-                ],
-                "properties": {
-                  "name": {
-                    "type": "string"
-                  },
-                  "folder": {
-                    "type": "string",
-                    "nullable": true
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      },
-      "put": {
-        "summary": "Thay ảnh",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "multipart/form-data": {
-              "schema": {
-                "type": "object",
-                "required": [
-                  "photo"
-                ],
-                "properties": {
-                  "photo": {
-                    "type": "string",
-                    "format": "binary"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "204": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      },
-      "delete": {
-        "summary": "Xóa ảnh",
-        "responses": {
-          "204": {
-            "description": "Thành công"
-          },
-          "400": {
-            "description": "Dữ liệu không hợp lệ"
-          },
-          "401": {
-            "description": "Cần đăng nhập"
-          },
-          "404": {
-            "description": "Không tìm thấy trong phạm vi được giao"
-          },
-          "409": {
-            "description": "Trùng tên thư mục"
-          }
-        }
-      }
-    },
     "/api/catalog/students/{id}/history": {
       "parameters": [
         {
@@ -828,7 +387,7 @@
         }
       ],
       "get": {
-        "summary": "Lịch sử học của sinh viên trong lớp được phân công",
+        "summary": "Lịch sử điểm danh theo môn của sinh viên trong lớp được phân công",
         "responses": {
           "200": {
             "description": "Thành công"
@@ -895,6 +454,9 @@
                     "type": "string"
                   },
                   "reason": {
+                    "type": "string"
+                  },
+                  "driveUrl": {
                     "type": "string"
                   }
                 }
@@ -988,78 +550,6 @@
           },
           "default": {
             "description": "Lỗi yêu cầu hoặc phân quyền"
-          }
-        }
-      }
-    },
-    "/api/catalog/standing-alerts": {
-      "get": {
-        "summary": "Cảnh báo cấp mã và ba kỳ không tham gia học",
-        "responses": {
-          "200": {"description": "Danh sách cảnh báo hiện tại"},
-          "403": {"description": "Không đủ quyền"}
-        }
-      }
-    },
-    "/api/catalog/students/{id}/status": {
-      "parameters": [
-        {
-          "name": "id",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "pattern": "^[a-fA-F0-9]{24}$"
-          }
-        }
-      ],
-      "patch": {
-        "summary": "Cập nhật trạng thái, đổi mã sau 9 kỳ hoặc cấp mã học lại sau 11 kỳ",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "standing": {
-                    "type": "string",
-                    "enum": [
-                      "active",
-                      "reserved",
-                      "voluntary",
-                      "forced"
-                    ]
-                  },
-                  "year": {
-                    "type": "integer"
-                  },
-                  "term": {
-                    "type": "string",
-                    "enum": [
-                      "Spring",
-                      "Summer",
-                      "Fall"
-                    ]
-                  },
-                  "admissionYear": {"type": "integer"},
-                  "admissionTerm": {"type": "string", "enum": ["Spring", "Summer", "Fall"]},
-                  "action": {"type": "string", "enum": ["continue", "reset"]},
-                  "newCode": {"type": "string", "pattern": "^PA[0-9]{5}$"},
-                  "confirm": {
-                    "type": "boolean"
-                  }
-                }
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Đã cập nhật"
-          },
-          "default": {
-            "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
           }
         }
       }
@@ -1181,15 +671,25 @@
         }
       ],
       "post": {
-        "summary": "Chuyển lớp và chuyên ngành theo lớp đích",
+        "summary": "Chuyển chuyên ngành hoặc chuyển mã lớp cùng môn",
         "responses": {
           "200": {
             "description": "Thành công"
           },
           "default": {
-            "description": "Lỗi yêu cầu hoặc phân quyền"
+            "description": "Lỗi dữ liệu hoặc quyền"
           }
         },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1197,7 +697,16 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "group": {
+                  "major": {
+                    "type": "string"
+                  },
+                  "cohort": {
+                    "type": "string"
+                  },
+                  "fromClass": {
+                    "type": "string"
+                  },
+                  "toClass": {
                     "type": "string"
                   },
                   "reason": {
@@ -1316,6 +825,230 @@
             }
           }
         }
+      }
+    },
+    "/api/attendance/{id}": {
+      "patch": {
+        "summary": "Lý do vắng, khôi phục hoặc bù một buổi",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi dữ liệu hoặc quyền"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "date": {
+                    "type": "string"
+                  },
+                  "shift": {
+                    "type": "integer"
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "reason",
+                      "restore",
+                      "makeup"
+                    ]
+                  },
+                  "reason": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/events/{id}/bookmark": {
+      "put": {
+        "summary": "Đánh dấu riêng",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi dữ liệu hoặc quyền"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "saved": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/teachers": {
+      "post": {
+        "summary": "Tạo giảng viên và trả mật khẩu tạm một lần",
+        "responses": {
+          "201": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi dữ liệu hoặc quyền"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "fullName": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/departments/me/lecturers": {
+      "put": {
+        "summary": "Chọn giảng viên của ngành",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "default": {
+            "description": "Lỗi dữ liệu hoặc quyền"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "lecturers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/catalog/students/{id}/previous-code": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "put": {
+        "summary": "Liên kết mã sinh viên cũ",
+        "operationId": "linkPreviousCode",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "example": "PA12345"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Đã cập nhật"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "409": {
+            "description": "Liên kết không hợp lệ"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Gỡ liên kết mã sinh viên cũ",
+        "operationId": "unlinkPreviousCode",
+        "responses": {
+          "204": {
+            "description": "Đã cập nhật"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "409": {
+            "description": "Liên kết không hợp lệ"
+          }
+        },
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "PA12345"
+            }
+          }
+        ]
       }
     }
   }

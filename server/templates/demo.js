@@ -13,10 +13,7 @@ export function demoData() {
     {_id:id('major'),name:'Lập trình web',classPrefixes:['WD']},
     {_id:id('major/2'),name:'Ứng dụng phần mềm',classPrefixes:['UD']},
   ]
-  const groups = [
-    {_id:id('group'),code:'WD20301',major:majors[0]._id},
-    {_id:id('group/2'),code:'UD21302',major:majors[1]._id},
-  ]
+  const groups = []
   const departments = [
     {_id:id('department/0'),name:'CNTT',majors:majors.map(m=>m._id)},
     {_id:id('department/1'),name:'TKĐH',majors:[]},
@@ -34,22 +31,22 @@ export function demoData() {
   }))
   const students = Array.from({length:7},(_,i)=>({
     _id:id('student/'+i), code:'PA'+(99001+i), fullName:'Sinh viên mẫu '+String(i+1).padStart(2,'0'),
-    group:groups[i===2||i===6?1:0]._id,
+    major:majors[i===2||i===6?1:0]._id,cohort:i===2||i===6?'K21':'K20',
   }))
-  function enrollment(student,course,pattern,componentScore=null,examScore=null) {
+  function enrollment(student,course,pattern) {
     const statuses = {P:'present', A:'absent', M:'makeup'}
     const attendance = [...pattern].map((symbol,index)=>({
       date:new Date(classes[course].startDate.getTime()+(7*Math.floor(index/3)+2*(index%3))*86400000),
       shift:1, status:statuses[symbol],
     }))
     return { _id:id('enrollment/'+student+'/'+course), student:students[student]._id,
-      class:classes[course]._id, attendance, componentScore, examScore }
+      class:classes[course]._id, attendance }
   }
   const enrollments = [
     enrollment(0,0,'PMP'), enrollment(1,0,'PAP'), enrollment(2,1,'PPAA'),
     enrollment(3,0,'AAPPPPPPP'), enrollment(3,1,'AAAAPPPPPPPPPPPPPP'),
-    enrollment(4,0,'PPPPPPPPP',8,7), enrollment(5,0,'PPPPPPPPP',7,4),
-    enrollment(6,1,'P'.repeat(18),4,null),
+    enrollment(4,0,'PPPPPPPPP'), enrollment(5,0,'PPPPPPPPP'),
+    enrollment(6,1,'P'.repeat(18)),
   ]
   return { departments, majors, groups, subjects, classes, students, enrollments }
 }

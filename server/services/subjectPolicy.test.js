@@ -3,8 +3,8 @@ import assert from 'node:assert/strict'
 import {checkPolicy,planPolicyChange} from './subjectPolicy.js'
 import {attendancePolicy,evaluateSubject,STATUS} from '../rules/status.js'
 
-const policy={totalSessions:15,maxAbsences:4,makeupLimit:0}
-test('Ba số bắt buộc, cho phép 0 buổi bù và 0 buổi vắng',()=>{
+const policy={totalSessions:15,maxAbsences:4,makeupLimit:1}
+test('Một lượt bù, cho phép 0 buổi vắng',()=>{
   checkPolicy({...policy,maxAbsences:0})
   for(const bad of [{totalSessions:0},{totalSessions:1.5},{makeupLimit:undefined},{maxAbsences:-1},{maxAbsences:16}]){
     assert.throws(()=>checkPolicy({...policy,...bad}),{status:400})
@@ -16,7 +16,7 @@ test('Môn 15 buổi, hai lần vắng liên tiếp hoặc chạm giới hạn m
   assert.equal(status('AAP'),STATUS.STUDYING)
   assert.equal(status('APAPA'),STATUS.STUDYING)
   assert.equal(status('APAPAPA'),STATUS.AT_RISK)
-  assert.equal(status('APAPAPAPA'),STATUS.BANNED)
+  assert.equal(status('APAPAPAPA'),STATUS.FAILED)
   assert.equal(evaluateSubject({...policy,maxAbsences:0}).status,STATUS.STUDYING)
 })
 test('Lớp hoàn thành giữ quy định, lớp đang học không mất buổi đã nhập',()=>{

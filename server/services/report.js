@@ -1,3 +1,4 @@
+import {isAllPeriods} from '../rules/period.js'
 import Department from '../models/Department.js'
 import CourseClass from '../models/CourseClass.js'
 import Enrollment from '../models/Enrollment.js'
@@ -16,7 +17,7 @@ export async function semesterRows(query, scope, session=null) {
     const q=model.find(filter)
     return (session?q.session(session):q).lean()
   }
-  const classes=await load(CourseClass,{schoolYear:String(schoolYear),term:String(term)})
+  const classes=await load(CourseClass,isAllPeriods(query)?{}:{schoolYear:String(schoolYear),term:String(term)})
   const filter={class:{$in:classes.map(c=>c._id)}}
   const own=new Set(), taught=new Set(scope?.classes._id.$in.map(String))
   if(scope){
@@ -34,10 +35,8 @@ export async function semesterRows(query, scope, session=null) {
     rows=rows.filter(r=>taught.has(r.classId)||(scope.head&&own.has(r.studentId)))
     for(const r of rows){
       r.profileAllowed=own.has(r.studentId)
-      if(!scope.head || !r.profileAllowed){
-        if(r.dropoutReason)r.dropoutReason=r.failedByAttendance?'Trượt điểm danh nhiều môn trong kỳ':''
-        if(!r.profileAllowed){r.componentScore=null;r.examScore=null;r.finalScore=null;r.sessions=[]}
-      }
+      r.canMakeup=!scope.head&&taught.has(r.classId)
+      if(!r.profileAllowed){r.sessions=[];r.details=[];r.corrections=[]}
     }
   }
   if(query.departmentId){
@@ -45,7 +44,5 @@ export async function semesterRows(query, scope, session=null) {
     const ids=new Set(division?.majors.map(String))
     rows=rows.filter(r=>ids.has(r.majorId))
   }
-  const result=filterRows(rows,query)
-  const flagged=new Set(result.filter(r=>r.dropoutReason).map(r=>r.studentId))
-  return result.map(r=>({...r,dropout:flagged.has(r.studentId)}))
+  return filterRows(rows,query)
 }

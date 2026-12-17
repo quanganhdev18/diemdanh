@@ -1,48 +1,40 @@
+import {createLecturer,teacherAccess} from '../services/lecturers.js'
+import User from '../models/User.js'
+import Teacher from '../models/Teacher.js'
+import Major from '../models/Major.js'
 import {requirePeriod} from '../services/periodCatalog.js'
 import CourseClass from '../models/CourseClass.js'
 import {checkPolicy,updateSubject} from '../services/subjectPolicy.js'
 import {attendancePolicy} from '../rules/status.js'
-import {calendar,transfer,subjectFields,protectGroup} from '../services/academicChanges.js'
+import {transfer,subjectFields,protectGroup} from '../services/academicChanges.js'
 import Subject from '../models/Subject.js'
-import {studyProgress} from '../services/studyProgress.js'
 import {transaction} from '../services/importHistory.js'
-import { standingUpdate,withStanding,inputPeriod } from '../rules/standing.js'
 import { Router } from 'express'
-import { studentHistory } from '../services/studentHistory.js'
-import Student from '../models/Student.js'
+import { studentHistory,changePreviousCode } from '../services/studentHistory.js'
+import Student,{studentView,studentStatuses} from '../models/Student.js'
 import { allowRoles } from '../middleware/role.js'
 import { getResource, pickFields, removeItem } from '../services/catalog.js'
 import { httpError } from '../services/errors.js'
 
 const router = Router()
-function studentView(student,now,scope,progress){
-  const result=withStanding(student,now,progress.get(String(student._id)))
-  delete result.usedCodes
-  if(scope){
-    delete result.codeHistory
-    delete result.debts
-    delete result.moves
-    delete result.statusHistory
-    delete result.loginCode
-  }
-  return result
+function catalogInput(model,body){
+  const fields=pickFields(model,body)
+  if(model===Student && 'studentStatus' in fields &&
+    (typeof fields.studentStatus!=='string'||!Object.hasOwn(studentStatuses,fields.studentStatus)))
+    throw httpError(400,'Trạng thái sinh viên không hợp lệ')
+  return fields
+}
+
+async function checkClass(fields){
+  const subject=await Subject.findById(fields.subject)
+  if(!subject||!String(fields.name).toUpperCase().startsWith(subject.code+'.')||!/^\d{2}$/.test(String(fields.name).slice(subject.code.length+1)))
+    throw httpError(400,'Mã lớp phải khớp mã môn, ví dụ COM1031.01')
+  if(fields.interCampus&&!String(fields.partnerCampus||'').trim())throw httpError(400,'Nhập cơ sở phối hợp')
 }
 const escapeRegex = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 // GET /api/catalog/classes?q=COM&term=Fall&page=1
 router.get('/students/:id/history',allowRoles('lecturer','department_head','super_admin','training'),studentHistory)
-router.get('/standing-alerts',allowRoles('super_admin','training'),async(req,res)=>{
-  const {now}=await calendar()
-  const students=await Student.find({standing:{$nin:['forced','voluntary']}},
-    'code fullName admission standing resetBefore leaveStart statusHistory codeHistory').lean()
-  const progress=await studyProgress(students)
-  const alerts=[]
-  for(const student of students){
-    const {leaveWarning}=withStanding(student,now,progress.get(String(student._id)))
-    if(leaveWarning)alerts.push({_id:student._id,code:student.code,fullName:student.fullName,leaveWarning})
-  }
-  res.json(alerts)
-})
 router.get('/:resource', async (req, res) => {
   if (req.scope && req.params.resource!=='students') throw httpError(403,'Không đủ quyền')
   const { model, search } = getResource(req.params.resource)
@@ -53,64 +45,43 @@ router.get('/:resource', async (req, res) => {
     delete searchFilter.major
   }
   const filter = req.scope ? { $and: [req.scope[req.params.resource], searchFilter] } : searchFilter
-  const keys=model===Student&&!req.scope?[...search,'codeHistory.from']:search
-  if(q)(filter.$and??=[]).push({$or:keys.map(f=>({[f]:new RegExp(escapeRegex(String(q)),'i')}))})
+  if(q)(filter.$and??=[]).push({$or:search.map(f=>({[f]:new RegExp(escapeRegex(String(q)),'i')}))})
   const size = Math.min(Math.max(Number(limit) || 20, 1), 200)
   const skip = (Math.max(Number(page) || 1, 1) - 1) * size
   const [items, total] = await Promise.all([
     model.find(filter).sort({ [search[0]]: 1 }).skip(skip).limit(size).lean(),
     model.countDocuments(filter),
   ])
-  const now=model===Student?(await calendar()).now:null
-  const progress=model===Student?await studyProgress(items):null
-  res.json({items:model===Student?items.map(s=>studentView(s,now,req.scope,progress)):model===Subject?items.map(s=>({...s,...attendancePolicy(s)})):items,total})
+  if(model===Teacher){
+    const active=await teacherAccess(items.map(t=>t.user).filter(Boolean))
+    const enabled=new Set((await User.distinct('_id',{_id:{$in:items.map(t=>t.user).filter(Boolean)},isLocked:false,role:'lecturer'})).map(String))
+    for(const item of items)item.activity=enabled.has(String(item.user))&&active.get(String(item.user))||'inactive'
+  }
+  res.json({items:model===Student?items.map(s=>studentView(s,req.scope)):model===Subject?items.map(s=>({...s,...attendancePolicy(s)})):items,total})
 })
 
 router.get('/students/:id', async (req, res) => {
   const student = await (req.scope ? Student.findOne({ $and:[{_id:req.params.id},req.scope.students] }) : Student.findById(req.params.id)).lean()
   if (!student) throw httpError(404, 'Không tìm thấy sinh viên')
-  res.json(studentView(student,(await calendar()).now,req.scope,await studyProgress([student])))
+  res.json(studentView(student,req.scope))
 })
 
 router.use(allowRoles('super_admin', 'training'))
 
 router.post('/students/:id/transfer',transfer)
-router.patch('/students/:id/status',async(req,res)=>{
-  const body=req.body??{}
-  const {now}=await calendar()
-  const result=await transaction(async session=>{
-    const query=Student.findById(req.params.id)
-    const student=await (session?query.session(session):query).lean()
-    if(!student)throw httpError(404,'Không tìm thấy sinh viên')
-    const progress=await studyProgress([student],session)
-    const records=progress.get(String(student._id))
-    const update=standingUpdate(student,body,now,records)
-    const audit={by:req.user.username,at:new Date(),from:student.standing||'active',to:update.standing,
-      reset:body.action==='reset',start:student.leaveStart,period:now}
-    const changes={$set:update,$push:{statusHistory:audit}}
-    if(update.code){
-      if(await Student.exists({$or:[{code:update.code},{'codeHistory.from':update.code}]}).session(session))
-        throw httpError(409,'Mã sinh viên đã được sử dụng')
-      changes.$push.codeHistory={from:student.code,to:update.code,action:body.action,period:now,by:audit.by,at:audit.at}
-      changes.$addToSet={usedCodes:{$each:[student.code,update.code]}}
-    }
-    const updated=await Student.findOneAndUpdate({_id:student._id,updatedAt:student.updatedAt},
-      changes,{session,runValidators:true,returnDocument:'after'}).lean()
-    if(!updated)throw httpError(409,'Hồ sơ đã thay đổi. Vui lòng tải lại.')
-    return studentView(updated,now,null,progress)
-  })
-  res.json(result)
-})
+router.put('/students/:id/previous-code',changePreviousCode)
+router.delete('/students/:id/previous-code',changePreviousCode)
 
 router.post('/:resource', async (req, res) => {
   const { model } = getResource(req.params.resource)
-  const fields=pickFields(model,req.body)
+  const fields=catalogInput(model,req.body)
+  if(model===Teacher)return res.status(201).set('Cache-Control','no-store').json(await createLecturer(req.body))
   if(model===Student){
-    fields.admission=inputPeriod(req.body.admissionYear,req.body.admissionTerm,(await calendar()).now)
-    if(await Student.exists({'codeHistory.from':String(fields.code).toUpperCase()}))throw httpError(409,'Mã sinh viên cũ đã được sử dụng')
+    if(!fields.cohort||!fields.major||!await Major.exists({_id:fields.major}))throw httpError(400,'Chọn khóa và chuyên ngành')
+    if(await Student.exists({usedCodes:String(fields.code).toUpperCase()}))throw httpError(409,'Mã sinh viên cũ đã được sử dụng')
   }
-  if(model===CourseClass)await requirePeriod(fields.schoolYear,fields.term)
-  if(model===Subject)checkPolicy(fields)
+  if(model===CourseClass){await requirePeriod(fields.schoolYear,fields.term);await checkClass(fields)}
+  if(model===Subject){fields.makeupLimit=1;checkPolicy(fields)}
   res.status(201).json(await model.create(model===Subject?await subjectFields(fields):fields))
 })
 
@@ -118,14 +89,26 @@ router.patch('/:resource/:id', async (req, res) => {
   const { model } = getResource(req.params.resource)
   const doc = await model.findById(req.params.id)
   if (!doc) throw httpError(404, 'Không tìm thấy')
+  if(model===Teacher){
+    if(!doc.user)return res.set('Cache-Control','no-store').json(await createLecturer(req.body,doc._id))
+    if((req.body.email||'')!==(doc.email||''))throw httpError(409,'Email đăng nhập đã được liên kết')
+    const fullName=String(req.body.fullName||'').trim()
+    if(!fullName)throw httpError(400,'Nhập họ tên giảng viên')
+    return res.json(await transaction(async session=>{
+      await User.updateOne({_id:doc.user,role:'lecturer'},{$set:{fullName}},{session})
+      doc.fullName=fullName
+      return doc.save({session})
+    }))
+  }
   if(model===Student && req.body.code!==undefined && req.body.code!==doc.code)
-    throw httpError(409,'Chỉ đổi mã qua chức năng xác nhận trong hồ sơ')
-  const fields=await protectGroup(model,doc,pickFields(model,req.body))
+    throw httpError(409,'Không thể sửa mã sinh viên')
+  const fields=await protectGroup(model,doc,catalogInput(model,req.body))
   if(model===CourseClass){
+    await checkClass({...doc.toObject(),...fields})
     const {schoolYear=doc.schoolYear,term=doc.term}=fields
     if(schoolYear!==doc.schoolYear||term!==doc.term)await requirePeriod(schoolYear,term)
   }
-  if(model===Subject)return res.json(await updateSubject(doc,fields,req.body.confirmPolicy===true))
+  if(model===Subject){fields.makeupLimit=1;return res.json(await updateSubject(doc,fields,req.body.confirmPolicy===true))}
   doc.set(fields)
   res.json(await doc.save())
 })

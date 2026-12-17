@@ -1,3 +1,4 @@
+import {schoolEmail} from '../services/lecturers.js'
 import { Router } from 'express'
 import Teacher from '../models/Teacher.js'
 import Department from '../models/Department.js'
@@ -9,7 +10,7 @@ const router = Router()
 
 function accountFields(body) {
   const fields = {}
-  for (const key of ['username', 'fullName', 'role', 'isLocked']) {
+  for (const key of ['email','username', 'fullName', 'role', 'isLocked']) {
     if (!Object.hasOwn(body, key)) continue
     const value = body[key]
     if (key === 'isLocked' ? typeof value !== 'boolean' : typeof value !== 'string') {
@@ -17,6 +18,8 @@ function accountFields(body) {
     }
     fields[key] = value
   }
+  if(fields.email)fields.email=schoolEmail(fields.email)
+  else delete fields.email
   if ('role' in fields && !ROLES.includes(fields.role)) throw httpError(400, 'Vai trò không hợp lệ')
   return fields
 }
@@ -26,16 +29,7 @@ router.post('/', async (req, res) => {
   const fields = accountFields(req.body ?? {})
   const passwordHash = await hashPassword(req.body?.password)
   if(fields.role!=='lecturer')return res.status(201).json(publicUser(await User.create({...fields,passwordHash})))
-  const result=await accountTransaction(async session=>{
-    const [user]=await User.create([{...fields,passwordHash}],{session})
-    const filter=req.body.teacher?{_id:req.body.teacher}:{username:user.username}
-    const teacher=await Teacher.findOneAndUpdate({...filter,user:{$exists:false}},
-      {$set:{user:user._id},$setOnInsert:{fullName:user.fullName}},
-      {session,upsert:!req.body.teacher,returnDocument:'after'})
-    if(!teacher)throw httpError(409,'Hồ sơ đã liên kết hoặc không tồn tại')
-    return publicUser(user)
-  })
-  res.status(201).json(result)
+  throw httpError(400,'Tạo tài khoản tại mục Giảng viên')
 })
 
 async function modifyAccount(req, remove) {
@@ -46,22 +40,19 @@ async function modifyAccount(req, remove) {
     if (actor.role !== 'super_admin') throw httpError(403, 'Không đủ quyền')
     const user = await User.findById(req.params.id).session(session)
     if (!user || !ROLES.includes(user.role)) throw httpError(404, 'Không tìm thấy tài khoản')
+    if(!remove && ((fields.role==='lecturer'&&user.role!=='lecturer')||(user.role==='lecturer'&&((fields.username&&fields.username!==user.username)||(fields.email&&fields.email!==user.email)))))throw httpError(409,'Quản lý thông tin giảng viên trong danh mục Giảng viên')
     if(remove||(fields.role && fields.role!==user.role)){
       if(['lecturer','department_head'].includes(user.role)&&await Department.exists({$or:[{head:user._id},{lecturers:user._id}]}).session(session))
         throw httpError(409,'Cần bỏ phân công ngành trước')
       if(user.role==='lecturer')await Teacher.updateOne({user:user._id},{$unset:{user:1}},{session})
     }
-    if(!remove && fields.role==='lecturer' && (req.body.teacher||user.role!=='lecturer')){
-      const target=req.body.teacher?{_id:req.body.teacher}:{username:fields.username||user.username}
-      const teacher=await Teacher.findOneAndUpdate({...target,$or:[{user:{$exists:false}},{user:user._id}]},{$set:{user:user._id}},
-        {session,upsert:!req.body.teacher,returnDocument:'after'})
-      if(!teacher)throw httpError(409,'Không liên kết được hồ sơ')
-    }
+    if(!remove&&user.role==='lecturer'&&fields.fullName&&(!fields.role||fields.role==='lecturer'))
+      await Teacher.updateOne({user:user._id},{$set:{fullName:fields.fullName}},{session})
     const wasActiveAdmin = user.role === 'super_admin' && !user.isLocked
     user.set(fields)
     if (wasActiveAdmin && (remove || user.role !== 'super_admin' || user.isLocked)) {
       const other = await User.exists({ _id: { $ne: user._id }, role: 'super_admin', isLocked: { $ne: true } }).session(session)
-      if (!other) throw httpError(409, 'Cần giữ ít nhất một super admin đang hoạt động')
+      if (!other) throw httpError(409, 'Cần giữ ít nhất một Đào tạo đang hoạt động')
     }
     if (remove) return user.deleteOne({ session })
     if (user.isModified('isLocked')) user.$inc('sessionVersion', 1)

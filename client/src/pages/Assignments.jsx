@@ -1,4 +1,8 @@
-import EventGallery from '../components/EventGallery'
+import EventStats from '../components/EventStats'
+import EventPlan from '../components/EventPlan'
+import LecturerPicker from '../components/LecturerPicker'
+import {period,periodId} from '../period'
+const colors={Seminar:'#2563a8',Workshop:'#7c3ca6','Ngoại khóa':'#047857','Khác':'#a34b08'}
 import { useEffect, useState } from 'react'
 import { api, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
@@ -28,11 +32,15 @@ export default function Assignments({ departments = false }) {
   const head = user.role==='department_head'
   const manage = canWrite || (head && !departments)
   const lecturers = useLoad(manage ? '/lecturers' : null,version)
+  const available=useLoad(head&&edit?.team?'/lecturers?available=1':null,version)
+  const [saved,setSaved]=useState(false)
+  const [semester,setSemester]=useState('')
+  const events=list.data?.filter(e=>!semester||periodId(e)===semester)||[]
   const heads = useLoad(canWrite ? '/department-heads' : null,version)
   const states={planned:'Chưa tổ chức',ongoing:'Đang tổ chức',completed:'Hoàn thành',cancelled:'Đã hủy'}
   const plans={draft:'Chưa gửi',pending:'Chờ duyệt',returned:'Trả lại',approved:'Đã duyệt'}
   const priority=item=>head?item.planState==='pending':user.role==='lecturer'&&item.lecturer===user._id&&['draft','returned'].includes(item.planState||'draft')
-  const rows=list.data?.filter(item=>!filter||(item.planState||'draft')===filter).sort((a,b)=>Number(priority(b))-Number(priority(a)))
+  const rows=events.filter(item=>(!saved||item.bookmarked)&&(!filter||(item.planState||'draft')===filter)).sort((a,b)=>Number(priority(b))-Number(priority(a)))
   const label = departments ? 'Ngành' : manage ? 'Sự kiện' : 'Sự kiện được giao'
   async function send(path,method,body) {
     setError(''); setBusy(true)
@@ -43,9 +51,10 @@ export default function Assignments({ departments = false }) {
     e.preventDefault()
     const form = new FormData(e.currentTarget)
     const body = Object.fromEntries(form)
-    if(head)body.assistants=form.getAll('assistants')
+    if(edit.team)return send('/departments/me/lecturers','PUT',{lecturers:form.getAll('lecturers')})
+    if(!departments)[body.schoolYear,body.term]=body.period.split('/')
     if(edit._id && !departments && ((head && edit.lecturer!==body.lecturer)||(!head&&edit.assignee!==body.assignee)) &&
-      edit.planFile && !window.confirm('Đổi người phụ trách sẽ yêu cầu gửi duyệt lại. Lịch sử cũ được giữ. Tiếp tục?'))return
+      (edit.planFile||edit.driveUrl) && !window.confirm('Đổi người phụ trách sẽ yêu cầu gửi duyệt lại. Lịch sử cũ được giữ. Tiếp tục?'))return
     if(departments) {body.majors = form.getAll('majors');body.lecturers=form.getAll('lecturers')}
     send(base+(edit._id?'/'+edit._id:''),edit._id?(departments?'PUT':'PATCH'):'POST',body)
   }
@@ -56,41 +65,48 @@ export default function Assignments({ departments = false }) {
   }
   return <><div className="page-head"><h1>{label}</h1>
     {!canWrite && <button disabled={list.loading || busy} onClick={()=>setVersion(v=>v+1)}>Làm mới</button>}
+    {head&&<button disabled={!lecturers.data} onClick={()=>setEdit({team:true})}>Giảng viên trong ngành</button>}
     {manage && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm {label.toLowerCase()}</button>}</div>
     {(list.error || heads.error || (!edit && error)) && <p role="alert">{list.error || heads.error || error}</p>}
+    {!departments&&<div className="filters"><label>Học kỳ<select value={semester} onChange={e=>setSemester(e.target.value)}><option value="">Tất cả học kỳ</option>
+      {options.periods.map(p=><option key={periodId(p)} value={periodId(p)}>{period(p.schoolYear,p.term)}</option>)}</select></label>
+      <button aria-pressed={saved} onClick={()=>setSaved(!saved)}>{saved?'★ Chỉ mục đã lưu':'☆ Lọc đã lưu'}</button></div>}
+    {head&&!departments&&!list.loading&&!list.error&&<EventStats events={rows} states={states}/>}
     {!departments&&<div className="tabs"><button aria-pressed={!filter} onClick={()=>setFilter('')}>Tất cả</button>
-      {Object.entries(plans).map(([key,name])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{name} ({list.data?.filter(r=>(r.planState||'draft')===key).length||0})</button>)}</div>}
+      {Object.entries(plans).map(([key,name])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{name} ({events.filter(r=>(r.planState||'draft')===key).length||0})</button>)}</div>}
     {list.loading && <p>Đang tải…</p>}{rows?.length===0 && <p className="empty">Chưa có {label.toLowerCase()}</p>}
     {rows?.map(item=><section className="panel" key={item._id}><div className="page-head"><h2>{item.name}</h2>
+    {!departments&&<><span style={{background:colors[item.category]||colors['Khác'],color:'white',borderRadius:16,padding:'4px 12px'}}>{item.category||'Khác'}</span>
+    <b>{item.term&&period(item.schoolYear,item.term)} · {plans[item.planState||'draft']}</b>
+    <button aria-pressed={!!item.bookmarked} disabled={busy} onClick={()=>send('/events/'+item._id+'/bookmark','PUT',{bookmarked:!item.bookmarked})}>{item.bookmarked?'★ Đã lưu':'☆ Lưu'}</button></>}
     {manage && <button onClick={()=>{setError('');setEdit(item)}}>Sửa và phân công</button>}</div>
     {user.role!=='lecturer'&&<p>Trưởng bộ môn · {canWrite?person(departments?item.head:item.assignee):user.fullName||user.username}</p>}
     {!departments&&<>
       <p>{[states[item.state||'planned'],item.location,item.eventDate&&'Ngày tổ chức '+item.eventDate,item.deadline&&'Hạn nộp '+item.deadline].filter(Boolean).join(' · ')}</p>
-      {user.role==='lecturer'&&<p>{item.lecturer===user._id?'Giảng viên chính':'Giảng viên phối hợp'}</p>}
       {manage&&<button disabled={busy} onClick={()=>window.confirm('Xóa sự kiện chưa có hồ sơ?')&&send(base+'/'+item._id,'DELETE')}>Xóa sự kiện</button>}
-      {manage&&item.assistants?.length>0&&<p>Phối hợp · {lecturers.data?.filter(l=>item.assistants.includes(l._id)).map(l=>l.username).join(', ')}</p>}
     </>}
     {!departments && manage && <p>Giảng viên chính · {lecturers.data?.find(l=>l._id===item.lecturer)?.username || 'Chưa phân công'}</p>}
     {departments && <p>Giảng viên · {lecturers.data?.filter(l=>item.lecturers?.includes(l._id)).map(l=>l.fullName||l.username).join(', ')||'—'}</p>}
     {departments ? <p>Chuyên ngành · {options.majors.filter(m=>item.majors.includes(m._id)).map(m=>m.name).join(', ') || '—'}</p> :
-      <EventGallery user={user} event={item} version={version} refresh={()=>setVersion(v=>v+1)}/>}</section>)}
-    {edit && <Modal title={edit._id?'Sửa và phân công':'Thêm '+label.toLowerCase()} close={()=>setEdit(null)}><form onSubmit={save}>
+      <EventPlan user={user} event={item} version={version} refresh={()=>setVersion(v=>v+1)}/>}</section>)}
+    {edit?.team&&<Modal title="Giảng viên trong ngành" close={()=>setEdit(null)}><form onSubmit={save}>
+      <LecturerPicker items={available.data} initial={lecturers.data?.map(l=>l._id)}/>
+      {(available.error||error)&&<p role="alert">{available.error||error}</p>}
+      <button disabled={!available.data||busy}>Lưu</button></form></Modal>}
+    {edit && !edit.team && <Modal title={edit._id?'Sửa và phân công':'Thêm '+label.toLowerCase()} close={()=>setEdit(null)}><form onSubmit={save}>
       <label>Tên {departments&&edit.code==='CB'?'bộ môn':label.toLowerCase()}<input name="name" required defaultValue={edit.name}/></label>
       {!departments&&<>
+        <label>Học kỳ<select name="period" required defaultValue={periodId(edit.term?edit:options.current)}><option value="">Chọn học kỳ</option>{options.periods.map(p=><option key={periodId(p)} value={periodId(p)}>{period(p.schoolYear,p.term)}</option>)}</select></label>
+        <label>Loại sự kiện<select name="category" defaultValue={edit.category||'Khác'}>{Object.keys(colors).map(k=><option key={k}>{k}</option>)}</select></label>
         <label>Ngày tổ chức<input type="date" name="eventDate" defaultValue={edit.eventDate}/></label>
         <label>Hạn gửi kế hoạch<input type="date" name="deadline" defaultValue={edit.deadline}/></label>
         <label>Địa điểm<input name="location" defaultValue={edit.location}/></label>
         <label>Trạng thái tổ chức<select name="state" defaultValue={edit.state||'planned'}>{Object.entries(states).map(([k,n])=>
           <option key={k} value={k} disabled={['ongoing','completed'].includes(k)&&edit.planState!=='approved'}>{n}</option>)}</select></label>
       </>}
-      {head ? <label>Giảng viên chính<select name="lecturer" required defaultValue={edit.lecturer||''}>
-        <option value="">Chọn giảng viên</option>{lecturers.data?.map(l=><option key={l._id} value={l._id}>{l.fullName||l.username}</option>)}
-      </select>{lecturers.error}</label> : <label>Trưởng bộ môn<select name={departments?'head':'assignee'} required={!departments} defaultValue={edit.head || edit.assignee || ''}>
+      {head ? <LecturerPicker items={lecturers.data} single initial={[edit.lecturer]}/> : <label>Trưởng bộ môn<select name={departments?'head':'assignee'} required={!departments} defaultValue={edit.head || edit.assignee || ''}>
       <option value="">{departments?'Chưa phân công':'Chọn người phụ trách'}</option>{heads.data?.map(h=><option key={h._id} value={h._id}>{[h.fullName,h.username].filter(Boolean).join(' · ')}</option>)}</select></label>}
-      {head&&<fieldset><legend>Giảng viên phối hợp</legend>{lecturers.data?.map(l=><label key={l._id} className="switch">
-        <input type="checkbox" value={l._id} name="assistants" defaultChecked={edit.assistants?.includes(l._id)}/>{l.fullName||l.username}</label>)}</fieldset>}
-      {departments && <fieldset><legend>Giảng viên</legend>{lecturers.data?.map(l=><label className="switch" key={l._id}>
-        <input type="checkbox" name="lecturers" value={l._id} defaultChecked={edit.lecturers?.includes(l._id)}/>{l.fullName||l.username}</label>)}{lecturers.error||(!lecturers.data?.length && 'Chưa có tài khoản giảng viên')}</fieldset>}
+      {departments&&<LecturerPicker items={lecturers.data} initial={edit.lecturers}/>}
       {departments && <fieldset><legend>Chuyên ngành</legend>{options.majors.map(m=><label className="switch" key={m._id}>
       <input name="majors" type="checkbox" value={m._id} defaultChecked={edit.majors?.includes(m._id)}/>{m.name}</label>)}</fieldset>}
       {error && <p role="alert">{error}</p>}<button className="primary" disabled={busy || (departments && !lecturers.data)}>Lưu</button></form></Modal>}</>

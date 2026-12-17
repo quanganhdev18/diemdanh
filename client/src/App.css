@@ -15,3 +15,12 @@ input,select{color:#243447;border:1px solid #bdcddd;background:white;border-radi
   .event-header .brand-line {width:100%}
   .event-header .event-user {margin:0 auto 0 0;text-align:left}
 }
+
+dialog.notice-aside{margin:0 0 0 auto;width:min(560px,100vw);height:100dvh;max-height:100dvh;max-width:100vw;border-radius:14px 0 0 14px;overflow:auto}
+.notice-aside .panel{padding:12px}
+.notice-aside table{min-width:0;white-space:normal}
+.notice-aside td{white-space:normal;overflow-wrap:anywhere}
+.notice-aside header{position:sticky;top:0;background:white;z-index:1}
+.panel progress{accent-color:#1264a3}
+.panel details{margin-top:12px}
+.panel summary{cursor:pointer;color:#165c91}

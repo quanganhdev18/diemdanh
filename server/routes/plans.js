@@ -21,6 +21,7 @@ export function registerPlans(router,eventFilter) {
   const root='/events/:id'
   const scope=req=>({_id:req.params.id,...eventFilter(req)})
   router.post(root+'/archives',upload.single('archive'),async(req,res)=>{
+    if(req.user.role!=='lecturer')throw httpError(403,'Chỉ giảng viên phụ trách được nộp')
     const name=req.file?.originalname?.split(/[\\/]/).pop()
     if (!name || name.length>180 || !/\.zip$/i.test(name) || !validZip(req.file.buffer)) {
       throw httpError(400,'Cần tệp ZIP có nội dung, tối đa 10 MB')
@@ -53,8 +54,11 @@ export function registerPlans(router,eventFilter) {
     res.json({deleted:true})
   })
   router.post(root+'/plan',async(req,res)=>{
-    const {action,fileId}=req.body??{}
-    if(!mongoose.isObjectIdOrHexString(fileId)) throw httpError(400,'Chọn tệp kế hoạch')
+    const {action,fileId=null}=req.body??{}
+    const driveUrl=String(req.body?.driveUrl??'').trim()||null
+    if(Boolean(fileId)===Boolean(driveUrl) || (fileId&&!mongoose.isObjectIdOrHexString(fileId)) ||
+      (driveUrl&&(!/^https:\/\/drive\.google\.com\/[^\s]+$/i.test(driveUrl)||driveUrl.length>2048)))
+      throw httpError(400,'Chọn một tệp ZIP hoặc một liên kết Google Drive hợp lệ')
     const filter=scope(req)
     let state
     const reason=String(req.body.reason??'').trim()
@@ -63,19 +67,20 @@ export function registerPlans(router,eventFilter) {
     if(['submit','revise'].includes(action) && req.user.role==='lecturer'){
       filter.lecturer=req.user._id
       filter.planState=action==='revise'?'approved':{$in:['draft','returned',null]}
-      if(action==='revise')filter.planFile={$ne:fileId}
+      if(action==='revise'&&fileId)filter.planFile={$ne:fileId}
       state='pending'
     } else if(['approve','return'].includes(action) && req.user.role==='department_head'){
       filter.planState='pending'
       filter.planFile=fileId
+      filter.driveUrl=driveUrl
       state=action==='approve'?'approved':'returned'
     } else throw httpError(403,'Không đủ quyền thực hiện thao tác này')
     const updated=await mongoose.connection.transaction(async session=>{
-      if(state==='pending' && !await EventArchive.exists({_id:fileId,event:req.params.id,author:req.user._id}).session(session))throw missing()
-      const log={action,by:req.user.username,at:new Date(),reason,file:fileId}
-      const item=await AcademicEvent.findOneAndUpdate(filter,{$set:{planState:state,planFile:fileId,...(state==='pending'?{state:'planned'}:{})},$push:{log}},{session,returnDocument:'after'})
+      if(state==='pending' && fileId && !await EventArchive.exists({_id:fileId,event:req.params.id,author:req.user._id}).session(session))throw missing()
+      const log={driveUrl,action,by:req.user.username,at:new Date(),reason,file:fileId}
+      const item=await AcademicEvent.findOneAndUpdate(filter,{$set:{driveUrl,planState:state,planFile:fileId,...(state==='pending'?{state:'planned'}:{})},$push:{log}},{session,returnDocument:'after'})
       if(!item)throw httpError(409,'Kế hoạch đã thay đổi hoặc không thuộc phạm vi của bạn')
-      await eventNotice(item,state==='pending'?[item.assignee]:[item.lecturer,...(item.assistants??[])],
+      await eventNotice(item,state==='pending'?[item.assignee]:[item.lecturer],
         state==='pending'?'Kế hoạch chờ duyệt':state==='approved'?'Đã duyệt kế hoạch':'Trả lại kế hoạch · '+reason,session)
       return item
     })

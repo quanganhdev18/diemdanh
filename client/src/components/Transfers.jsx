@@ -3,32 +3,31 @@ import {useWorkspace} from '../context/AuthContext'
 import {api} from '../api/http'
 import DataTable from './ui/DataTable'
 
-export default function Transfers({student}){
+export default function Transfers({student,rows}){
   const {options,refresh,canWrite}=useWorkspace()
   const [major,setMajor]=useState('')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   if(!canWrite)return null
-  const current=options.groups.find(g=>g._id===student.group)
+  const current=options.classes.find(c=>c._id===major)
   async function move(e){
     e.preventDefault()
     const body=Object.fromEntries(new FormData(e.currentTarget))
-    const target=options.groups.find(g=>g._id===body.group)
-    if(!window.confirm('Chuyển '+student.code+' sang '+target.code+'? Các lớp môn, điểm và điểm danh sẽ được giữ nguyên.'))return
+    if(!window.confirm('Xác nhận chuyển và giữ lịch sử điểm danh?'))return
     setBusy(true)
     try{await api('/catalog/students/'+student._id+'/transfer',{method:'POST',body});refresh()}
     catch(err){setError(err.message)}finally{setBusy(false)}
   }
   return <section className="panel"><h2>Chuyển lớp và chuyên ngành</h2>
-    <p>Hiện tại · {options.majors.find(m=>m._id===current?.major)?.name||'Chưa có chuyên ngành'} · {current?.code||'Chưa có lớp'}</p>
+    <p>Hiện tại · {options.majors.find(m=>m._id===student.major)?.name||'Chưa có chuyên ngành'} · {student.cohort}</p>
     <form className="filters" onSubmit={move}>
-      <label>Chuyên ngành đích<select required value={major} onChange={e=>setMajor(e.target.value)}>
-        <option value="">Chọn chuyên ngành</option>{options.majors.map(m=><option key={m._id} value={m._id}>{m.name}</option>)}
+      <label>Thao tác<select name="fromClass" value={major} onChange={e=>setMajor(e.target.value)}>
+        <option value="">Chuyển chuyên ngành</option>{rows.map(r=><option key={r.classId} value={r.classId}>Chuyển từ {r.className} · {r.period} · Block {r.block||'—'}</option>)}
       </select></label>
-      <label>Lớp đích<select name="group" required key={major} disabled={!major}>
-        <option value="">Chọn lớp</option>{options.groups.filter(g=>g.major===major&&g._id!==student.group).map(g=><option key={g._id} value={g._id}>{g.code}</option>)}
-      </select></label>
-      <label>Lý do<input name="reason" maxLength={300}/></label><button disabled={busy||!major}>Chuyển lớp</button>
+      {current?<label>Mã lớp đích<select name="toClass" required key={major}>
+        <option value="">Chọn mã lớp</option>{options.classes.filter(c=>c._id!==major&&['subject','term','schoolYear','block'].every(k=>c[k]===current[k])).map(c=><option key={c._id} value={c._id}>{c.name}</option>)}
+      </select></label>:<label>Chuyên ngành đích<select name="major" required><option value="">Chọn chuyên ngành</option>{options.majors.filter(m=>m._id!==student.major).map(m=><option key={m._id} value={m._id}>{m.name}</option>)}</select></label>}
+      <label>Lý do<input name="reason" maxLength={300}/></label><button disabled={busy}>Xác nhận</button>
     </form>
     {error&&<p role="alert">{error}</p>}
     <h3>Lịch sử chuyển lớp</h3>

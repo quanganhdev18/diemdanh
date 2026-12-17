@@ -1,3 +1,4 @@
+import {checkAccess} from '../services/lecturers.js'
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
 import User, { ROLES } from '../models/User.js'
@@ -8,7 +9,7 @@ import { httpError } from '../services/errors.js'
 const windowMs = 15 * 60_000
 
 async function profile(user) {
-  return { ...publicUser(user), passwordChangeRequired: user.mustChangePassword && await forceChangeEnabled() }
+  return { ...publicUser(user), passwordChangeRequired: user.mustChangePassword && (user.role==='lecturer'||await forceChangeEnabled()) }
 }
 
 export default function auth() {
@@ -42,10 +43,12 @@ export default function auth() {
         }, windowMs).unref()
         throw httpError(401, 'Sai tài khoản hoặc mật khẩu')
       }
+      await checkAccess(account)
       const user = await User.findOneAndUpdate(
         { _id: account._id, role: { $in: ROLES }, isLocked: { $ne: true }, passwordHash: account.passwordHash },
         { $set: { lastLoginAt: new Date() } }, { returnDocument: 'after' })
       if (!user) throw httpError(401, 'Cần đăng nhập lại')
+      user.access=account.access
       entry.failures = []
       const body = await profile(user)
       issueCookie(req, res, user)
@@ -69,6 +72,7 @@ export default function auth() {
     const updated = await User.findOneAndUpdate({ _id: user._id, passwordHash: user.passwordHash, role: { $in: ROLES }, isLocked: { $ne: true } },
       { $set: { passwordHash, mustChangePassword: false }, $inc: { sessionVersion: 1 } }, { returnDocument: 'after' })
     if (!updated) throw httpError(401, 'Cần đăng nhập lại')
+    updated.access=req.user.access
     issueCookie(req, res, updated)
     res.json(await profile(updated))
   })
