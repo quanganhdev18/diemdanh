@@ -4,7 +4,7 @@ import {period} from '../period'
 import { useParams, Link } from 'react-router-dom'
 import { useWorkspace } from '../context/AuthContext'
 import { useLoad, query } from '../api/http'
-import {useState} from 'react'
+import {Fragment,useState} from 'react'
 import {api} from '../api/http'
 import DataTable from '../components/ui/DataTable'
 import { recordColumns } from '../components/ui/recordColumns'
@@ -25,8 +25,10 @@ export default function Detail({course}) {
       ? student.data.studentStatus+' · '+options.studentStatuses[student.data.studentStatus] : 'Chưa cập nhật'}</p>}
     {(result.error || student.error) && <p role="alert">{result.error || student.error}</p>}
 
-    {!course && student.data && <PreviousCode key={id+student.data.updatedAt} student={student.data}/>}
-    {!course && student.data && <Transfers rows={rows} key={id+student.data.updatedAt} student={student.data}/>}
+    {!course && student.data && <Fragment key={id+':'+student.data.updatedAt}>
+      <PreviousCode student={student.data}/>
+      <Transfers rows={rows} student={student.data}/>
+    </Fragment>}
     {result.loading ? <p>Đang tải…</p> : <section className="panel"><h2>{course?'Danh sách sinh viên':schoolYear==='all'?'Điểm danh tất cả học kỳ':'Điểm danh trong kỳ'}</h2>
     <DataTable rows={rows} columns={recordColumns}/></section>}
     {history.error && <p role="alert">{history.error}</p>}
