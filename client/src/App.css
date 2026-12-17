@@ -24,3 +24,20 @@ dialog.notice-aside{margin:0 0 0 auto;width:min(560px,100vw);height:100dvh;max-h
 .panel progress{accent-color:#1264a3}
 .panel details{margin-top:12px}
 .panel summary{cursor:pointer;color:#165c91}
+
+/* The final column is present only for staff allowed to edit students. */
+.student-management > .table-scroll { isolation: isolate; }
+.student-management > .table-scroll tr > :last-child {
+  position: sticky;
+  right: 0;
+  z-index: 1;
+  width: 1%;
+  box-shadow: -1px 0 var(--line), -5px 0 8px -6px #27496a40;
+}
+.student-management > .table-scroll td:last-child { background: white; }
+.student-management > .table-scroll th:last-child { text-align: center; }
+.student-management > .table-scroll .actions { flex-wrap: nowrap; gap: 6px; }
+@media (max-width: 480px) {
+  .student-management > .table-scroll tr > :last-child { padding: 6px; }
+  .student-management > .table-scroll .actions { flex-direction: column; align-items: stretch; }
+}

@@ -107,7 +107,7 @@ function CatalogList({resource}) {
   if(resource==='classes')columns.push(['Liên cơ sở',r=>r.interCampus?r.partnerCampus:'Không'])
   if (canWrite) columns.push(['Thao tác',row=><div className="actions"><button onClick={()=>{setError('');setEdit(row)}}>Sửa</button><button onClick={()=>remove(row)}>Xóa</button>
 </div>])
-  return <section className="panel"><div className="page-head"><h2>{name}</h2>{canWrite && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm</button>}</div>
+  return <section className={resource==='students' && canWrite ? 'panel student-management' : 'panel'}><div className="page-head"><h2>{name}</h2>{canWrite && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm</button>}</div>
     {resource==='students'&&user.role==='lecturer'&&<p>{period(schoolYear,term)} · Sinh viên các lớp được phân công</p>}
     {credentials.length>0&&<section className="panel" role="status"><h3>Lưu mật khẩu tạm trước khi rời trang</h3>
       <p>Danh sách chỉ có trong lần mở này. Giảng viên phải đổi mật khẩu khi đăng nhập lần đầu.</p>
