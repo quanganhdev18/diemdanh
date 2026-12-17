@@ -69,8 +69,10 @@ test('Chuyển lớp ghi lịch sử và chỉ cập nhật liên kết lớp tr
   t.mock.method(Student.db,'transaction',fn=>fn(null))
   t.mock.method(Student,'findById',()=>({session:()=>student}))
   t.mock.method(Major,'findById',v=>({session:()=>({_id:v,name:target.equals(v)?'M2':'M1'})}))
-  await transfer({params:{id:student._id},body:{major:String(target)},user:{username:'test'}},
+  await transfer({params:{id:student._id},body:{major:String(target)},user:{username:'test',fullName:'Đào tạo',email:'test@fe.edu.vn'}},
     {json:doc=>assert.ok(target.equals(doc.major))})
+  assert.equal(student.moves[0].fullName,'Đào tạo')
+  assert.equal(student.moves[0].email,'test@fe.edu.vn')
   assert.equal(student.moves[0].fromMajor,'M1')
   assert.equal(student.moves[0].toMajor,'M2')
   await assert.rejects(protectGroup(Student,student,{major:id('a')}),{status:409})

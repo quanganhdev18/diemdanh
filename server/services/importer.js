@@ -54,12 +54,37 @@ function open(sheets, required, { schoolYear, term }) {
   return rows
 }
 
+// Resolve spreadsheet aliases once per file. Never guess a domain or create a teacher.
+async function teacherLookup(options) {
+  const records = await Teacher.collection.find({}, {
+    session: options.session, projection: { email: 1 },
+  }).toArray()
+  const addresses = new Map()
+  const prefixes = new Map()
+  for (const teacher of records) {
+    const email = lower(teacher.email)
+    if (!/^[^@\s]+@(?:fe|fpt)\.edu\.vn$/.test(email)) continue
+    const prefix = email.split('@')[0]
+    addresses.set(email, teacher)
+    prefixes.set(prefix, prefixes.has(prefix) ? null : teacher)
+    options.labels.set(String(teacher._id), email)
+  }
+  return (value, errors) => {
+    const key = lower(value)
+    if (!key) return null
+    const teacher = key.includes('@') ? addresses.get(key) : prefixes.get(key)
+    if (teacher === null) errors.push('Trùng tiền tố email giảng viên. Hãy nhập email đầy đủ.')
+    else if (!teacher) errors.push('Không tìm thấy giảng viên. Kiểm tra tiền tố email hoặc nhập email đầy đủ.')
+    return teacher
+  }
+}
+
 export async function importClasses(sheets, options) {
   const rows = open(sheets, headers.classes, options)
   const { schoolYear, term } = options
   options.labels = new Map()
   const subjects = await cache(Subject, (d) => d.code, options)
-  const teachers = await cache(Teacher, (d) => d.username, options)
+  const findTeacher = await teacherLookup(options)
   const classes = await cache(CourseClass, (d) => [d.name, d.subject, d.schoolYear, d.term, d.block].join('|'), options)
   const seen = new Set()
   const report = []
@@ -100,8 +125,8 @@ export async function importClasses(sheets, options) {
       row.warning='Thiếu Block'
     }
     merge(subject, {name: clean(get['tên môn']), convertedCode: upper(get['mã chuyển đổi']) }, options, row)
-    const username = lower(get['giảng viên'])
-    const teacher = username ? ([...teachers.map.values()].find(t=>t.email===username)??teachers.get(username, { username }, false)) : null
+    const teacher = findTeacher(get['giảng viên'], errors)
+    if (errors.length) continue
     const item = classes.get([name, subject._id, schoolYear, term, block].join('|'), {
       name, subject: subject._id, schoolYear, term, block,
     })
@@ -115,10 +140,9 @@ export async function importClasses(sheets, options) {
       teacher: teacher?._id,
       declaredSize: Number(get['số lượng sinh viên']) || null,
     }, options, row)
-    if (teacher && teacher._id.equals(item.teacher)) teachers.touched.add(teacher)
 
   }
-  return finish(report, options, [subjects, teachers, classes])
+  return finish(report, options, [subjects, classes])
 }
 
 // Quy ước trạng thái. File mẫu chỉ có 1 và 0, '2' = điểm danh bù là quy ước đề xuất
@@ -129,16 +153,14 @@ export async function importAttendance(sheets, options) {
   const { schoolYear, term } = options
   options.labels = new Map()
   const subjects = await cache(Subject, (d) => d.code, options)
-  const teachers = await cache(Teacher, (d) => d.username, options)
+  const findTeacher = await teacherLookup(options)
   const students = await cache(Student, (d) => d.code, options)
   const retired=new Set([...students.map.values()].flatMap(s=>s.usedCodes?.filter(code=>code!==s.code)??[]))
   const enrollments = await cache(Enrollment, (d) => `${d.student}|${d.class}`, options)
   const classes = (await CourseClass.find({ schoolYear, term }).session(options.session ?? null)).filter(c=>inScope(c,options))
-  const aliases=new Map([...teachers.map.values()].filter(t=>t.email).map(t=>[t.email,t.username]))
-  const teacherName = new Map([...teachers.map.values()].map((t) => [String(t._id), t.username]))
   const candidates = classes.map((doc) => ({
     id: doc._id, interCampus:doc.interCampus, attendancePolicy:doc.attendancePolicy, block:doc.block, name: doc.name, subject: String(doc.subject), shift: doc.shift,
-    startDate: doc.startDate, endDate: doc.endDate, teacherName: teacherName.get(String(doc.teacher)),
+    startDate: doc.startDate, endDate: doc.endDate, teacherId: doc.teacher && String(doc.teacher),
   }))
   const seen = new Map()
   const touched = new Map() // enrollment -> các dòng làm nó thay đổi
@@ -154,7 +176,8 @@ export async function importAttendance(sheets, options) {
     const shift = Number(get['ca học'])
     const statusCode = clean(get['trạng thái'])
     const status = Object.hasOwn(STATUS_CODES, statusCode) ? STATUS_CODES[statusCode] : null
-    const username = aliases.get(lower(get['giảng viên']))||lower(get['giảng viên'])
+    const teacher = findTeacher(get['giảng viên'], errors)
+    const teacherId = teacher && String(teacher._id)
     const row = { line, studentCode: code, subjectCode, errors, changes: [], date, shift }
     report.push(row)
 
@@ -178,13 +201,14 @@ export async function importAttendance(sheets, options) {
     )
     const explicit = (options.classId||courseCode&&ofSubject.length===1) && ofSubject.find(c=>(!options.classId||String(c.id)===options.classId) &&
       (!c.startDate || c.startDate<=date) && (!c.endDate || date<=c.endDate))
-    const target = explicit || (enrolled.length === 1 ? enrolled[0] : findCourseClass(ofSubject, { date, shift, teacher: username }))
+    const target = explicit || (enrolled.length === 1 ? enrolled[0] : findCourseClass(ofSubject, { date, shift, teacherId }))
     if (!target) {
       errors.push('Không xác định được lớp môn theo ngày, ca, giảng viên')
       continue
     }
 
-    if((options.classId||courseCode) && ((target.shift && target.shift!==shift)||(username && target.teacherName && username!==target.teacherName))){
+    if (((options.classId || courseCode) && target.shift && target.shift !== shift) ||
+        (teacherId && target.teacherId && teacherId !== target.teacherId)){
       errors.push('Ca hoặc giảng viên khác lớp đã chọn')
       continue
     }
@@ -214,7 +238,6 @@ export async function importAttendance(sheets, options) {
     if(!major)row.warning='Chưa xác định được chuyên ngành'
     const student=students.get(code,{code,fullName,major,cohort})
     merge(student,{fullName,loginCode:lower(get['mã đăng nhập']),major,cohort},options,row)
-    const teacher = username ? ([...teachers.map.values()].find(t=>t.email===username)??teachers.get(username, { username }, false)) : null
 
     const enrollment = enrollments.get(`${student._id}|${target.id}`, { student: student._id, class: target.id })
     const note = clean(get['ghi chú'])
@@ -229,7 +252,6 @@ export async function importAttendance(sheets, options) {
     }
     const prefix = 'session_' + date.getTime() + '_' + shift + '_'
     merge(enrollment, { status, teacher: teacher?._id, note, lessonNote }, options, row, record, prefix)
-    if (teacher && teacher._id.equals(record.teacher)) teachers.touched.add(teacher)
 
     if (!touched.has(enrollment)) touched.set(enrollment, { subject:attendancePolicy(subject,target), rows: [] })
     touched.get(enrollment).rows.push(row)
@@ -244,5 +266,5 @@ export async function importAttendance(sheets, options) {
     if (makeups > makeupLimit) problems.push(`Vượt quá ${makeupLimit} lần điểm danh bù`)
     for (const row of changed) row.errors.push(...problems)
   }
-  return finish(report, options, [teachers, students, enrollments])
+  return finish(report, options, [students, enrollments])
 }

@@ -1,3 +1,4 @@
+import {historyActor} from '../historyActor'
 import { useState } from 'react'
 import { api, query, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
@@ -30,14 +31,16 @@ export default function ImportHistory({ types }) {
     }
   }
   function status(item) {
-    if (item.undoneAt) return 'Đã hoàn tác · ' + item.undoneBy + ' · ' + dateTime(item.undoneAt)
+    if (item.undoneAt) return 'Đã hoàn tác · ' + historyActor({
+      by:item.undoneBy,fullName:item.undoneByFullName,email:item.undoneByEmail,
+    }) + ' · ' + dateTime(item.undoneAt)
     if (!item.changedDocuments) return 'Không thay đổi'
     if (user.role !== 'super_admin') return 'Đã nhập'
     return <button disabled={busy} onClick={() => undo(item)}>Hoàn tác</button>
   }
   const columns = [
-    ['Tên tệp','filename'],['Ngày tải lên', r => dateTime(r.uploadedAt)], ['Người nhập','username'],
-    ['Email','email'],['Block','block'],['Môn',r=>r.subjects?.join(', ')],['Mã lớp',r=>r.classes?.join(', ')],
+    ['Tên tệp','filename'],['Ngày tải lên', r => dateTime(r.uploadedAt)], ['Tài khoản','username'],
+    ['Người nhập',historyActor],['Block','block'],['Môn',r=>r.subjects?.join(', ')],['Mã lớp',r=>r.classes?.join(', ')],
     ['Ngày chốt dữ liệu', r => r.dataDate.split('-').reverse().join('/')],
     ['Học kỳ',r=>period(r.schoolYear,r.term)], ['Loại', r => types[r.type]],
     ['Cách nhập', r => r.mode === 'overwrite' ? 'Ghi đè' : 'Bổ sung'],

@@ -7,7 +7,7 @@ const schema = new Schema({
   schoolYear:String,term:String,category:String,driveUrl:String,
   location:String,eventDate:String,deadline:String,
   state:{type:String,enum:['planned','ongoing','completed','cancelled'],default:'planned'},
-  log:[{driveUrl:String,action:String,by:String,at:Date,file:Schema.Types.ObjectId,reason:String}],
+  log:[{driveUrl:String,action:String,by:String,fullName:String,email:String,at:Date,file:Schema.Types.ObjectId,reason:String}],
   planState:{type:String,enum:['draft','pending','approved','returned'],default:'draft'},
   planFile:{type:Schema.Types.ObjectId,ref:'EventArchive'},
   lecturer: { type:Schema.Types.ObjectId, ref:'User', default:null },

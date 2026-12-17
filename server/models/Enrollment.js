@@ -23,7 +23,7 @@ const enrollmentSchema = new Schema(
     student: { type: Schema.Types.ObjectId, ref: 'Student', required: true },
     class: { type: Schema.Types.ObjectId, ref: 'CourseClass', required: true },
     attendance: [attendanceSchema],
-    corrections:[{date:Date,shift:Number,action:String,from:String,to:String,reason:String,by:String,at:Date}],
+    corrections:[{date:Date,shift:Number,action:String,from:String,to:String,reason:String,by:String,fullName:String,email:String,at:Date}],
     componentScore: score,
     examScore: score,
   },

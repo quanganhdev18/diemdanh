@@ -1,3 +1,4 @@
+import {historyActor} from '../services/historyActor.js'
 import { eventNotice } from '../services/notices.js'
 import { basicName, departmentLabel } from '../services/basicDepartment.js'
 import { checkedDate } from '../services/importHistory.js'
@@ -156,7 +157,7 @@ router.patch('/events/:id', organizers, async (req,res) => {
   if(changed)Object.assign(next,{planState:'draft',planFile:null,lecturer:next.lecturer||null,driveUrl:null,state:'planned'})
   if(req.body.name!==undefined)next.name=title(req.body.name)
   const update={$set:next}
-  if(changed)update.$push={log:{action:'reassign',driveUrl:previous.driveUrl,file:previous.planFile,reason:previous.planState,at:new Date(),by:req.user.username}}
+  if(changed)update.$push={log:{action:'reassign',driveUrl:previous.driveUrl,file:previous.planFile,reason:previous.planState,at:new Date(),...historyActor(req.user)}}
   const item=await mongoose.connection.transaction(async session=>{
     const result=await AcademicEvent.findOneAndUpdate({...filter,assignee:previous.assignee,updatedAt:previous.updatedAt},update,{returnDocument:'after',session})
     if(!result)throw httpError(409,'Sự kiện đã thay đổi')

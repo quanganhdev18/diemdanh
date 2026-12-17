@@ -57,7 +57,7 @@ test('Giảng viên phải có lớp hoặc được giao sự kiện trong kỳ
 
 test('HTTP · chỉ giảng viên trực tiếp xác nhận bù một lần, khôi phục không dùng lượt bù',async t=>{
   const secret='test-only'
-  const users=['lecturer','lecturer','training','department_head'].map(role=>new User({role,username:role,mustChangePassword:false}))
+  const users=['lecturer','lecturer','training','department_head'].map(role=>new User({role,username:role,fullName:'Tên '+role,email:role+'@fe.edu.vn',mustChangePassword:false}))
   const [teacher,other,manager,head]=users
   t.mock.method(User,'findById',id=>users.find(u=>u.id===id))
   t.mock.method(Setting,'findOne',()=>({periods:[{schoolYear:'2026-2027',term:'Fall',start:'2000-01-01',end:'2099-12-31'}]}))
@@ -71,6 +71,8 @@ test('HTTP · chỉ giảng viên trực tiếp xác nhận bù một lần, kh�
   t.mock.method(Enrollment,'findById',()=>({lean:()=>entry}))
   t.mock.method(Enrollment,'updateOne',(filter,update,options)=>{
     const audit=update.$push.corrections
+    assert.equal(audit.fullName,'Tên '+audit.by)
+    assert.equal(audit.email,audit.by+'@fe.edu.vn')
     assert.equal(options.arrayFilters[0]['lesson.shift'],audit.shift)
     if(audit.action==='makeup')assert.equal(filter['attendance.status'].$ne,'makeup')
     Object.assign(entry.attendance[audit.shift-1],{status:audit.to,absenceReason:audit.reason})
@@ -82,7 +84,7 @@ test('HTTP · chỉ giảng viên trực tiếp xác nhận bù một lần, kh�
   async function call(u,shift,action,status){
     const cookie='session='+jwt.sign({version:0},secret,{subject:u.id})
     const res=await fetch('http://127.0.0.1:'+server.address().port+'/api/attendance/test',{
-      method:'PATCH',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({shift,date,action,reason:'Ốm'})})
+      method:'PATCH',headers:{cookie,'content-type':'application/json'},body:JSON.stringify({shift,date,action,reason:'Ốm',fullName:'Sai',email:'wrong@fe.edu.vn'})})
     assert.equal(res.status,status)
   }
   await call(other,1,'reason',403)

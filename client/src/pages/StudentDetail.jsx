@@ -1,3 +1,4 @@
+import {historyActor} from '../historyActor'
 import PreviousCode from '../components/PreviousCode'
 import Transfers from '../components/Transfers'
 import {period} from '../period'
@@ -58,6 +59,6 @@ function Sessions({row}){
         <button disabled={busy} onClick={()=>change(s,'restore')}>Khôi phục điểm danh</button>
         {row.canMakeup&&<button disabled={busy||!s.absenceReason||row.makeups>0} onClick={()=>change(s,'makeup')}>Điểm danh bù</button>}</div>]
     ]}/>
-    {row.corrections?.length>0&&<details><summary>Lịch sử điều chỉnh</summary>{row.corrections.map((c,i)=><p key={i}>{new Date(c.at).toLocaleString('vi-VN')} · {c.by} · {new Date(c.date).toLocaleDateString('vi-VN')} · Ca {c.shift} · {attendance[c.to]} · {c.reason}</p>)}</details>}
+    {row.corrections?.length>0&&<details><summary>Lịch sử điều chỉnh</summary>{row.corrections.map((c,i)=><p key={i}>{new Date(c.at).toLocaleString('vi-VN')} · {historyActor(c)} · {new Date(c.date).toLocaleDateString('vi-VN')} · Ca {c.shift} · {attendance[c.to]} · {c.reason}</p>)}</details>}
   </section>
 }

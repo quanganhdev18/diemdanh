@@ -1,3 +1,4 @@
+import {historyActor} from '../services/historyActor.js'
 import {studentStatuses} from '../models/Student.js'
 import {calendar,savePeriod} from '../services/academicChanges.js'
 import Department from '../models/Department.js'
@@ -50,7 +51,7 @@ router.patch('/attendance/:id',allowRoles('lecturer','training','super_admin'),a
   }
   const change={'attendance.$[lesson].status':to,'attendance.$[lesson].absenceReason':reason}
   if(action!=='reason')change['attendance.$[lesson].adjusted']=true
-  const audit={date:item.date,shift,action,from:'absent',to,reason,by:req.user.username,at:new Date()}
+  const audit={date:item.date,shift,action,from:'absent',to,reason,...historyActor(req.user),at:new Date()}
   const result=await Enrollment.updateOne(filter,{$set:change,$push:{corrections:audit}},
     {arrayFilters:[{'lesson.date':item.date,'lesson.shift':shift,'lesson.status':'absent'}]})
   if(!result.matchedCount)throw httpError(409,'Đã dùng lượt bù hoặc dữ liệu đã thay đổi. Tải lại trang.')

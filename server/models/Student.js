@@ -19,7 +19,7 @@ const studentSchema = new mongoose.Schema(
     loginCode: { type: String, lowercase: true, trim: true }, // Mã đăng nhập
     major:{type:mongoose.Schema.Types.ObjectId,ref:'Major'},cohort:{type:String,uppercase:true,trim:true,match:/^K\d{2,4}$/},
     moves:[{kind:String,from:String,to:String,fromMajor:String,toMajor:String,fromGroup:mongoose.Schema.Types.ObjectId,
-      toGroup:mongoose.Schema.Types.ObjectId,at:Date,by:String,reason:String}],
+      toGroup:mongoose.Schema.Types.ObjectId,at:Date,by:String,fullName:String,email:String,reason:String}],
     // References only. Each enrollment stays attached to its original profile.
     previousCode:{type:String,unique:true,sparse:true},
     nextCode:{type:String,unique:true,sparse:true},

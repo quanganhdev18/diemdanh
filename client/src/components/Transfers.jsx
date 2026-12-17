@@ -1,3 +1,4 @@
+import {historyActor} from '../historyActor'
 import {useState} from 'react'
 import {useWorkspace} from '../context/AuthContext'
 import {api} from '../api/http'
@@ -33,6 +34,6 @@ export default function Transfers({student,rows}){
     <h3>Lịch sử chuyển lớp</h3>
     <DataTable rows={[...(student.moves||[])].reverse()} columns={[
       ['Thời điểm',r=>new Date(r.at).toLocaleString('vi-VN')],['Từ lớp','from'],['Chuyên ngành cũ','fromMajor'],
-      ['Đến lớp','to'],['Chuyên ngành mới','toMajor'],['Người thực hiện','by'],['Lý do','reason']]}/>
+      ['Đến lớp','to'],['Chuyên ngành mới','toMajor'],['Người thực hiện',historyActor],['Lý do','reason']]}/>
   </section>
 }

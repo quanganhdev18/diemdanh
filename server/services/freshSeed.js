@@ -53,7 +53,7 @@ export function prepareImports(data){
     [['Tên lớp','Mã môn','Ngày bắt đầu','Ngày kết thúc','Số lượng sinh viên'],
       [c.name,s.code,iso(c.startDate),iso(c.endDate),c.declaredSize]],
     [['Mã sinh viên','Họ và tên','Mã lớp','Mã môn','Ngày học','Ca học','Trạng thái','Giảng viên'],
-      [student.code,student.fullName,c.name,s.code,iso(e.attendance.at(-1).date),c.shift,1,lecturerName]],
+      [student.code,student.fullName,c.name,s.code,iso(e.attendance.at(-1).date),c.shift,1,data.teachers.find(t=>String(t._id)===String(c.teacher))?.email]],
 
   ]
   delete c.declaredSize

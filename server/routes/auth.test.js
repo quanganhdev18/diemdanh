@@ -23,6 +23,7 @@ test('API đăng nhập và phân quyền', async t => {
   const password = 'Temporary123'
   const passwordHash = await bcrypt.hash(password, 4)
   const users = ROLES.map(role => new User({ username: role, role, passwordHash, mustChangePassword: false }))
+  users[3].email='lecturer@fpt.edu.vn'
   const setting = { periods:[{schoolYear:'2026-2027',term:'Fall',start:'2000-01-01',end:'2099-12-31'}], forcePasswordChange: true }
   const byId = id => users.find(user => String(user._id) === String(id))
   const lookup = user => ({
@@ -30,7 +31,9 @@ test('API đăng nhập và phân quyền', async t => {
     select: () => user,
     session: () => user,
   })
-  t.mock.method(User, 'findOne', ({ username }) => lookup(users.find(u => u.username === username)))
+  t.mock.method(User, 'findOne', ({ username,email,role }) => lookup(users.find(u =>
+    role==='lecturer' ? u.role==='lecturer' && u.email===email :
+      u.role!==role?.$ne && u.username===username)))
   t.mock.method(User, 'findById', id => lookup(byId(id)))
   t.mock.method(User, 'find', filter => ({ sort: () => users.filter(u => filter.role.$in.includes(u.role)) }))
   t.mock.method(User, 'create', fields => {
@@ -78,7 +81,7 @@ test('API đăng nhập và phân quyền', async t => {
   const cookieOf = res => res.headers.get('set-cookie').split(';')[0]
   const cookies = {}
   for (const role of ROLES) {
-    const res = await login(role)
+    const res = await login(role==='lecturer'?users[3].email:role)
     assert.equal(res.status, 200)
     for (const flag of ['HttpOnly', 'SameSite=Strict', 'Secure', 'Max-Age=28800']) assert.ok(res.headers.get('set-cookie').includes(flag))
     assert.equal((await res.json()).passwordHash, undefined)
@@ -328,6 +331,37 @@ test('API đăng nhập và phân quyền', async t => {
     const out = await call('/auth/logout', 'POST', cookieOf(await login('temp')))
     assert.equal(out.status, 204)
     assert.match(out.headers.get('set-cookie'), /session=;/)
+  })
+  await t.test('Giảng viên chỉ đăng nhập bằng email hiện tại, sửa email đồng bộ hồ sơ',async t=>{
+    const user=users[3]
+    const path='/users/'+user.id
+    const teacher={username:'gv01',email:user.email}
+    t.mock.method(user,'save',async()=>user)
+    t.mock.method(User,'exists',filter=>lookup(filter.$or[0].email==='used@fe.edu.vn'))
+    t.mock.method(Teacher,'findOne',()=>lookup(teacher))
+    t.mock.method(Teacher,'updateOne',({user:id},update)=>{
+      assert.equal(String(id),user.id)
+      Object.assign(teacher,update.$set)
+    })
+    const previous=user.email
+    assert.equal((await login(user.username)).status,401)
+    const session=cookieOf(await login(previous))
+    assert.equal((await call(path,'PATCH',cookies.lecturer,{email:'new@fe.edu.vn'})).status,403)
+    for(const email of ['','abc@example.org'])
+      assert.equal((await call(path,'PATCH',admin,{email})).status,400)
+    assert.equal((await call(path,'PATCH',admin,{email:'used@fe.edu.vn'})).status,409)
+    assert.equal(teacher.email,previous)
+    assert.equal((await call(path,'PATCH',admin,{email:' NEW@FE.EDU.VN '})).status,200)
+    assert.equal(teacher.email,'new@fe.edu.vn')
+    assert.equal(teacher.username,'gv01')
+    assert.equal((await call('/auth/me','GET',session)).status,401)
+    assert.equal((await login(previous)).status,401)
+    assert.equal((await login(' New@fe.edu.vn ')).status,200)
+    user.username=teacher.username=user.email
+    assert.equal((await call(path,'PATCH',admin,{email:previous})).status,200)
+    assert.equal(teacher.username,previous)
+    assert.equal(user.username,previous)
+    assert.equal((await login('new@fe.edu.vn')).status,401)
   })
   await t.test('bảo vệ super admin cuối, áp dụng quyền và khóa ngay với phiên cũ', async () => {
     const adminPath = '/users/' + users[0]._id

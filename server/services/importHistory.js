@@ -48,13 +48,13 @@ export async function saveBatch(options, summary, caches) {
   if (changes.length) await ImportChange.insertMany(changes, { session, ordered: true })
   await ImportHistory.create([{ _id: batch, schoolYear, term, type, dataDate, uploadedAt,
     filename:options.filename,block:options.block,subjects:options.subjects,classes:options.classes,
-    mode: overwrite ? 'overwrite' : 'fill', actor: user._id, username: user.username, email:user.email||'',
+    mode: overwrite ? 'overwrite' : 'fill', actor: user._id, username: user.username, fullName:user.fullName||'', email:user.email||'',
     summary, changedDocuments: changes.length }], { session })
 }
 
 const conflict = () => httpError(409, 'Dữ liệu đã thay đổi hoặc đang được sử dụng. Không thể hoàn tác lần nhập này.')
 
-export async function undoBatch(id, username) {
+export async function undoBatch(id, user) {
   return transaction(async session => {
     const history = await ImportHistory.findById(id).session(session)
     if (!history) throw httpError(404, 'Không tìm thấy lần nhập')
@@ -110,7 +110,9 @@ export async function undoBatch(id, username) {
     }
     await Notification.deleteMany({batch:history._id},{session})
     history.undoneAt = new Date()
-    history.undoneBy = username
+    history.undoneBy = user.username
+    history.undoneByFullName = user.fullName || ''
+    history.undoneByEmail = user.email || ''
     await history.save({ session })
     return history
   })

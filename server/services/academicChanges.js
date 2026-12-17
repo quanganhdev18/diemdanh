@@ -1,3 +1,4 @@
+import {historyActor} from './historyActor.js'
 import mongoose from 'mongoose'
 import Student from '../models/Student.js'
 import Enrollment from '../models/Enrollment.js'
@@ -81,7 +82,7 @@ export async function transfer(req,res){
   const result=await mongoose.connection.transaction(async session=>{
     const s=await Student.findById(req.params.id).session(session)
     if(!s)throw httpError(404,'Không tìm thấy sinh viên')
-    const move={by:req.user.username,at:new Date(),reason:String(reason||'').trim()}
+    const move={...historyActor(req.user),at:new Date(),reason:String(reason||'').trim()}
     if(fromClass||toClass){
       const from=await CourseClass.findById(fromClass).session(session)
       const to=await CourseClass.findById(toClass).session(session)

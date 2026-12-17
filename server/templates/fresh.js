@@ -1,3 +1,4 @@
+import {historyActor} from '../services/historyActor.js'
 import { CFB } from 'xlsx'
 import { demoData, id } from './demo.js'
 import { buildRows } from '../rules/report.js'
@@ -66,7 +67,7 @@ export function freshData({head,lecturer,eventOnly,inactive,admin,training}, now
       if(a.status==='makeup'){
         Object.assign(a,{absenceReason:'Việc gia đình',adjusted:true})
         e.corrections=[{date:a.date,shift:a.shift,action:'makeup',from:'absent',to:'makeup',
-          reason:a.absenceReason,by:lecturer.username,at:dateAt(a.date,1)}]
+          reason:a.absenceReason,...historyActor(lecturer),at:dateAt(a.date,1)}]
       }
     }
   }
@@ -88,9 +89,9 @@ export function freshData({head,lecturer,eventOnly,inactive,admin,training}, now
       const file={_id:id('zip/'+i),name:'ke-hoach-0'+(i+1)+'.zip',event:event._id,
         folder:folders[0]._id,author:owner._id,data:plan(event.name)}
       event.planFile=file._id
-      event.log=[{action:'submit',file:file._id,by:owner.username,at:dateAt(now,-2)}]
+      event.log=[{action:'submit',file:file._id,...historyActor(owner),at:dateAt(now,-2)}]
       if(state!=='pending')event.log.push({action:state==='returned'?'return':'approve',file:file._id,
-        reason:state==='returned'?'Bổ sung lịch trình và dự toán kinh phí.':'',by:head.username,at:dateAt(now,-1)})
+        reason:state==='returned'?'Bổ sung lịch trình và dự toán kinh phí.':'',...historyActor(head),at:dateAt(now,-1)})
       data.archives.push(file)
     }
     data.events.push(event)

@@ -40,14 +40,36 @@ async function modifyAccount(req, remove) {
     if (actor.role !== 'super_admin') throw httpError(403, 'Không đủ quyền')
     const user = await User.findById(req.params.id).session(session)
     if (!user || !ROLES.includes(user.role)) throw httpError(404, 'Không tìm thấy tài khoản')
-    if(!remove && ((fields.role==='lecturer'&&user.role!=='lecturer')||(user.role==='lecturer'&&((fields.username&&fields.username!==user.username)||(fields.email&&fields.email!==user.email)))))throw httpError(409,'Quản lý thông tin giảng viên trong danh mục Giảng viên')
+    if(!remove && fields.role==='lecturer' && user.role!=='lecturer')
+      throw httpError(409,'Tạo tài khoản tại mục Giảng viên')
+    const lecturer=!remove && user.role==='lecturer'
+    if(lecturer && 'username' in fields && fields.username!==user.username)
+      throw httpError(400,'Giảng viên đăng nhập bằng email')
+    if(lecturer && Object.hasOwn(req.body??{},'email') && !fields.email)
+      throw httpError(400,'Nhập email giảng viên')
+    const emailChanged=lecturer && fields.email && fields.email!==user.email
+    if(emailChanged){
+      if(await User.exists({_id:{$ne:user._id},$or:[{email:fields.email},{username:fields.email}]}).session(session))
+        throw httpError(409,'Email đã có tài khoản')
+      if(user.username.includes('@'))fields.username=fields.email
+    }
     if(remove||(fields.role && fields.role!==user.role)){
       if(['lecturer','department_head'].includes(user.role)&&await Department.exists({$or:[{head:user._id},{lecturers:user._id}]}).session(session))
         throw httpError(409,'Cần bỏ phân công ngành trước')
       if(user.role==='lecturer')await Teacher.updateOne({user:user._id},{$unset:{user:1}},{session})
     }
-    if(!remove&&user.role==='lecturer'&&fields.fullName&&(!fields.role||fields.role==='lecturer'))
-      await Teacher.updateOne({user:user._id},{$set:{fullName:fields.fullName}},{session})
+    if(lecturer && (!fields.role||fields.role==='lecturer') && (fields.email||fields.fullName)){
+      const profile={}
+      if(fields.fullName)profile.fullName=fields.fullName
+      if(fields.email)profile.email=fields.email
+      if(emailChanged){
+        const teacher=await Teacher.findOne({user:user._id}).session(session)
+        if(!teacher)throw httpError(409,'Không tìm thấy hồ sơ giảng viên liên kết')
+        // Keep short instructor codes used by Excel imports.
+        if(teacher.username.includes('@'))profile.username=fields.email
+      }
+      await Teacher.updateOne({user:user._id},{$set:profile},{session})
+    }
     const wasActiveAdmin = user.role === 'super_admin' && !user.isLocked
     user.set(fields)
     if (wasActiveAdmin && (remove || user.role !== 'super_admin' || user.isLocked)) {
@@ -55,7 +77,7 @@ async function modifyAccount(req, remove) {
       if (!other) throw httpError(409, 'Cần giữ ít nhất một Đào tạo đang hoạt động')
     }
     if (remove) return user.deleteOne({ session })
-    if (user.isModified('isLocked')) user.$inc('sessionVersion', 1)
+    if (emailChanged || user.isModified('isLocked')) user.$inc('sessionVersion', 1)
     return publicUser(await user.save({ session }))
   })
 }

@@ -79,11 +79,36 @@ async function fixture(t) {
   t.mock.method(mongoose.connection, 'transaction', work => work(null))
   t.mock.method(Setting, 'updateOne', async () => {})
   db.current = () => [...db.Enrollment.values()][0]
+  const lecturer = {_id:new mongoose.Types.ObjectId(), username:'legacy', email:'gv1@fe.edu.vn'}
+  db.Teacher.set(String(lecturer._id),lecturer)
   const preview = await run('classes',classes,10,{dryRun:true})
   assert.equal(db.history.length,0)
   assert.equal((await run('classes',classes,10,{previewId:preview.previewId})).committed,true)
   return db
 }
+
+test('Đối chiếu lớp và điểm danh theo tiền tố email, không tự tạo giảng viên',async t=>{
+  const db=await fixture(t)
+  const lecturer=[...db.Teacher.values()][0]
+  const course=[...db.CourseClass.values()][0]
+  assert.ok(lecturer._id.equals(course.teacher))
+  const mark=(value,day)=>run('attendance',[[...header,'Giảng viên'],[...lesson(day),value]],day)
+  assert.equal((await mark(' GV1 ',10)).committed,true)
+  assert.ok(lecturer._id.equals(db.current().attendance[0].teacher))
+  assert.equal((await mark('legacy',11)).committed,false)
+  assert.equal((await mark('unknown',11)).committed,false)
+  assert.equal(db.Teacher.size,1)
+  const other={_id:new mongoose.Types.ObjectId(),username:'other',email:'gv1@fpt.edu.vn'}
+  db.Teacher.set(String(other._id),other)
+  const duplicate=await run('classes',classes,11)
+  assert.equal(duplicate.committed,false)
+  assert.match(duplicate.rows[0].errors[0],/Trùng tiền tố/)
+  assert.equal((await mark('gv1',11)).committed,false)
+  assert.equal((await mark(other.email,11)).committed,false)
+  assert.equal((await mark('GV1@FE.EDU.VN',11)).committed,true)
+  assert.equal(db.current().attendance.length,2)
+  assert.equal(db.Teacher.size,2)
+})
 
 test('Mã lớp ghép nhiều chuyên ngành và khóa, giữ điều chỉnh, không cho nhập bù',async t=>{
   const db=await fixture(t)
@@ -92,10 +117,11 @@ test('Mã lớp ghép nhiều chuyên ngành và khóa, giữ điều chỉnh, k
   columns[2]='Mã lớp'
   const row=(code,major,cohort,status=0)=>[code,'Sinh viên','DEMO.01','DEMO','10/12/2026',1,status,major,cohort]
   const rows=[columns,row('PA00001','Web','K20'),row('PA00002','Marketing','K21')]
-  const user={username:'training',email:'training@fe.edu.vn'}
+  const user={username:'training',fullName:'Cán bộ',email:'training@fe.edu.vn'}
   assert.equal(detectImport([{rows}]),'attendance')
   assert.equal((await run('attendance',rows,10,{majors,user})).committed,true)
   assert.equal(db.history.at(-1).email,user.email)
+  assert.equal(db.history.at(-1).fullName,user.fullName)
   assert.equal(db.Enrollment.size,2)
   assert.deepEqual([...db.Student.values()].map(s=>s.cohort),['K20','K21'])
   assert.equal(db.StudentGroup.size,0)
@@ -171,12 +197,15 @@ test('file cũ chỉ bổ sung, hoàn tác khôi phục cả ngày dữ liệu v
   assert.equal((await attend(12,[lesson(10)])).summary.kept,1)
   await attend(14,[lesson(10,1)],{overwrite:true})
   assert.equal(db.current().attendance[0].status,'present')
-  await assert.rejects(undoBatch(first._id,'admin'),{status:409})
+  const admin={username:'admin',fullName:'Đào tạo',email:'admin@fe.edu.vn'}
+  await assert.rejects(undoBatch(first._id,admin),{status:409})
   const latest = db.history.at(-1)
-  await undoBatch(latest._id,'admin')
+  await undoBatch(latest._id,admin)
+  assert.equal(latest.undoneByFullName,admin.fullName)
+  assert.equal(latest.undoneByEmail,admin.email)
   assert.equal(db.current().attendance[0].status,'absent')
   assert.equal(Object.values(db.current().importMeta)[0].dataDate,'2026-12-12')
-  await assert.rejects(undoBatch(latest._id,'admin'),{status:409})
+  await assert.rejects(undoBatch(latest._id,admin),{status:409})
   await attend(13,[lesson(10,1)],{overwrite:true})
   assert.equal(db.current().attendance[0].status,'present')
 })
@@ -185,10 +214,12 @@ test('Từ chối bảng điểm',()=>assert.throws(()=>detectImport([{rows:scor
 
 test('bỏ qua giảng viên cũ, lỗi một dòng hoặc trùng buổi chặn cả file', async t => {
   const db = await fixture(t)
+  const another = {_id:new mongoose.Types.ObjectId(),username:'legacy2',email:'gv2@fpt.edu.vn'}
+  db.Teacher.set(String(another._id),another)
   const old = [classes[0],[...classes[1].slice(0,-1),'gv2']]
   await run('classes',classes,14)
   assert.equal((await run('classes',old,12,{overwrite:true})).summary.blocked,1)
-  assert.equal(db.Teacher.size,1)
+  assert.equal(db.Teacher.size,2)
   assert.equal((await attend(12,[lesson(10),lesson(11,9)])).committed,false)
   assert.equal((await attend(12,[lesson(10),lesson(10)])).summary.invalid,2)
   assert.equal(db.Enrollment.size,0)

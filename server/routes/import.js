@@ -34,7 +34,7 @@ router.get('/history', async (req, res) => {
 
 router.post('/history/:id/undo', allowRoles('super_admin'), async (req, res) => {
   if(!await ImportHistory.exists({_id:req.params.id,type:{$in:Object.keys(importers)}}))throw httpError(404,'Không tìm thấy lần nhập')
-  res.json(await undoBatch(req.params.id, req.user.username))
+  res.json(await undoBatch(req.params.id, req.user))
 })
 
 router.post('/:type', upload.single('file'), async (req, res) => {

@@ -47,6 +47,7 @@ test('Làm mới hai lần, giữ tài khoản và liên kết giảng viên, kh
   const first=await writeFresh(null,'TestDemo123')
   assert.deepEqual(first.created.map(c=>c.username),['giangvien','gv_sukien','gv_khonglop'])
   const lecturer=users.get('giangvien')
+  assert.equal(first.created[0].login,lecturer.email)
   const initialLogin=lecturer.toObject()
   assert.equal(lecturer.mustChangePassword,false)
   assert.ok(first.created.every(c=>c.password==='TestDemo123'))

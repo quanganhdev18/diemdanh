@@ -17,7 +17,7 @@ import {writeWorkbook} from '../services/excel.js'
 test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đúng phiên bản',async t=>{
   const secret='test-only'
   const users=['department_head','lecturer','lecturer','department_head'].map(role=>
-    new User({role,mustChangePassword:false}))
+    new User({role,username:role,fullName:'Tên '+role,email:role+'@fe.edu.vn',mustChangePassword:false}))
   const [head,lecturer,other,anotherHead]=users
   const folder=new mongoose.Types.ObjectId()
   t.mock.method(Notification,'insertMany',async()=>[])
@@ -95,6 +95,10 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   await plan(head,'approve',200)
   await plan(lecturer,'submit',409)
   assert.equal(event.planState,'approved')
+  assert.equal(event.log[0].fullName,lecturer.fullName)
+  assert.equal(event.log[0].email,lecturer.email)
+  assert.equal(event.log[1].fullName,head.fullName)
+  assert.equal(event.log[1].email,head.email)
   assert.equal(event.log[1].reason,'Điều chỉnh')
   await plan(lecturer,'revise',409)
   await post(lecturer,root+'/archives',zip(bytes),200)

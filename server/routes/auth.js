@@ -32,7 +32,11 @@ export default function auth() {
     attempts.set(key, entry)
     entry.pending++
     try {
-      const account = await User.findOne({ username: name }).select('+passwordHash')
+      const login = { username:name, role:{$ne:'lecturer'} }
+      let account = await User.findOne(login).select('+passwordHash')
+      if(!account && name.includes('@')){
+        account = await User.findOne({email:name,role:'lecturer'}).select('+passwordHash')
+      }
       if (!account || !ROLES.includes(account.role) || account.isLocked || bcrypt.truncates(password) || !await bcrypt.compare(password, account.passwordHash)) {
         const time = Date.now()
         entry.failures.push(time)
@@ -45,7 +49,8 @@ export default function auth() {
       }
       await checkAccess(account)
       const user = await User.findOneAndUpdate(
-        { _id: account._id, role: { $in: ROLES }, isLocked: { $ne: true }, passwordHash: account.passwordHash },
+        { _id: account._id, role: { $in: [account.role] },
+          ...(account.role==='lecturer'?{email:name}:{username:name}), isLocked: { $ne: true }, passwordHash: account.passwordHash },
         { $set: { lastLoginAt: new Date() } }, { returnDocument: 'after' })
       if (!user) throw httpError(401, 'Cần đăng nhập lại')
       user.access=account.access

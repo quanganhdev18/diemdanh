@@ -1,3 +1,4 @@
+import {historyActor} from '../historyActor'
 import {useState} from 'react'
 import {api} from '../api/http'
 const actions={submit:'Đã gửi',revise:'Gửi lại',approve:'Đã duyệt',return:'Trả lại',reassign:'Đổi phân công'}
@@ -39,6 +40,6 @@ export default function EventPlan({event,user,refresh}){
       <button disabled={busy} className="primary">Gửi kế hoạch</button></form>}
     {open&&pending&&user.role==='department_head'&&<div className="actions"><button disabled={busy} className="primary" onClick={()=>act('approve')}>Duyệt</button><button disabled={busy} onClick={()=>act('return')}>Trả lại</button></div>}
     {error&&<p role="alert">{error}</p>}
-    {event.log?.length>0&&<details><summary>Lịch sử kế hoạch</summary>{event.log.map((l,i)=><p key={i}>{new Date(l.at).toLocaleString('vi-VN')} · {l.by} · {actions[l.action]} · {l.reason} {link(l.file,l.driveUrl)}</p>)}</details>}
+    {event.log?.length>0&&<details><summary>Lịch sử kế hoạch</summary>{event.log.map((l,i)=><p key={i}>{new Date(l.at).toLocaleString('vi-VN')} · {historyActor(l)} · {actions[l.action]} · {l.reason} {link(l.file,l.driveUrl)}</p>)}</details>}
   </div>
 }

@@ -10,12 +10,15 @@ const history = new Schema({
   dataDate: String,
   uploadedAt: { type: Date, default: Date.now, index: true },
   actor: { type: Schema.Types.ObjectId, ref: 'User' },
+  fullName:String,
   email:String,
   username: String,
   summary: Schema.Types.Mixed,
   changedDocuments: Number,
   undoneAt: Date,
   undoneBy: String,
+  undoneByFullName: String,
+  undoneByEmail: String,
 })
 
 // Separate snapshots keep the history list small, even for large workbooks.

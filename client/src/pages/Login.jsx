@@ -16,7 +16,7 @@ export default function Login({ change, onUser, logout }) {
   return <main className="auth-screen"><section className="auth-card">
     <div className="brand-line"><span className="brand-symbol" aria-hidden="true">▤</span><strong>FPT Polytechnic<br/>Thanh Hóa</strong></div>
     <h1>{change ? 'Đổi mật khẩu lần đầu' : 'Đăng nhập'}</h1>
-    <form onSubmit={submit}>{!change && <label>Tài khoản<input name="username" autoComplete="username" required autoFocus/></label>}
+    <form onSubmit={submit}>{!change && <label>Tài khoản hoặc email giảng viên<input name="username" autoCapitalize="none" spellCheck={false} autoComplete="username" required autoFocus/></label>}
     <label>{change ? 'Mật khẩu hiện tại' : 'Mật khẩu'}<input name={change ? 'currentPassword':'password'} type={show?'text':'password'} autoComplete="current-password" required/></label>
     {change && <><label>Mật khẩu mới<input type={show?'text':'password'} name="newPassword" autoComplete="new-password" required minLength="8"/></label>
     <label>Xác nhận mật khẩu mới<input type={show?'text':'password'} name="confirm" autoComplete="new-password" required/></label></>}

@@ -19,8 +19,8 @@ export async function ensureAccounts(session, additional = [], demoPassword) {
     }
     const password = demoPassword || randomBytes(20).toString('base64url') + 'aA1'
     const passwordHash = await hashPassword(password)
-    await User.create([{ username, role, passwordHash, ...(demoPassword?{email:username+'@fpt.edu.vn'}:{}), mustChangePassword:!demoPassword }], { session })
-    credentials.push({ username,password })
+    await User.create([{ username, role, passwordHash, ...((demoPassword||role==='lecturer')?{email:username+'@fpt.edu.vn'}:{}), mustChangePassword:!demoPassword }], { session })
+    credentials.push({ username,password,login:role==='lecturer'?username+'@fpt.edu.vn':username })
   }
   return credentials
 }

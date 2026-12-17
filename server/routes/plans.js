@@ -1,3 +1,4 @@
+import {historyActor} from '../services/historyActor.js'
 import {eventNotice} from '../services/notices.js'
 import multer from 'multer'
 import mongoose from 'mongoose'
@@ -77,7 +78,7 @@ export function registerPlans(router,eventFilter) {
     } else throw httpError(403,'Không đủ quyền thực hiện thao tác này')
     const updated=await mongoose.connection.transaction(async session=>{
       if(state==='pending' && fileId && !await EventArchive.exists({_id:fileId,event:req.params.id,author:req.user._id}).session(session))throw missing()
-      const log={driveUrl,action,by:req.user.username,at:new Date(),reason,file:fileId}
+      const log={driveUrl,action,...historyActor(req.user),at:new Date(),reason,file:fileId}
       const item=await AcademicEvent.findOneAndUpdate(filter,{$set:{driveUrl,planState:state,planFile:fileId,...(state==='pending'?{state:'planned'}:{})},$push:{log}},{session,returnDocument:'after'})
       if(!item)throw httpError(409,'Kế hoạch đã thay đổi hoặc không thuộc phạm vi của bạn')
       await eventNotice(item,state==='pending'?[item.assignee]:[item.lecturer],
