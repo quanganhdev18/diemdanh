@@ -31,7 +31,7 @@ export async function transaction(work) {
 }
 
 export async function saveBatch(options, summary, caches) {
-  const { session, batch, user, schoolYear, term, type, dataDate, overwrite, uploadedAt } = options
+  const { session, batch, user, schoolYear, term, type, dataDate, uploadedAt } = options
   const changes = []
   for (const cache of caches) {
     const dirty = [...cache.touched].filter(doc => doc.isNew || doc.isModified())
@@ -48,7 +48,7 @@ export async function saveBatch(options, summary, caches) {
   if (changes.length) await ImportChange.insertMany(changes, { session, ordered: true })
   await ImportHistory.create([{ _id: batch, schoolYear, term, type, dataDate, uploadedAt,
     filename:options.filename,block:options.block,subjects:options.subjects,classes:options.classes,
-    mode: overwrite ? 'overwrite' : 'fill', actor: user._id, username: user.username, fullName:user.fullName||'', email:user.email||'',
+    mode: 'overwrite', actor: user._id, username: user.username, fullName:user.fullName||'', email:user.email||'',
     summary, changedDocuments: changes.length }], { session })
 }
 

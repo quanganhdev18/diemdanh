@@ -125,7 +125,7 @@ test('Giảng viên liên kết bằng ID, danh sách và hồ sơ giới hạn 
   assert.deepEqual((await departmentScope(user,{schoolYear:'2026-2027',term:'Fall'})).students._id.$in,[id('student')])
 })
 
-test('Cảnh báo liên bộ môn, giới hạn chi tiết ngoài bộ môn, chuyển lớp cập nhật phân ngành',async t=>{
+test('Cảnh báo liên bộ môn, giới hạn chi tiết ngoài bộ môn, chuyển lớp cập nhật bộ môn',async t=>{
   const {semesterRows}=await import('./report.js')
   const db=[
     [CourseClass,[{_id:'c',subject:'s',block:1}]],

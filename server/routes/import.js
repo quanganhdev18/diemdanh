@@ -38,7 +38,7 @@ router.post('/history/:id/undo', allowRoles('super_admin'), async (req, res) => 
 })
 
 router.post('/:type', upload.single('file'), async (req, res) => {
-  const {schoolYear,term,mode,commit,subjectId,classId,block} = req.body ?? {}
+  const {schoolYear,term,commit,subjectId,classId,block} = req.body ?? {}
   if (!req.file || req.body?.url) throw httpError(400,'Hãy chọn tệp Excel hoặc CSV')
   if (block && !['1','2'].includes(block)) throw httpError(400,'Block không hợp lệ')
   if ([subjectId,classId].some(id=>id&&!mongoose.isObjectIdOrHexString(id))) throw httpError(400,'Môn hoặc lớp không hợp lệ')
@@ -57,14 +57,15 @@ router.post('/:type', upload.single('file'), async (req, res) => {
     schoolYear, term, type, user: req.user, uploadedAt: new Date(),
     dataDate: checkedDate(req.body?.dataDate ?? dateInVietnam()),
     batch: new mongoose.Types.ObjectId(), sourceHash: digest([sheets,block,subjectId,classId]),
-    overwrite: mode === 'overwrite', dryRun: String(commit) !== 'true',
+    dryRun: String(commit) !== 'true',
     previewId: req.body?.previewId,
   }
   const run=async session=>{
     await requirePeriod(schoolYear,term,session)
     const before=options.dryRun?[]:await semesterRows(options,null,session)
-    const result=await importers[type](sheets,{...options,session})
-    if(result.committed && (result.summary.added || result.summary.overwritten)){
+    const request = {...options,session}
+    const result=await importers[type](sheets,request)
+    if(result.committed && (result.summary.added || request.hasChanges)){
       await notifyImport(options,before,session)
     }
     return result

@@ -34,7 +34,7 @@ export function buildRows({ enrollments, students, classes, subjects, majors, gr
       subjectCode: subject.code,
       totalSessions: policy.totalSessions,
       majorId: String(student.major ?? group?.major ?? subject.major ?? ''),
-      majorName: maj.get(String(student.major ?? group?.major ?? subject.major))?.name ?? 'Chưa phân ngành',
+      majorName: maj.get(String(student.major ?? group?.major ?? subject.major))?.name ?? 'Chưa xác định chuyên ngành',
     }
   })
   return rows

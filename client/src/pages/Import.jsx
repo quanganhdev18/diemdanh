@@ -6,7 +6,7 @@ import PeriodOptions from '../components/PeriodOptions'
 import {activeBlock,periodId,hasDates,vietnamDate} from '../period'
 import ImportHistory from './ImportHistory'
 
-const actions = { added:'Thêm mới', overwritten:'Cập nhật', kept:'Bỏ qua', invalid:'Lỗi' }
+const actions = { added:'Thêm mới', overwritten:'Ghi đè', invalid:'Lỗi' }
 const statuses = { present:'Có mặt', absent:'Vắng', makeup:'Đã điểm danh bù' }
 const labels = {
   totalSessions:'Số buổi',maxAbsences:'Vắng tối đa',makeupLimit:'Bù tối đa',name:'Tên môn', convertedCode:'Mã chuyển đổi', externalId:'Mã ngoài', description:'Mô tả',
@@ -24,8 +24,7 @@ function values(row, key) {
 }
 function decision(row) {
   if (row.errors.length) return row.errors.join(' · ')
-  return <>{actions[row.action]}{row.warning && <small>{row.warning}</small>}{row.changes.filter(c => c.blocked).map(c =>
-    <small key={c.field}>{labels[c.field]} · Giữ dữ liệu mới hơn</small>)}</>
+  return <>{actions[row.action]}{row.warning && <small>{row.warning}</small>}</>
 }
 const types = {classes:'Mã lớp',attendance:'Điểm danh'}
 export default function ImportPage() {
@@ -88,15 +87,13 @@ export default function ImportPage() {
     <label>Mã lớp<select name="classId" value={course} onChange={e=>setCourse(e.target.value)}><option value="">Theo tệp</option>{classes.map(c=><option key={c._id} value={c._id}>{c.name} · {options.subjects.find(s=>s._id===c.subject)?.code} {c.block && '· Block '+c.block}</option>)}</select></label>
     <label>Ngày chốt dữ liệu<input max={today} type="date" name="dataDate" required
       defaultValue={today}/></label>
-    <label>Cách nhập<select name="mode"><option value="fill">Bổ sung ô trống</option><option value="overwrite">Ghi đè</option></select></label></div>
-    <p>Chọn ngày chốt dữ liệu của file. File cũ chỉ bổ sung thông tin còn thiếu. Ngày tải lên được ghi tự động theo giờ Việt Nam.</p>
+    </div>
     <p>Nếu mã môn chưa có, hãy tạo môn trước hoặc thêm hai cột Số buổi và Vắng tối đa trong tệp mã lớp.</p>
     <p>Điểm danh dùng Mã môn và Mã lớp (COM1031.01). Với sinh viên mới, thêm Chuyên ngành và Khóa (K20). Giảng viên xác nhận bù trong hồ sơ sinh viên.</p>
     <label>Chọn Excel hoặc CSV · Tự nhận diện mã lớp hoặc điểm danh<input required type="file" name="file" accept=".xlsx,.csv"/></label>
     <button className="primary" disabled={!schedule}>Xem trước</button></fieldset></form>
     {error && <p role="alert">{error}</p>}{busy && <p>Đang xử lý…</p>}{preview && <section className="panel"><h2>{preview.committed?'Đã nhập dữ liệu':'Kết quả xem trước'} · {types[preview.type]}</h2>
-    <p>{preview.summary.total} dòng · {preview.summary.added} thêm mới · {preview.summary.overwritten} cập nhật · {preview.summary.kept} bỏ qua · {preview.summary.invalid} lỗi</p>
-    {preview.summary.blocked > 0 && <p>{preview.summary.blocked} dòng có thông tin mới hơn được giữ lại.</p>}
+    <p>{preview.summary.total} dòng · {preview.summary.added} thêm mới · {preview.summary.overwritten} ghi đè · {preview.summary.invalid} lỗi</p>
     <DataTable rows={preview.rows} columns={[
       ['Dòng','line'],['Block',r=>r.block||'Chưa có'], ['Mã SV','studentCode'], ['Mã lớp','className'], ['Mã môn','subjectCode'],
       ...(preview.type==='attendance' ? [['Ngày học',r=>r.date?.slice(0,10).split('-').reverse().join('/')],['Ca','shift']] : []),

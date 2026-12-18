@@ -74,8 +74,9 @@ router.delete('/students/:id/previous-code',changePreviousCode)
 
 router.post('/:resource', async (req, res) => {
   const { model } = getResource(req.params.resource)
+  if(model===Teacher && req.user.role!=='super_admin')throw httpError(403,'Chỉ Đào tạo được tạo tài khoản')
   const fields=catalogInput(model,req.body)
-  if(model===Teacher)return res.status(201).set('Cache-Control','no-store').json(await createLecturer(req.body))
+  if(model===Teacher)return res.status(201).set('Cache-Control','no-store').json(await createLecturer(req.body,null,req.app.locals.googleOnly))
   if(model===Student){
     if(!fields.cohort||!fields.major||!await Major.exists({_id:fields.major}))throw httpError(400,'Chọn khóa và chuyên ngành')
     if(await Student.exists({usedCodes:String(fields.code).toUpperCase()}))throw httpError(409,'Mã sinh viên cũ đã được sử dụng')
@@ -90,7 +91,8 @@ router.patch('/:resource/:id', async (req, res) => {
   const doc = await model.findById(req.params.id)
   if (!doc) throw httpError(404, 'Không tìm thấy')
   if(model===Teacher){
-    if(!doc.user)return res.set('Cache-Control','no-store').json(await createLecturer(req.body,doc._id))
+    if(!doc.user && req.user.role!=='super_admin')throw httpError(403,'Chỉ Đào tạo được tạo tài khoản')
+    if(!doc.user)return res.set('Cache-Control','no-store').json(await createLecturer(req.body,doc._id,req.app.locals.googleOnly))
     if((req.body.email||'')!==(doc.email||''))throw httpError(409,'Email đăng nhập đã được liên kết')
     const fullName=String(req.body.fullName||'').trim()
     if(!fullName)throw httpError(400,'Nhập họ tên giảng viên')

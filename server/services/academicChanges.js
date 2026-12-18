@@ -73,7 +73,7 @@ export async function subjectFields(fields,previous){
   if(fields.shared!==undefined && typeof fields.shared!=='boolean')throw httpError(400,'Loại môn không hợp lệ')
   const shared=fields.shared??previous?.shared??false
   const owner=await Department.findOne(shared?{code:'CB'}:{majors:ids[0]})
-  if(!owner)throw httpError(400,shared?'Chưa khởi tạo Bộ môn Cơ bản':'Chuyên ngành đầu tiên chưa thuộc ngành nào')
+  if(!owner)throw httpError(400,shared?'Chưa khởi tạo Bộ môn Cơ bản':'Chuyên ngành đầu tiên chưa thuộc bộ môn nào')
   return {...fields,majors:ids,major:ids[0],department:owner._id,shared}
 }
 

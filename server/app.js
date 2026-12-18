@@ -15,14 +15,17 @@ import exportRoute from './routes/export.js'
 import importRoute from './routes/import.js'
 import warnings from './routes/warnings.js'
 
-export function createApp({ secret = process.env.JWT_SECRET, secure = process.env.NODE_ENV === 'production' } = {}) {
+export function createApp({ mode = process.env.AUTH_MODE ?? "demo", clientId = process.env.GOOGLE_CLIENT_ID?.trim(), secret = process.env.JWT_SECRET, secure = process.env.NODE_ENV === 'production' } = {}) {
   if (!secret) throw new Error('Thiếu JWT_SECRET')
   const app = express()
+  if (!['demo','google'].includes(mode) || (mode === 'google' && !clientId)) throw Error('Kiểm tra AUTH_MODE và GOOGLE_CLIENT_ID')
+  app.locals.googleOnly = mode === 'google'
+  app.locals.clientId = clientId
   app.locals.secret = secret
   app.locals.cookieOptions = { httpOnly: true, sameSite: 'strict', secure, path: '/' }
   app.use(express.json(), cookieParser())
   app.get('/api/health', (req, res) => res.json({ ok: true }))
-  app.use('/api/auth', auth())
+  app.use('/api/auth', auth(clientId))
   app.use('/api', authenticate, requireChangedPassword)
   app.use('/api', eventAccess)
   app.use('/api', assignments)

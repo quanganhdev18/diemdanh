@@ -49,7 +49,7 @@ export default function Reports({ warnings = false }) {
   }
   return <><div className="page-head"><h1>{warnings?'Cảnh báo điểm danh':'Tổng quan'}</h1>
     {schoolYear && canWrite!==false && <a className="button" href={'/api/export?'+params+(warnings?'&type='+type:'')} download>↓ Xuất Excel</a>}</div>
-    <section className="filters">{filter('Ngành','departmentId',departments)}{filter('Chuyên ngành','majorId',majors)}
+    <section className="filters">{filter('Bộ môn','departmentId',departments)}{filter('Chuyên ngành','majorId',majors)}
     {filter('Block','block',[{_id:'1',name:'Block 1'},{_id:'2',name:'Block 2'}])}
     {filter('Mã môn','subjectId',subjects)}{filter('Mã lớp','classId',classes)}
     {filtered && <button onClick={()=>setSearch(query({type:selected,block:automaticBlock?'all':''}))}>Xóa lọc</button>}</section>

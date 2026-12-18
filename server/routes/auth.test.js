@@ -88,6 +88,21 @@ test('API đăng nhập và phân quyền', async t => {
     cookies[role] = cookieOf(res)
   }
   const admin = cookies.super_admin
+  await t.test('Chỉ Đào tạo được thêm tài khoản và cấp quyền Google', async t => {
+    const cookie = cookies.training
+    const path = '/users/'+users[2].id
+    const grant = {googleEnabled:true}
+    for (const role of ROLES) assert.equal((await call('/users','POST',cookie,{role})).status,403)
+    assert.equal((await call(path,'PATCH',cookie,grant)).status,403)
+    assert.equal((await call('/catalog/teachers','POST',cookie,{})).status,403)
+    t.mock.method(Teacher,'findById',async()=>({user:null}))
+    assert.equal((await call('/catalog/teachers/'+users[2].id,'PATCH',cookie,{})).status,403)
+    assert.equal((await call(path,'PATCH',admin,grant)).status,400)
+    users[2].email='head@fpt.edu.vn'
+    t.mock.method(users[2],'save',async()=>users[2])
+    assert.equal((await call(path,'PATCH',admin,grant)).status,200)
+    cookies.department_head=cookieOf(await login('department_head'))
+  })
   await t.test('quyền xem và hoàn tác lịch sử import', async () => {
     assert.equal((await call('/import/history', 'GET', cookies.department_head)).status, 403)
     assert.equal((await call('/import/history/id/undo', 'POST', cookies.training, {})).status, 403)
@@ -332,7 +347,7 @@ test('API đăng nhập và phân quyền', async t => {
     assert.equal(out.status, 204)
     assert.match(out.headers.get('set-cookie'), /session=;/)
   })
-  await t.test('Giảng viên chỉ đăng nhập bằng email hiện tại, sửa email đồng bộ hồ sơ',async t=>{
+  await t.test('Giảng viên đăng nhập demo bằng username hoặc email hiện tại, sửa email đồng bộ hồ sơ',async t=>{
     const user=users[3]
     const path='/users/'+user.id
     const teacher={username:'gv01',email:user.email}
@@ -344,7 +359,7 @@ test('API đăng nhập và phân quyền', async t => {
       Object.assign(teacher,update.$set)
     })
     const previous=user.email
-    assert.equal((await login(user.username)).status,401)
+    assert.equal((await login(user.username)).status,200)
     const session=cookieOf(await login(previous))
     assert.equal((await call(path,'PATCH',cookies.lecturer,{email:'new@fe.edu.vn'})).status,403)
     for(const email of ['','abc@example.org'])

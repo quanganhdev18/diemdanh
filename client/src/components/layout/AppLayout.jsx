@@ -18,7 +18,7 @@ import Modal from '../ui/Modal'
 
 const links = [['/', 'Tổng quan','▦'],['/warnings','Cảnh báo','△'],['/catalog','Quản lý đào tạo','▤'],
   ['/periods','Học kỳ','▦'],['/import','Import dữ liệu','⇧'],['/notifications','Thông báo','♧'],
-  ['/events','Sự kiện','▣'],['/departments','Ngành','▤'],['/accounts','Tài khoản','◎'],['/permissions','Phân quyền','⊞'],['/settings','Cài đặt','⚙']]
+  ['/events','Sự kiện','▣'],['/departments','Bộ môn','▤'],['/accounts','Tài khoản','◎'],['/permissions','Phân quyền','⊞'],['/settings','Cài đặt','⚙']]
 export default function AppLayout({ user, logout }) {
   const head=user.role==='department_head'
   const lecturer=user.role==='lecturer'

@@ -37,24 +37,16 @@ export function merge(doc, values, options, row, record = doc, prefix = '') {
   const stamp = { dataDate: options.dataDate, batch: options.batch, uploadedAt: options.uploadedAt }
   const display = value => empty(value) ? null : options.labels.get(String(value)) ?? value
   for (const [field, incoming] of Object.entries(values)) {
-    if (empty(incoming)) continue
-    const key = prefix + field
+    if (incoming === undefined) continue // Không có cột trong tệp.
     const old = record[field]
-    const previous = doc.importMeta?.[key]
-    const older = previous?.dataDate > options.dataDate
-    const equal = !empty(old) && comparable(old) === comparable(incoming)
-    let action = 'kept'
-    if (empty(old)) action = 'added'
-    else if (!equal && !older && options.overwrite) action = 'overwritten'
-    if (action !== 'kept') record[field] = incoming
-    // A newer file confirming an unchanged value also protects it from an older upload.
-    if (action !== 'kept' || (equal && (!previous || previous.dataDate < options.dataDate))) {
-      doc.set('importMeta.' + key, stamp)
-    }
-    if (!equal || field === 'status') {
-      row.changes.push({ field, before: display(old), incoming: display(incoming), after: display(record[field]), action,
-        blocked: Boolean(older && !equal && !empty(old)) })
-    }
+    const next = empty(incoming) ? undefined : incoming
+    const different = empty(old) ? !empty(next) : empty(next) || comparable(old) !== comparable(next)
+    record[field] = next
+    // Dấu lần nhập mới tạo một phiên bản có thể hoàn tác ngay cả khi giá trị trùng.
+    doc.set('importMeta.' + prefix + field, stamp)
+    if (different) options.hasChanges = true
+    row.changes.push({ field, before: display(old), incoming: display(next), after: display(record[field]),
+      action: empty(old) && !empty(next) ? 'added' : 'overwritten', blocked: false })
   }
 }
 
@@ -63,15 +55,15 @@ export async function finish(report, options, caches) {
   for (const row of report) {
     if (row.errors.length) row.action = 'invalid'
     else if (row.created) row.action = 'added'
-    else if (row.changes.some(c => c.action === 'overwritten')) row.action = 'overwritten'
-    else if (row.changes.some(c => c.action === 'added')) row.action = 'overwritten'
-    else row.action = 'kept'
+    else row.action = 'overwritten'
     summary[row.action]++
-    if (row.changes.some(c => c.blocked)) summary.blocked++
   }
   summary.valid = summary.total - summary.invalid
+  // Phát hiện cả lần nhập trùng giá trị xảy ra sau khi xem trước.
+  const versions = caches.map(cache => [...cache.touched].filter(doc => !doc.isNew)
+    .map(doc => digest(cache.originals.get(String(doc._id)))).sort())
   const previewId = digest([options.sourceHash, options.type, options.schoolYear, options.term,
-    options.dataDate, options.overwrite, report])
+    options.dataDate, versions, report])
   if (options.previewId && options.previewId !== previewId) throw httpError(409, 'Dữ liệu đã thay đổi. Vui lòng xem trước lại.')
   const committed = options.dryRun === false && !summary.invalid
   if(committed){

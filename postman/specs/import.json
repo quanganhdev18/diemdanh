@@ -21,6 +21,7 @@
   "paths": {
     "/api/import/{type}": {
       "post": {
+        "description": "Ô tùy chọn trống xóa giá trị cũ, cột vắng mặt giữ nguyên. Điểm danh theo file thay thế kết quả điều chỉnh, giữ nhật ký. Mỗi lần xác nhận ghi đè các giá trị hợp lệ theo thứ tự nhập, kể cả khi trùng dữ liệu hoặc ngày chốt cũ hơn. Mỗi lần nhập có lịch sử và bản sao trước khi ghi. Giảng viên từng buổi theo file, có thể khác phân công lớp môn.",
         "summary": "Preview or confirm an import",
         "operationId": "importData",
         "parameters": [
@@ -62,7 +63,9 @@
                     "enum": [
                       "fill",
                       "overwrite"
-                    ]
+                    ],
+                    "deprecated": true,
+                    "description": "Tương thích với biểu mẫu cũ. Máy chủ luôn ghi đè, kể cả khi nhận fill."
                   },
                   "dataDate": {
                     "type": "string",
@@ -310,7 +313,9 @@
                             "type": "string",
                             "format": "date-time"
                           },
-                          "email": { "type": "string" },
+                          "email": {
+                            "type": "string"
+                          },
                           "username": {
                             "type": "string"
                           },
@@ -438,7 +443,9 @@
                       "type": "string",
                       "format": "date-time"
                     },
-                    "email": { "type": "string" },
+                    "email": {
+                      "type": "string"
+                    },
                     "username": {
                       "type": "string"
                     },
@@ -498,7 +505,8 @@
               }
             }
           }
-        }
+        },
+        "description": "Chỉ Đào tạo. Khôi phục dữ liệu ngay trước lần nhập. Trả 409 nếu đã hoàn tác, thiếu bản sao, có thay đổi sau đó hoặc có ràng buộc dữ liệu."
       }
     }
   }

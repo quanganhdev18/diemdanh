@@ -105,9 +105,10 @@ function CatalogList({resource}) {
   if (showAlerts) columns.push(['Cảnh báo điểm danh',row=>alerts.data?.filter(r=>r.studentId===row._id && r.subjectWarning).map(r=><div key={r.classId} className="dropout-tag">{schoolYear==='all'&&r.period+' · '}{r.className} · {r.status}</div>)])
   if(resource==='teachers')columns.push(['Trạng thái',r=>r.activity==='inactive'?'Không hoạt động':r.activity==='event'?'Hoạt động · Sự kiện':'Hoạt động'])
   if(resource==='classes')columns.push(['Liên cơ sở',r=>r.interCampus?r.partnerCampus:'Không'])
-  if (canWrite) columns.push(['Thao tác',row=><div className="actions"><button onClick={()=>{setError('');setEdit(row)}}>Sửa</button><button onClick={()=>remove(row)}>Xóa</button>
+  const canCreate = canWrite && (resource!=='teachers' || user.role==='super_admin')
+  if (canWrite) columns.push(['Thao tác',row=><div className="actions">{(canCreate || row.user) && <button onClick={()=>{setError('');setEdit(row)}}>Sửa</button>}<button onClick={()=>remove(row)}>Xóa</button>
 </div>])
-  return <section className={resource==='students' && canWrite ? 'panel student-management' : 'panel'}><div className="page-head"><h2>{name}</h2>{canWrite && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm</button>}</div>
+  return <section className={resource==='students' && canWrite ? 'panel student-management' : 'panel'}><div className="page-head"><h2>{name}</h2>{canCreate && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm</button>}</div>
     {resource==='students'&&user.role==='lecturer'&&<p>{period(schoolYear,term)} · Sinh viên các lớp được phân công</p>}
     {credentials.length>0&&<section className="panel" role="status"><h3>Lưu mật khẩu tạm trước khi rời trang</h3>
       <p>Danh sách chỉ có trong lần mở này. Giảng viên phải đổi mật khẩu khi đăng nhập lần đầu.</p>

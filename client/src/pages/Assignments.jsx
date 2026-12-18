@@ -41,7 +41,7 @@ export default function Assignments({ departments = false }) {
   const plans={draft:'Chưa gửi',pending:'Chờ duyệt',returned:'Trả lại',approved:'Đã duyệt'}
   const priority=item=>head?item.planState==='pending':user.role==='lecturer'&&item.lecturer===user._id&&['draft','returned'].includes(item.planState||'draft')
   const rows=events.filter(item=>(!saved||item.bookmarked)&&(!filter||(item.planState||'draft')===filter)).sort((a,b)=>Number(priority(b))-Number(priority(a)))
-  const label = departments ? 'Ngành' : manage ? 'Sự kiện' : 'Sự kiện được giao'
+  const label = departments ? 'Bộ môn' : manage ? 'Sự kiện' : 'Sự kiện được giao'
   async function send(path,method,body) {
     setError(''); setBusy(true)
     try { await api(path,{method,body}); setEdit(null);refresh(); setVersion(v=>v+1) }
@@ -65,7 +65,7 @@ export default function Assignments({ departments = false }) {
   }
   return <><div className="page-head"><h1>{label}</h1>
     {!canWrite && <button disabled={list.loading || busy} onClick={()=>setVersion(v=>v+1)}>Làm mới</button>}
-    {head&&<button disabled={!lecturers.data} onClick={()=>setEdit({team:true})}>Giảng viên trong ngành</button>}
+    {head&&<button disabled={!lecturers.data} onClick={()=>setEdit({team:true})}>Giảng viên trong bộ môn</button>}
     {manage && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm {label.toLowerCase()}</button>}</div>
     {(list.error || heads.error || (!edit && error)) && <p role="alert">{list.error || heads.error || error}</p>}
     {!departments&&<div className="filters"><label>Học kỳ<select value={semester} onChange={e=>setSemester(e.target.value)}><option value="">Tất cả học kỳ</option>
@@ -89,7 +89,7 @@ export default function Assignments({ departments = false }) {
     {departments && <p>Giảng viên · {lecturers.data?.filter(l=>item.lecturers?.includes(l._id)).map(l=>l.fullName||l.username).join(', ')||'—'}</p>}
     {departments ? <p>Chuyên ngành · {options.majors.filter(m=>item.majors.includes(m._id)).map(m=>m.name).join(', ') || '—'}</p> :
       <EventPlan user={user} event={item} version={version} refresh={()=>setVersion(v=>v+1)}/>}</section>)}
-    {edit?.team&&<Modal title="Giảng viên trong ngành" close={()=>setEdit(null)}><form onSubmit={save}>
+    {edit?.team&&<Modal title="Giảng viên trong bộ môn" close={()=>setEdit(null)}><form onSubmit={save}>
       <LecturerPicker items={available.data} initial={lecturers.data?.map(l=>l._id)}/>
       {(available.error||error)&&<p role="alert">{available.error||error}</p>}
       <button disabled={!available.data||busy}>Lưu</button></form></Modal>}

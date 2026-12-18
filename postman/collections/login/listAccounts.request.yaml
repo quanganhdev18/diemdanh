@@ -1,0 +1,9 @@
+$kind: http-request
+name: listAccounts
+method: GET
+url: "{{baseUrl}}/users"
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("HTTP 401", () => pm.response.to.have.status(401));

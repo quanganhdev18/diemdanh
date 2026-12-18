@@ -1,0 +1,12 @@
+$kind: http-request
+name: editAccount
+method: PATCH
+url: "{{baseUrl}}/users/test"
+body:
+  type: json
+  content: '{}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("HTTP 401", () => pm.response.to.have.status(401));

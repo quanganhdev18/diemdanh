@@ -69,18 +69,18 @@ async function saveDepartment(req,res) {
     throw httpError(409,'Trưởng bộ môn hoặc giảng viên đã được phân công')
   if (!req.params.id) return res.status(201).json(await Department.create(fields))
   const item = await Department.findByIdAndUpdate(req.params.id, { $set: fields }, { returnDocument: 'after', runValidators: true })
-  if (!item) throw httpError(404,'Không tìm thấy ngành')
+  if (!item) throw httpError(404,'Không tìm thấy bộ môn')
   res.json(item)
 }
 router.post('/departments', managers,saveDepartment)
 router.put('/departments/me/lecturers',allowRoles('department_head'),async(req,res)=>{
   const d=await Department.findOne({head:req.user._id}).lean()
-  if(!d)throw httpError(404,'Chưa được giao ngành')
+  if(!d)throw httpError(404,'Chưa được giao bộ môn')
   const ids=req.body?.lecturers
   if(!Array.isArray(ids)||!ids.every(id=>mongoose.isObjectIdOrHexString(id))||
     await User.countDocuments({_id:{$in:ids},role:'lecturer',isLocked:false})!==ids.length)
     throw httpError(400,'Giảng viên không hợp lệ')
-  if(await Department.exists({_id:{$ne:d._id},lecturers:{$in:ids}}))throw httpError(409,'Giảng viên đã thuộc ngành khác')
+  if(await Department.exists({_id:{$ne:d._id},lecturers:{$in:ids}}))throw httpError(409,'Giảng viên đã thuộc bộ môn khác')
   if(await AcademicEvent.exists({assignee:req.user._id,lecturer:{$in:d.lecturers.filter(id=>!ids.includes(String(id)))},state:{$nin:['completed','cancelled']}}))
     throw httpError(409,'Hãy chuyển sự kiện đang phụ trách trước')
   res.json(await Department.findOneAndUpdate({_id:d._id,head:req.user._id},{$set:{lecturers:ids}},{returnDocument:'after'}))
@@ -112,7 +112,7 @@ async function assignment(req){
   if(!mongoose.isObjectIdOrHexString(lecturer) ||
     !await Department.exists({head:req.user._id,lecturers:lecturer}) ||
     !await User.exists({_id:lecturer,role:'lecturer',isLocked:false})){
-    throw httpError(400,'Chọn giảng viên thuộc ngành phụ trách')
+    throw httpError(400,'Chọn giảng viên thuộc bộ môn phụ trách')
   }
   return {assignee:req.user._id,lecturer}
 }

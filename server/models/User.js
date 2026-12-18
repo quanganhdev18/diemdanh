@@ -4,6 +4,7 @@ export const ROLES = ['super_admin', 'training', 'department_head', 'lecturer']
 
 const userSchema = new mongoose.Schema(
   {
+    googleEnabled: { type: Boolean, default: false },
     email:{type:String,trim:true,lowercase:true,unique:true,sparse:true},
     bookmarks:[{type:mongoose.Schema.Types.ObjectId,ref:'AcademicEvent'}],
     username: { type: String, required: true, unique: true, trim: true, lowercase: true },

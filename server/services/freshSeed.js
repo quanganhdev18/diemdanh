@@ -84,7 +84,7 @@ export async function writeFresh(session,demoPassword){
     const type=detectImport(sheets)
     const result=await handlers[type](sheets,{type,session,schoolYear:c.schoolYear,term:c.term,
       block:c.block,classId:String(c._id),user:users.training,batch:id('batch/'+type),
-      uploadedAt:new Date(),dataDate:dateInVietnam(),dryRun:false,overwrite:false})
+      uploadedAt:new Date(),dataDate:dateInVietnam(),dryRun:false})
     if(!result.committed) throw new Error('IMPORT_FAILED')
   }
   const saved=await Enrollment.findOne({student:data.students[4]._id,class:c._id}).session(session)

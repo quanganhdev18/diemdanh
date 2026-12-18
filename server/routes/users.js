@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto'
 import {schoolEmail} from '../services/lecturers.js'
 import { Router } from 'express'
 import Teacher from '../models/Teacher.js'
@@ -10,10 +11,10 @@ const router = Router()
 
 function accountFields(body) {
   const fields = {}
-  for (const key of ['email','username', 'fullName', 'role', 'isLocked']) {
+  for (const key of ['googleEnabled','email','username', 'fullName', 'role', 'isLocked']) {
     if (!Object.hasOwn(body, key)) continue
     const value = body[key]
-    if (key === 'isLocked' ? typeof value !== 'boolean' : typeof value !== 'string') {
+    if (['isLocked','googleEnabled'].includes(key) ? typeof value !== 'boolean' : typeof value !== 'string') {
       throw httpError(400, 'Thông tin tài khoản không hợp lệ')
     }
     fields[key] = value
@@ -24,10 +25,20 @@ function accountFields(body) {
   return fields
 }
 
-router.get('/', async (req, res) => res.json((await User.find({ role: { $in: ROLES } }).sort({ username: 1 })).map(publicUser)))
+function requireGoogleEmail(email) {
+  if (!email?.endsWith('@fpt.edu.vn')) throw httpError(400,'Cần email @fpt.edu.vn')
+}
+router.get('/', async (req, res) => {
+  res.json((await User.find({role:{$in:ROLES}}).sort({username:1})).map(publicUser))
+})
 router.post('/', async (req, res) => {
   const fields = accountFields(req.body ?? {})
-  const passwordHash = await hashPassword(req.body?.password)
+  if (req.app.locals.googleOnly) {
+    fields.googleEnabled = true
+    fields.username = fields.email
+  }
+  if (fields.googleEnabled) requireGoogleEmail(fields.email)
+  const passwordHash = await hashPassword(req.app.locals.googleOnly ? 'Aa1'+randomBytes(24).toString('hex') : req.body?.password)
   if(fields.role!=='lecturer')return res.status(201).json(publicUser(await User.create({...fields,passwordHash})))
   throw httpError(400,'Tạo tài khoản tại mục Giảng viên')
 })
@@ -40,6 +51,7 @@ async function modifyAccount(req, remove) {
     if (actor.role !== 'super_admin') throw httpError(403, 'Không đủ quyền')
     const user = await User.findById(req.params.id).session(session)
     if (!user || !ROLES.includes(user.role)) throw httpError(404, 'Không tìm thấy tài khoản')
+    if (!remove && (fields.googleEnabled ?? user.googleEnabled)) requireGoogleEmail(fields.email ?? user.email)
     if(!remove && fields.role==='lecturer' && user.role!=='lecturer')
       throw httpError(409,'Tạo tài khoản tại mục Giảng viên')
     const lecturer=!remove && user.role==='lecturer'
@@ -55,7 +67,7 @@ async function modifyAccount(req, remove) {
     }
     if(remove||(fields.role && fields.role!==user.role)){
       if(['lecturer','department_head'].includes(user.role)&&await Department.exists({$or:[{head:user._id},{lecturers:user._id}]}).session(session))
-        throw httpError(409,'Cần bỏ phân công ngành trước')
+        throw httpError(409,'Cần bỏ phân công bộ môn trước')
       if(user.role==='lecturer')await Teacher.updateOne({user:user._id},{$unset:{user:1}},{session})
     }
     if(lecturer && (!fields.role||fields.role==='lecturer') && (fields.email||fields.fullName)){
@@ -72,12 +84,13 @@ async function modifyAccount(req, remove) {
     }
     const wasActiveAdmin = user.role === 'super_admin' && !user.isLocked
     user.set(fields)
-    if (wasActiveAdmin && (remove || user.role !== 'super_admin' || user.isLocked)) {
-      const other = await User.exists({ _id: { $ne: user._id }, role: 'super_admin', isLocked: { $ne: true } }).session(session)
+    const googleOnly = req.app.locals.googleOnly
+    if (wasActiveAdmin && (remove || user.role !== 'super_admin' || user.isLocked || (googleOnly && !user.googleEnabled))) {
+      const other = await User.exists({ ...(googleOnly ? {googleEnabled:true} : {}), _id: { $ne: user._id }, role: 'super_admin', isLocked: { $ne: true } }).session(session)
       if (!other) throw httpError(409, 'Cần giữ ít nhất một Đào tạo đang hoạt động')
     }
     if (remove) return user.deleteOne({ session })
-    if (emailChanged || user.isModified('isLocked')) user.$inc('sessionVersion', 1)
+    if (user.isModified('email') || user.isModified('googleEnabled') || user.isModified('isLocked')) user.$inc('sessionVersion', 1)
     return publicUser(await user.save({ session }))
   })
 }

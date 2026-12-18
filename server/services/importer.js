@@ -12,6 +12,16 @@ import { httpError } from './errors.js'
 const upper = (v) => clean(v).toUpperCase()
 const lower = (v) => clean(v).toLowerCase()
 const className = (v) => upper(v).replace(/\.(\d)$/, '.0$1')
+// undefined: không có cột. null: có cột nhưng ô trống.
+function optional(get, column, convert = clean) {
+  if (!Object.hasOwn(get, column)) return undefined
+  return clean(get[column]) ? convert(get[column]) : null
+}
+function optionalNumber(get, column, errors) {
+  const value = optional(get, column, Number)
+  if (value != null && !Number.isFinite(value)) errors.push('Không hợp lệ: ' + column)
+  return value
+}
 const headers = {
   classes: ['tên lớp', 'mã môn', 'ngày bắt đầu', 'ngày kết thúc'],
   attendance: ['mã sinh viên', 'họ và tên', 'tên lớp', 'mã môn', 'ngày học', 'ca học', 'trạng thái'],
@@ -124,7 +134,7 @@ export async function importClasses(sheets, options) {
       if(same.some(c=>c.block))errors.push('Lớp đã có Block. Chọn Block để tránh tạo lớp trùng.')
       row.warning='Thiếu Block'
     }
-    merge(subject, {name: clean(get['tên môn']), convertedCode: upper(get['mã chuyển đổi']) }, options, row)
+    merge(subject, {name: optional(get,'tên môn'), convertedCode: optional(get,'mã chuyển đổi',upper) }, options, row)
     const teacher = findTeacher(get['giảng viên'], errors)
     if (errors.length) continue
     const item = classes.get([name, subject._id, schoolYear, term, block].join('|'), {
@@ -133,12 +143,12 @@ export async function importClasses(sheets, options) {
     if (!inScope(item,options)) errors.push('Lớp, môn hoặc Block không khớp lựa chọn')
     row.created = item.isNew
     merge(item, {
-      externalId: Number(get['id lớp']) || null,
-      shift: Number(get['ca học']) || null,
+      externalId: optionalNumber(get,'id lớp',errors),
+      shift: optionalNumber(get,'ca học',errors),
       startDate,
       endDate,
-      teacher: teacher?._id,
-      declaredSize: Number(get['số lượng sinh viên']) || null,
+      teacher: optional(get,'giảng viên',()=>teacher?._id),
+      declaredSize: optionalNumber(get,'số lượng sinh viên',errors),
     }, options, row)
 
   }
@@ -207,9 +217,9 @@ export async function importAttendance(sheets, options) {
       continue
     }
 
-    if (((options.classId || courseCode) && target.shift && target.shift !== shift) ||
-        (teacherId && target.teacherId && teacherId !== target.teacherId)){
-      errors.push('Ca hoặc giảng viên khác lớp đã chọn')
+    // Giảng viên dạy thay chỉ được ghi vào buổi học, không đổi phân công lớp.
+    if ((options.classId || courseCode) && target.shift && target.shift !== shift){
+      errors.push('Ca học khác lớp đã chọn')
       continue
     }
     row.block=target.block
@@ -226,24 +236,27 @@ export async function importAttendance(sheets, options) {
     const majorName=lower(get['chuyên ngành'])
     const matches=(options.majors??[]).filter(m=>majorName?lower(m.name)===majorName:
       legacy&&m.classPrefixes?.some(prefix=>prefix&&groupCode.startsWith(prefix)))
-    const major=known?.major??(matches.length===1?matches[0]._id:null)
-    const cohort=upper(get['khóa'])||known?.cohort||(legacy?'K'+groupCode.slice(2,4):'')
-    if((majorName && (matches.length!==1||String(matches[0]._id)!==String(major)))||
-       (known?.cohort && known.cohort!==cohort)||!/^K\d{2,4}$/.test(cohort)||(!legacy&&!major)){
+    const major=majorName ? matches[0]?._id : Object.hasOwn(get,'chuyên ngành') ? null :
+      known ? known.major : matches.length===1 ? matches[0]._id : null
+    const cohort=Object.hasOwn(get,'khóa') ? upper(get['khóa']) : known ? known.cohort : legacy ? 'K'+groupCode.slice(2,4) : ''
+    if((majorName && matches.length!==1) || (cohort && !/^K\d{2,4}$/.test(cohort)) ||
+       (!known && (!cohort || (!legacy&&!major)))){
       errors.push('Kiểm tra chuyên ngành và khóa sinh viên');continue
     }
-    if(!known&&major&&subject.majors?.length&&!subject.majors.some(id=>String(id)===String(major))){
+    if((!known||String(major)!==String(known.major))&&major&&subject.majors?.length&&!subject.majors.some(id=>String(id)===String(major))){
       errors.push('Chuyên ngành chưa được liên kết với mã môn');continue
     }
     if(!major)row.warning='Chưa xác định được chuyên ngành'
     const student=students.get(code,{code,fullName,major,cohort})
-    merge(student,{fullName,loginCode:lower(get['mã đăng nhập']),major,cohort},options,row)
+    merge(student,{fullName,loginCode:optional(get,'mã đăng nhập',lower),
+      major:optional(get,'chuyên ngành',()=>major),cohort:optional(get,'khóa',upper)},options,row)
 
     const enrollment = enrollments.get(`${student._id}|${target.id}`, { student: student._id, class: target.id })
-    const note = clean(get['ghi chú'])
-    const lessonNote = clean(get['ghi chú buổi học'])
+    const note = optional(get,'ghi chú')
+    const lessonNote = optional(get,'ghi chú buổi học')
     let record = enrollment.attendance.find((a) => a.date.getTime() === date.getTime() && a.shift === shift)
-    if(record?.adjusted && record.status!==status){row.warning='Giữ kết quả đã điều chỉnh trực tiếp';continue}
+    if (record?.adjusted) record.adjusted = undefined
+    if (record && record.status !== status) record.absenceReason = undefined
     if(status==='makeup'&&record?.status!=='makeup'){errors.push('Giảng viên dạy lớp phải xác nhận điểm danh bù');continue}
     row.created = !record
     if (!record) {
@@ -251,7 +264,7 @@ export async function importAttendance(sheets, options) {
       record = enrollment.attendance.at(-1)
     }
     const prefix = 'session_' + date.getTime() + '_' + shift + '_'
-    merge(enrollment, { status, teacher: teacher?._id, note, lessonNote }, options, row, record, prefix)
+    merge(enrollment, { status, teacher: optional(get,'giảng viên',()=>teacher?._id), note, lessonNote }, options, row, record, prefix)
 
     if (!touched.has(enrollment)) touched.set(enrollment, { subject:attendancePolicy(subject,target), rows: [] })
     touched.get(enrollment).rows.push(row)

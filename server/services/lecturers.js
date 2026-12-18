@@ -39,19 +39,20 @@ export async function checkAccess(user){
   user.access=access
 }
 
-export async function createLecturer(body,teacherId){
+export async function createLecturer(body,teacherId,googleOnly=false){
   const email=schoolEmail(body.email)
+  if(googleOnly && !email.endsWith('@fpt.edu.vn'))throw httpError(400,'Cần email @fpt.edu.vn')
   const fullName=String(body.fullName??'').trim()
   if(!fullName)throw httpError(400,'Nhập họ tên giảng viên')
   const password='Aa2'+randomBytes(16).toString('base64url')
   const passwordHash=await hashPassword(password)
   return accountTransaction(async session=>{
     if(await User.exists({$or:[{email},{username:email}]}).session(session))throw httpError(409,'Email đã có tài khoản')
-    const [user]=await User.create([{username:email,email,fullName,role:'lecturer',passwordHash,mustChangePassword:true}],{session})
+    const [user]=await User.create([{googleEnabled:googleOnly,username:email,email,fullName,role:'lecturer',passwordHash,mustChangePassword:true}],{session})
     const filter=teacherId?{_id:teacherId}:{username:email}
     const teacher=await Teacher.findOneAndUpdate({...filter,user:null},{$set:{user:user._id,email,fullName}},
       {session,upsert:!teacherId,returnDocument:'after',runValidators:true})
     if(!teacher)throw httpError(409,'Hồ sơ đã liên kết hoặc không tồn tại')
-    return {teacher,credentials:{fullName,username:email,email,password}}
+    return googleOnly ? {teacher} : {teacher,credentials:{fullName,username:email,email,password}}
   })
 }

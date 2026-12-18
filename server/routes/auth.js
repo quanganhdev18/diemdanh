@@ -1,3 +1,4 @@
+import { googleVerifier } from '../services/google.js'
 import {checkAccess} from '../services/lecturers.js'
 import { Router } from 'express'
 import bcrypt from 'bcryptjs'
@@ -8,14 +9,34 @@ import { httpError } from '../services/errors.js'
 
 const windowMs = 15 * 60_000
 
-async function profile(user) {
-  return { ...publicUser(user), passwordChangeRequired: user.mustChangePassword && (user.role==='lecturer'||await forceChangeEnabled()) }
+async function profile(user, google = false) {
+  return { ...publicUser(user), passwordChangeRequired: !google && user.mustChangePassword && (user.role==='lecturer'||await forceChangeEnabled()) }
 }
 
-export default function auth() {
+export default function auth(clientId) {
   const router = Router()
   const attempts = new Map()
+  const verifyGoogle = googleVerifier(clientId)
+  router.get('/methods', (req,res) => res.set('Cache-Control','no-store').json({
+    password: !req.app.locals.googleOnly, clientId: clientId || null
+  }))
+  router.post('/google', async (req,res) => {
+    if (!clientId) throw httpError(503, 'Chưa cấu hình Google')
+    if (!req.is('application/json')) throw httpError(400, 'Cần dữ liệu JSON')
+    const email = await verifyGoogle(req.body?.credential)
+    const filter = { email, googleEnabled: true, isLocked: { $ne: true }, role: { $in: ROLES } }
+    const account = await User.findOne(filter)
+    if (!account) throw httpError(403, 'Tài khoản chưa được cấp quyền hoặc đã khóa')
+    await checkAccess(account)
+    const user = await User.findOneAndUpdate({ ...filter, _id: account._id, role: account.role, sessionVersion: account.sessionVersion },
+      { $set: { lastLoginAt: new Date() } }, { returnDocument: 'after' })
+    if (!user) throw httpError(401, 'Cần đăng nhập lại')
+    user.access = account.access
+    issueCookie(req, res, user, email)
+    res.json(await profile(user, true))
+  })
   router.post('/login', async (req, res) => {
+    if (req.app.locals.googleOnly) throw httpError(403, 'Chỉ đăng nhập bằng Google')
     const { username, password } = req.body ?? {}
     if (typeof username !== 'string' || !username.trim() || typeof password !== 'string') {
       throw httpError(400, 'Thiếu tài khoản hoặc mật khẩu')
@@ -32,7 +53,7 @@ export default function auth() {
     attempts.set(key, entry)
     entry.pending++
     try {
-      const login = { username:name, role:{$ne:'lecturer'} }
+      const login = { username:name }
       let account = await User.findOne(login).select('+passwordHash')
       if(!account && name.includes('@')){
         account = await User.findOne({email:name,role:'lecturer'}).select('+passwordHash')
@@ -50,7 +71,7 @@ export default function auth() {
       await checkAccess(account)
       const user = await User.findOneAndUpdate(
         { _id: account._id, role: { $in: [account.role] },
-          ...(account.role==='lecturer'?{email:name}:{username:name}), isLocked: { $ne: true }, passwordHash: account.passwordHash },
+          ...(account.username===name?{username:name}:{email:name}), isLocked: { $ne: true }, passwordHash: account.passwordHash },
         { $set: { lastLoginAt: new Date() } }, { returnDocument: 'after' })
       if (!user) throw httpError(401, 'Cần đăng nhập lại')
       user.access=account.access
@@ -64,9 +85,10 @@ export default function auth() {
     }
   })
   router.use(authenticate)
-  router.get('/me', async (req, res) => res.json(await profile(req.user)))
+  router.get('/me', async (req, res) => res.json(await profile(req.user, req.google)))
   router.post('/logout', (req, res) => res.clearCookie('session', req.app.locals.cookieOptions).status(204).end())
   router.post('/change-password', async (req, res) => {
+    if (req.google) throw httpError(403, 'Phiên đăng nhập Google')
     const { currentPassword, newPassword } = req.body ?? {}
     const user = await User.findById(req.user._id).select('+passwordHash')
     if (!user || user.isLocked || user.sessionVersion !== req.user.sessionVersion ||

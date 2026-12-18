@@ -1,0 +1,5 @@
+$kind: collection
+name: Login
+variables:
+  - key: baseUrl
+    value: "http://127.0.0.1:43987/api"

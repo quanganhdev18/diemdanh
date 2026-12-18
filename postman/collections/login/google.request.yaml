@@ -1,0 +1,12 @@
+$kind: http-request
+name: google
+method: POST
+url: "{{baseUrl}}/auth/google"
+body:
+  type: json
+  content: '{}'
+scripts:
+  - type: afterResponse
+    language: text/javascript
+    code: |
+      pm.test("HTTP 400", () => pm.response.to.have.status(400));

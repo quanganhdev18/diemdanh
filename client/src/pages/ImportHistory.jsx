@@ -18,7 +18,7 @@ export default function ImportHistory({ types }) {
     setFilters({ ...filters, [e.target.name]: e.target.value, page: 1 })
   }
   async function undo(item) {
-    if (!window.confirm('Hoàn tác lần nhập ' + types[item.type] + ' lúc ' + dateTime(item.uploadedAt) + '?')) return
+    if (!window.confirm('Hoàn tác ' + (item.filename || types[item.type]) + ' lúc ' + dateTime(item.uploadedAt) + '?')) return
     setBusy(true)
     setError('')
     try {
@@ -39,13 +39,13 @@ export default function ImportHistory({ types }) {
     return <button disabled={busy} onClick={() => undo(item)}>Hoàn tác</button>
   }
   const columns = [
-    ['Tên tệp','filename'],['Ngày tải lên', r => dateTime(r.uploadedAt)], ['Tài khoản','username'],
+    ['Tên tệp','filename'],['Trạng thái', status],['Ngày tải lên', r => dateTime(r.uploadedAt)], ['Tài khoản','username'],
     ['Người nhập',historyActor],['Block','block'],['Môn',r=>r.subjects?.join(', ')],['Mã lớp',r=>r.classes?.join(', ')],
     ['Ngày chốt dữ liệu', r => r.dataDate.split('-').reverse().join('/')],
     ['Học kỳ',r=>period(r.schoolYear,r.term)], ['Loại', r => types[r.type]],
     ['Cách nhập', r => r.mode === 'overwrite' ? 'Ghi đè' : 'Bổ sung'],
-    ['Thêm', r => r.summary.added], ['Sửa', r => r.summary.overwritten],
-    ['Bỏ qua', r => r.summary.kept], ['Trạng thái', status],
+    ['Thêm', r => r.summary.added], ['Ghi đè', r => r.summary.overwritten],
+    ['Bỏ qua', r => r.summary.kept],
   ]
   return <section className="panel">
     <div className="filters">
