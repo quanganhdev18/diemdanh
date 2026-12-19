@@ -1,3 +1,4 @@
+import BrandLogo from "../BrandLogo"
 import PeriodOptions from '../PeriodOptions'
 import { blockToday, matchesPeriod, dateRange, periodId, selectedPeriod, vietnamDate } from '../../period'
 import { useEffect, useState } from 'react'
@@ -61,7 +62,7 @@ export default function AppLayout({ user, logout }) {
   const value = { check, user, canWrite, options: options.data, schoolYear, term:semester, setYear, setTerm,
     version, refresh: () => setVersion(n => n + 1) }
   return <Workspace.Provider value={value}><div className={'workspace' + (collapsed ? ' collapsed':'')}>
-    <aside><div className="brand-line"><span className="brand-symbol">▤</span><strong>FPT Polytechnic<small>Thanh Hóa</small></strong></div>
+    <aside><BrandLogo/>
     <nav>{visible.map(([path,label,icon]) => <NavLink end={path === '/'} to={path} key={path} title={label}><i aria-hidden="true">{icon}</i><span>{label}</span></NavLink>)}</nav>
     <div className="identity"><b>{user.fullName || user.username}</b><small>{roles[user.role]}</small><button onClick={logout} title="Đăng xuất">Đăng xuất</button></div></aside>
     <div className="body"><header className="topbar"><button aria-label="Thu gọn hoặc mở menu" onClick={()=>setCollapsed(!collapsed)}>☰</button><b>{title}</b>

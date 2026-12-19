@@ -1,3 +1,4 @@
+import BrandLogo from "../components/BrandLogo"
 import { useEffect, useRef, useState } from 'react'
 import { api, useLoad } from '../api/http'
 export default function Login({ change, onUser, logout }) {
@@ -46,7 +47,7 @@ export default function Login({ change, onUser, logout }) {
     catch (err) { setError(err.message) } finally { setBusy(false) }
   }
   return <main className="auth-screen"><section className="auth-card">
-    <div className="brand-line"><span className="brand-symbol" aria-hidden="true">▤</span><strong>FPT Polytechnic<br/>Thanh Hóa</strong></div>
+    <BrandLogo/>
     <h1>{change ? 'Đổi mật khẩu lần đầu' : 'Đăng nhập'}</h1>
     {methods.loading && <p>Đang tải…</p>}
     {(error || methods.error) && <p role="alert">{error || methods.error}</p>}

@@ -1,0 +1,41 @@
+.brand-logo {
+  width: min(100%, 220px);
+  margin-inline: auto;
+  text-align: center;
+}
+
+.brand-image img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.brand-logo small {
+  display: block;
+  margin-top: 6px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+aside .brand-logo {
+  width: min(100%, 170px);
+  container-type: inline-size;
+}
+
+/* Trên thanh bên hẹp, chỉ hiện biểu tượng FPT trong ảnh gốc. */
+@container (max-width: 76px) {
+  .brand-image {
+    aspect-ratio: 405 / 244;
+    overflow: hidden;
+  }
+
+  .brand-image img {
+    width: calc(100% * 1260 / 405);
+    max-width: none;
+    transform: translateX(-18.65%);
+  }
+
+  .brand-logo small {
+    display: none;
+  }
+}
