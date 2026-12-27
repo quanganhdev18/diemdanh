@@ -1,3 +1,4 @@
+import PasswordInput from '../../components/ui/PasswordInput'
 import { useState } from 'react'
 import { roles, useWorkspace } from '../../context/AuthContext'
 import { api, useLoad } from '../../api/http'
@@ -9,7 +10,6 @@ export default function Accounts() {
   const googleOnly = methods.data?.password === false
   const list = useLoad('/users',version)
   const [editor,setEditor]=useState(null)
-  const [show,setShow]=useState(false)
   const [error,setError] = useState('')
   const [busy,setBusy] = useState(false)
   const [filter,setFilter] = useState('')
@@ -18,7 +18,7 @@ export default function Accounts() {
     try { await api(path,{method,body});setEditor(null);refresh() }
     catch(err){setError(err.message)} finally{setBusy(false)}
   }
-  function open(kind,user={}) {setShow(false);setError('');setEditor({kind,user})}
+  function open(kind,user={}) {setError('');setEditor({kind,user})}
   function save(e) {
     e.preventDefault()
     const body = Object.fromEntries(new FormData(e.currentTarget))
@@ -43,6 +43,6 @@ export default function Accounts() {
     <label>Họ tên<input name="fullName" defaultValue={editor.user.fullName}/></label>
     <label>Vai trò<select required name="role" defaultValue={editor.user.role || ''}><option value="">Chọn vai trò</option>{Object.entries(roles).filter(([v])=>v!=='lecturer'||editor.user.role==='lecturer').map(([v,n])=><option key={v} value={v}>{n}</option>)}</select></label>
     </>}
-    {!googleOnly && editor.kind!=='edit' && <label>Mật khẩu tạm<input required minLength="8" type={show?'text':'password'} autoComplete="new-password" name="password"/><button type="button" onClick={()=>setShow(!show)}>{show?'Ẩn':'Hiện'} mật khẩu</button></label>}
+    {!googleOnly && editor.kind!=='edit' && <label>Mật khẩu tạm<PasswordInput required minLength="8" autoComplete="new-password" name="password"/></label>}
     {error && <p role="alert">{error}</p>}<button className="primary" disabled={busy}>Lưu</button></form></Modal>}</>
 }

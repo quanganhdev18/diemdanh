@@ -1,9 +1,9 @@
+import PasswordInput from '../components/ui/PasswordInput'
 import BrandLogo from "../components/BrandLogo"
 import { useEffect, useRef, useState } from 'react'
 import { api, useLoad } from '../api/http'
 export default function Login({ change, onUser, logout }) {
   const [error, setError] = useState('')
-  const [show,setShow]=useState(false)
   const [busy, setBusy] = useState(false)
   const methods = useLoad(change ? null : '/auth/methods')
   const clientId = methods.data?.clientId
@@ -53,10 +53,9 @@ export default function Login({ change, onUser, logout }) {
     {(error || methods.error) && <p role="alert">{error || methods.error}</p>}
     {clientId && <div ref={button} style={{marginBottom:16}}/>}
     {(change || methods.data?.password) && <form onSubmit={submit}>{!change && <label>Tài khoản hoặc email giảng viên<input name="username" autoCapitalize="none" spellCheck={false} autoComplete="username" required autoFocus/></label>}
-    <label>{change ? 'Mật khẩu hiện tại' : 'Mật khẩu'}<input name={change ? 'currentPassword':'password'} type={show?'text':'password'} autoComplete="current-password" required/></label>
-    {change && <><label>Mật khẩu mới<input type={show?'text':'password'} name="newPassword" autoComplete="new-password" required minLength="8"/></label>
-    <label>Xác nhận mật khẩu mới<input type={show?'text':'password'} name="confirm" autoComplete="new-password" required/></label></>}
-    <button type="button" aria-pressed={show} onClick={()=>setShow(!show)}>{show?'Ẩn':'Hiện'} mật khẩu</button>
+    <label>{change ? 'Mật khẩu hiện tại' : 'Mật khẩu'}<PasswordInput name={change ? 'currentPassword':'password'} autoComplete="current-password" required/></label>
+    {change && <><label>Mật khẩu mới<PasswordInput name="newPassword" autoComplete="new-password" required minLength="8"/></label>
+    <label>Xác nhận mật khẩu mới<PasswordInput name="confirm" autoComplete="new-password" required/></label></>}
     <button className="primary" disabled={busy}>{busy ? 'Đang xử lý…' : change ? 'Lưu mật khẩu' : 'Đăng nhập'}</button></form>}
     {change && <button onClick={logout}>Đăng xuất</button>}</section></main>
 }

@@ -25,5 +25,5 @@ export function evaluateSubject({totalSessions,maxAbsences,sessions=[]}){
   const failedByAttendance=absences>policy.maxAbsences
   const warning=trailingAbsences>=2||(absences>0&&absences===policy.maxAbsences)
   const status=failedByAttendance?STATUS.FAILED:finished?STATUS.PASSED:warning?STATUS.AT_RISK:STATUS.STUDYING
-  return {...policy,status,absences,makeups,finished,trailingAbsences,failedByAttendance}
+  return {...policy,status,absences,absencePercent:Math.round(absences*1000/policy.totalSessions)/10,makeups,finished,trailingAbsences,failedByAttendance}
 }

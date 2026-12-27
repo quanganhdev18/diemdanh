@@ -1,3 +1,4 @@
+import Assignments from './Assignments'
 import PeriodOptions from '../components/PeriodOptions'
 import { period,matchesPeriod,periodId,activeBlock,hasDates } from '../period'
 import { useState } from 'react'
@@ -11,22 +12,22 @@ const catalogs = {
   majors:['Chuyên ngành',[['name','Tên chuyên ngành'],['classPrefixes','Tiền tố lớp']]],
   subjects:['Mã môn',[['code','Mã môn'],['name','Tên môn'],['majors','Chuyên ngành'],['totalSessions','Số buổi','number'],['maxAbsences','Vắng tối đa','number']]],
   classes:['Mã lớp',[['name','Mã lớp'],['subject','Mã môn','subjects'],['schoolYear','Năm học'],['term','Học kỳ'],['block','Block',[1,2]],['teacher','Giảng viên','teachers'],['interCampus','Liên cơ sở'],['partnerCampus','Cơ sở phối hợp'],['startDate','Ngày bắt đầu','date'],['endDate','Ngày kết thúc','date'],['shift','Ca','number']]],
-  students:['Sinh viên',[['code','Mã SV'],['fullName','Họ tên'],['major','Chuyên ngành','majors'],['cohort','Khóa'],['loginCode','Mã đăng nhập']]],
   teachers:['Giảng viên',[['email','Email','email'],['fullName','Họ tên']]],
+  students:['Sinh viên',[['code','Mã SV'],['fullName','Họ tên'],['major','Chuyên ngành','majors'],['cohort','Khóa'],['loginCode','Mã đăng nhập']]],
 }
 const nameOf = item => item?.username?[item.fullName,item.email||item.username].filter(Boolean).join(' · '):item?.code||item?.name
 export default function Catalog() {
   const {canWrite,user,options,schoolYear,term} = useWorkspace()
-  const [resource, setResource] = useState('majors')
+  const [resource, setResource] = useState('departments')
   if(!canWrite) return <><h1>Sinh viên</h1>
     {user.role==='lecturer' && <section className="panel"><h2>Lớp đang phụ trách</h2>
       <div className="actions">{options.classes.filter(c=>matchesPeriod(c,schoolYear,term)).map(c=>
         <Link key={c._id} className="button" to={'/classes/'+c._id}>{c.name}{schoolYear==='all'&&' · '+period(c.schoolYear,c.term)}{c.block?' · Block '+c.block:''}</Link>)}</div>
     </section>}
     <CatalogList key={schoolYear+term} resource="students"/></>
-  return <><h1>Quản lý đào tạo</h1><div className="tabs">{Object.entries(catalogs).map(([key,[name]])=>
+  return <><h1>Quản lý đào tạo</h1><div className="tabs">{Object.entries({departments:['Bộ môn'],...catalogs}).map(([key,[name]])=>
     <button key={key} aria-pressed={key===resource} onClick={()=>setResource(key)}>{name}</button>)}</div>
-    <CatalogList key={resource==='classes'?resource+schoolYear+term:resource} resource={resource}/></>
+    {resource==='departments'?<Assignments departments/>:<CatalogList key={resource==='classes'?resource+schoolYear+term:resource} resource={resource}/>}</>
 }
 function CatalogList({resource}) {
   const {user,options,canWrite,schoolYear,term,version,refresh} = useWorkspace()

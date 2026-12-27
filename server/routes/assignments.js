@@ -1,3 +1,4 @@
+import {registerCleanup} from '../services/eventCleanup.js'
 import {historyActor} from '../services/historyActor.js'
 import { eventNotice } from '../services/notices.js'
 import { basicName, departmentLabel } from '../services/basicDepartment.js'
@@ -95,9 +96,19 @@ eventAccess.use('/events',async (req,res,next)=>{
   }
   next()
 })
+registerCleanup(eventAccess,allowRoles('super_admin'))
+const deletable={state:{$in:['planned',null]},planState:{$in:['draft',null]},photo:{$exists:false},
+  'log.0':{$exists:false},planFile:null,driveUrl:{$in:[null,'']},'cleanedFiles.0':{$exists:false}}
 eventAccess.get('/events', async (req,res) => {
   const events = await AcademicEvent.find(eventFilter(req)).sort({createdAt:-1}).lean()
-  res.set('Cache-Control','private, no-store').json(events.map(e=>({...e,bookmarked:req.user.bookmarks?.some(id=>String(id)===String(e._id))??false})))
+  const allowed=new Set()
+  if(events.length&&req.user.role!=='lecturer'){
+    const ids=await AcademicEvent.distinct('_id',{_id:{$in:events.map(e=>e._id)},...deletable})
+    const filter={event:{$in:ids}}
+    const blocked=new Set((await Promise.all([EventArchive.distinct('event',filter),EventPhoto.distinct('event',filter)])).flat().map(String))
+    for(const id of ids)if(!blocked.has(String(id)))allowed.add(String(id))
+  }
+  res.set('Cache-Control','private, no-store').json(events.map(e=>({...e,canDelete:allowed.has(String(e._id)),bookmarked:req.user.bookmarks?.some(id=>String(id)===String(e._id))??false})))
 })
 eventAccess.put('/events/:id/bookmark',async(req,res)=>{
   if(!await AcademicEvent.exists({_id:req.params.id,...eventFilter(req)}))throw httpError(404,'Không tìm thấy sự kiện')
@@ -134,11 +145,13 @@ async function details(body,previous={}){
   if(deadline&&eventDate&&deadline>eventDate)throw httpError(400,'Hạn nộp sau ngày tổ chức')
   return fields
 }
+const departmentFor=async head=>(await Department.distinct('_id',{head}))[0]??null
 const assigned=e=>[e.assignee,e.lecturer]
 router.post('/events', organizers, async (req,res) => {
   const name=title(req.body?.name)
   const fields={createdByRole:req.user.role,name,...await assignment(req),...await details(req.body),
     folders:['Kế hoạch'].map(name=>({name}))}
+  fields.department=await departmentFor(fields.assignee)
   const event=await mongoose.connection.transaction(async session=>{
     const [item]=await AcademicEvent.create([fields],{session})
     await eventNotice(item,assigned(item),'Phân công mới',session)
@@ -151,6 +164,7 @@ router.patch('/events/:id', organizers, async (req,res) => {
   const filter={_id:req.params.id,...eventFilter(req)}
   const previous=await AcademicEvent.findOne(filter)
   if(!previous)throw httpError(404,'Không tìm thấy sự kiện')
+  if(String(previous.assignee)!==String(next.assignee))next.department=await departmentFor(next.assignee)
   const changed=String(previous.assignee)!==String(next.assignee)||
     (next.lecturer && String(previous.lecturer)!==next.lecturer)
   Object.assign(next,await details(req.body,previous.toObject?.()??previous))
@@ -172,8 +186,8 @@ router.delete('/events/:id',organizers,async(req,res)=>{
     if(!await AcademicEvent.exists(filter).session(session))throw httpError(404,'Không tìm thấy sự kiện')
     if(await EventPhoto.exists({event:req.params.id}).session(session)||await EventArchive.exists({event:req.params.id}).session(session))
       throw httpError(409,'Còn hồ sơ. Hãy hủy sự kiện để giữ lịch sử.')
-    const result=await AcademicEvent.deleteOne({...filter,photo:{$exists:false},'log.0':{$exists:false},planFile:null},{session})
-    if(!result.deletedCount)throw httpError(409,'Sự kiện còn ảnh hoặc lịch sử phê duyệt')
+    const result=await AcademicEvent.deleteOne({...filter,...deletable},{session})
+    if(!result.deletedCount)throw httpError(409,'Chỉ có thể xóa sự kiện chưa gửi và chưa có hồ sơ')
   })
   res.json({deleted:true})
 })

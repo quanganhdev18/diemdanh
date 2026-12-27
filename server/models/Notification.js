@@ -2,7 +2,7 @@ import mongoose from 'mongoose'
 
 const notificationSchema = new mongoose.Schema(
   {
-    type: { type: String, enum: ['import_result', 'fail_risk', 'dropout_risk','event'], required: true },
+    type: { type: String, enum: ['import_result', 'fail_risk', 'dropout_risk','event','cleanup'], required: true },
     message: { type: String, required: true },
     event:{type:mongoose.Schema.Types.ObjectId,ref:'AcademicEvent'},
     batch:mongoose.Schema.Types.ObjectId,
@@ -14,4 +14,5 @@ const notificationSchema = new mongoose.Schema(
   { timestamps: true },
 )
 
+notificationSchema.index({recipient:1,event:1},{unique:true,partialFilterExpression:{type:'cleanup'}})
 export default mongoose.model('Notification', notificationSchema)

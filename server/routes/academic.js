@@ -65,6 +65,6 @@ router.patch('/notifications/:id/read',async(req,res)=>{
   res.json(notice)
 })
 router.get('/notifications', async (req, res) => {
-  res.json(await Notification.find({ recipient: req.user._id,type:req.user.access==='event'?'event':{$ne:'dropout_risk'},message:{$not:/bỏ học|cấm thi|điểm thi|trượt môn/i}, ...req.scope?.notifications }).sort({ createdAt: -1 }).lean())
+  res.json(await Notification.find({ recipient: req.user._id,type:req.user.access==='event'?'event':req.user.role==='super_admin'?{$ne:'dropout_risk'}:{$nin:['dropout_risk','cleanup']},message:{$not:/bỏ học|cấm thi|điểm thi|trượt môn/i}, ...req.scope?.notifications }).sort({ createdAt: -1 }).lean())
 })
 export default router

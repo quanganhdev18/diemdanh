@@ -2,6 +2,8 @@ import mongoose from 'mongoose'
 const { Schema } = mongoose
 const image = new Schema({ data: Buffer, type: String }, { _id: false })
 const schema = new Schema({
+  department:{type:Schema.Types.ObjectId,ref:'Department'},
+  cleanedFiles:{type:[Schema.Types.ObjectId],default:undefined},
   name: { type: String, trim: true, required: true },
   createdByRole: { type: String, enum: ['training', 'super_admin', 'department_head'], required: true, immutable: true },
   schoolYear:String,term:String,category:String,driveUrl:String,

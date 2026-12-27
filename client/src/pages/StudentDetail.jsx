@@ -1,3 +1,4 @@
+import {absenceLabel} from '../absence'
 import {historyActor} from '../historyActor'
 import PreviousCode from '../components/PreviousCode'
 import Transfers from '../components/Transfers'
@@ -34,7 +35,7 @@ export default function Detail({course}) {
     <DataTable rows={rows} columns={recordColumns}/></section>}
     {history.error && <p role="alert">{history.error}</p>}
     {history.data && <section className="panel"><h2>Lịch sử điểm danh theo môn</h2>
-      <DataTable rows={history.data} columns={[[ 'Mã SV','studentCode'],['Học kỳ','period'],['Block','block'],['Mã lớp','className'],['Mã môn','subject'],['Tên môn','name'],['Vắng',r=>r.absences+'/'+r.totalSessions],['Đã bù','makeups'],['Trạng thái','status']]}/>
+      <DataTable rows={history.data} columns={[[ 'Mã SV','studentCode'],['Học kỳ','period'],['Block','block'],['Mã lớp','className'],['Mã môn','subject'],['Tên môn','name'],['Vắng',absenceLabel],['Đã bù','makeups'],['Trạng thái','status']]}/>
     </section>}
     {!course && rows.map(row=><Sessions key={row.enrollmentId} row={row}/>)}</>
 }

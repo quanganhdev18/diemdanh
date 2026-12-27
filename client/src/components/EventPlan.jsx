@@ -15,6 +15,7 @@ export default function EventPlan({event,user,refresh}){
       let body={action}
       if(form){
         if(mode==='zip'){
+          if(form.get('archive')?.size>100*1024*1024)throw Error('ZIP vượt quá 100 MB')
           form.set('folder',event.folders?.[0]?._id||'')
           body.fileId=(await api(root+'/archives',{method:'POST',body:form}))._id
         }else body.driveUrl=form.get('driveUrl')
@@ -30,13 +31,13 @@ export default function EventPlan({event,user,refresh}){
       refresh()
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
-  const link=(file,url)=>file?<a href={'/api'+root+'/archives/'+file} download>Tải ZIP</a>:url?<a href={url} target="_blank" rel="noreferrer">Mở Google Drive ↗</a>:null
+  const link=(file,url)=>file&&event.cleanedFiles?.includes(file)?<span>Đã dọn ZIP</span>:file?<a href={'/api'+root+'/archives/'+file} download>Tải ZIP</a>:url?<a href={url} target="_blank" rel="noreferrer">Mở Google Drive ↗</a>:null
   return <div>
     {link(event.planFile,event.driveUrl)}
     {event.planState==='returned'&&<p role="alert">{event.log?.at(-1)?.reason}</p>}
     {open&&user.role==='lecturer'&&!pending&&<form className="filters" onSubmit={e=>{e.preventDefault();act(event.planState==='approved'?'revise':'submit',new FormData(e.currentTarget))}}>
       <label>Hình thức<select value={mode} onChange={e=>setMode(e.target.value)}><option value="zip">ZIP</option><option value="drive">Google Drive</option></select></label>
-      {mode==='zip'?<label>Tệp ZIP · tối đa 10 MB<input required type="file" accept=".zip" name="archive"/></label>:<label>Liên kết đã chia sẻ cho trưởng bộ môn<input type="url" name="driveUrl" placeholder="https://drive.google.com/…" required/></label>}
+      {mode==='zip'?<label>Tệp ZIP · tối đa 100 MB<input required type="file" accept=".zip" name="archive"/></label>:<label>Liên kết đã chia sẻ cho trưởng bộ môn<input type="url" name="driveUrl" placeholder="https://drive.google.com/…" required/></label>}
       <button disabled={busy} className="primary">Gửi kế hoạch</button></form>}
     {open&&pending&&user.role==='department_head'&&<div className="actions"><button disabled={busy} className="primary" onClick={()=>act('approve')}>Duyệt</button><button disabled={busy} onClick={()=>act('return')}>Trả lại</button></div>}
     {error&&<p role="alert">{error}</p>}

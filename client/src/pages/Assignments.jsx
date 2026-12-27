@@ -35,7 +35,9 @@ export default function Assignments({ departments = false }) {
   const available=useLoad(head&&edit?.team?'/lecturers?available=1':null,version)
   const [saved,setSaved]=useState(false)
   const [semester,setSemester]=useState('')
-  const events=list.data?.filter(e=>!semester||periodId(e)===semester)||[]
+  const [department,setDepartment]=useState('')
+  const events=list.data?.filter(e=>(!semester||periodId(e)===semester)&&(!department||e.department===department))||[]
+  const cleanup=useLoad(!departments&&user.role==='super_admin'?'/events/cleanup':null,version)
   const heads = useLoad(canWrite ? '/department-heads' : null,version)
   const states={planned:'Chưa tổ chức',ongoing:'Đang tổ chức',completed:'Hoàn thành',cancelled:'Đã hủy'}
   const plans={draft:'Chưa gửi',pending:'Chờ duyệt',returned:'Trả lại',approved:'Đã duyệt'}
@@ -63,15 +65,28 @@ export default function Assignments({ departments = false }) {
     const assigned = heads.data?.find(h=>h._id===id)
     return assigned ? [assigned.fullName, assigned.username].filter(Boolean).join(' · ') : id ? 'Không tìm thấy tài khoản đang hoạt động' : 'Chưa phân công'
   }
-  return <><div className="page-head"><h1>{label}</h1>
+  return <><div className="page-head">{!departments&&<h1>{label}</h1>}
     {!canWrite && <button disabled={list.loading || busy} onClick={()=>setVersion(v=>v+1)}>Làm mới</button>}
     {head&&<button disabled={!lecturers.data} onClick={()=>setEdit({team:true})}>Giảng viên trong bộ môn</button>}
     {manage && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm {label.toLowerCase()}</button>}</div>
     {(list.error || heads.error || (!edit && error)) && <p role="alert">{list.error || heads.error || error}</p>}
+    {cleanup.error&&<p role="alert">{cleanup.error}</p>}
+    {cleanup.data?.length>0&&<details className="panel">
+      <summary>Dọn ZIP sau 18 tháng ({cleanup.data.length} sự kiện)</summary>
+      {cleanup.data.map(item=><p key={item._id}>{item.name} · {item.eventDate} · {item.count} ZIP · {(item.bytes/1048576).toLocaleString('vi-VN',{maximumFractionDigits:2})} MB{' '}
+        <button className="delete-event" disabled={busy} onClick={()=>{
+          if(window.confirm('Xóa vĩnh viễn '+item.count+' tệp ZIP của “'+item.name+'”? Sự kiện, lịch sử và liên kết Drive được giữ lại.'))
+            send('/events/'+item._id+'/cleanup','POST',{revision:item.revision})
+        }}>Dọn ZIP</button></p>)}
+    </details>}
     {!departments&&<div className="filters"><label>Học kỳ<select value={semester} onChange={e=>setSemester(e.target.value)}><option value="">Tất cả học kỳ</option>
       {options.periods.map(p=><option key={periodId(p)} value={periodId(p)}>{period(p.schoolYear,p.term)}</option>)}</select></label>
+      {canWrite&&<label>Bộ môn<select value={department} onChange={e=>setDepartment(e.target.value)}>
+        <option value="">Tất cả bộ môn</option>
+        {options.departments?.map(d=><option key={d._id} value={d._id}>{d.name}</option>)}
+      </select></label>}
       <button aria-pressed={saved} onClick={()=>setSaved(!saved)}>{saved?'★ Chỉ mục đã lưu':'☆ Lọc đã lưu'}</button></div>}
-    {head&&!departments&&!list.loading&&!list.error&&<EventStats events={rows} states={states}/>}
+    {(head||canWrite)&&!departments&&!list.loading&&!list.error&&<EventStats events={rows} states={states}/>}
     {!departments&&<div className="tabs"><button aria-pressed={!filter} onClick={()=>setFilter('')}>Tất cả</button>
       {Object.entries(plans).map(([key,name])=><button key={key} aria-pressed={filter===key} onClick={()=>setFilter(key)}>{name} ({events.filter(r=>(r.planState||'draft')===key).length||0})</button>)}</div>}
     {list.loading && <p>Đang tải…</p>}{rows?.length===0 && <p className="empty">Chưa có {label.toLowerCase()}</p>}
@@ -79,11 +94,17 @@ export default function Assignments({ departments = false }) {
     {!departments&&<><span style={{background:colors[item.category]||colors['Khác'],color:'white',borderRadius:16,padding:'4px 12px'}}>{item.category||'Khác'}</span>
     <b>{item.term&&period(item.schoolYear,item.term)} · {plans[item.planState||'draft']}</b>
     <button aria-pressed={!!item.bookmarked} disabled={busy} onClick={()=>send('/events/'+item._id+'/bookmark','PUT',{bookmarked:!item.bookmarked})}>{item.bookmarked?'★ Đã lưu':'☆ Lưu'}</button></>}
-    {manage && <button onClick={()=>{setError('');setEdit(item)}}>Sửa và phân công</button>}</div>
+    {manage && <button onClick={()=>{setError('');setEdit(item)}}>Sửa và phân công</button>}
+    {manage&&!departments&&item.canDelete&&<details className="event-menu">
+      <summary aria-label={'Thao tác khác · '+item.name}>⋮</summary>
+      <button type="button" className="delete-event" disabled={busy} onClick={()=>{
+        if(window.confirm('Xóa sự kiện “'+item.name+'”? Thao tác này không thể hoàn tác.'))send(base+'/'+item._id,'DELETE')
+      }}><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg> Xóa sự kiện</button>
+    </details>}</div>
     {user.role!=='lecturer'&&<p>Trưởng bộ môn · {canWrite?person(departments?item.head:item.assignee):user.fullName||user.username}</p>}
     {!departments&&<>
       <p>{[states[item.state||'planned'],item.location,item.eventDate&&'Ngày tổ chức '+item.eventDate,item.deadline&&'Hạn nộp '+item.deadline].filter(Boolean).join(' · ')}</p>
-      {manage&&<button disabled={busy} onClick={()=>window.confirm('Xóa sự kiện chưa có hồ sơ?')&&send(base+'/'+item._id,'DELETE')}>Xóa sự kiện</button>}
+
     </>}
     {!departments && manage && <p>Giảng viên chính · {lecturers.data?.find(l=>l._id===item.lecturer)?.username || 'Chưa phân công'}</p>}
     {departments && <p>Giảng viên · {lecturers.data?.filter(l=>item.lecturers?.includes(l._id)).map(l=>l.fullName||l.username).join(', ')||'—'}</p>}

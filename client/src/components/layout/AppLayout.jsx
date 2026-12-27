@@ -19,7 +19,7 @@ import Modal from '../ui/Modal'
 
 const links = [['/', 'Tổng quan','▦'],['/warnings','Cảnh báo','△'],['/catalog','Quản lý đào tạo','▤'],
   ['/periods','Học kỳ','▦'],['/import','Import dữ liệu','⇧'],['/notifications','Thông báo','♧'],
-  ['/events','Sự kiện','▣'],['/departments','Bộ môn','▤'],['/accounts','Tài khoản','◎'],['/permissions','Phân quyền','⊞'],['/settings','Cài đặt','⚙']]
+  ['/events','Sự kiện','▣'],['/accounts','Tài khoản','◎'],['/permissions','Phân quyền','⊞'],['/settings','Cài đặt','⚙']]
 export default function AppLayout({ user, logout }) {
   const head=user.role==='department_head'
   const lecturer=user.role==='lecturer'
@@ -82,7 +82,7 @@ export default function AppLayout({ user, logout }) {
     {<Route path="/notifications" element={<Notifications notices={notices}/>}/>}
     <Route path="/events" element={<Assignments key="events"/>}/>
     {canWrite && <Route path="/periods" element={<Periods/>}/>}
-    {canWrite && <Route path="/departments" element={<Assignments key="departments" departments/>}/>}
+    {canWrite && <Route path="/departments" element={<Navigate to="/catalog" replace/>}/>}
     {canWrite && <Route path="/import" element={<ImportPage/>}/>}
     {admin && <><Route path="/accounts" element={<Accounts/>}/><Route path="/permissions" element={<Permissions/>}/><Route path="/settings" element={<Settings/>}/></>}
     <Route path="*" element={<Navigate to={limited ? home : "/"} replace/>}/></Routes>}</main></div></div></Workspace.Provider>

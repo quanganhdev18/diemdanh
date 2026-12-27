@@ -65,8 +65,8 @@ export async function studentHistory(req,res) {
     if(!c?.subject) continue
     const {code,name} = c.subject
     const policy=attendancePolicy(c.subject,c)
-    const {status,absences,makeups,totalSessions} = evaluateSubject({...policy,sessions:toSessions(e.attendance,policy.totalSessions)})
-    rows.push({studentCode:codes.get(String(e.student)),subject:code, name,absences,makeups,totalSessions, className:c.name, block:c.block,
+    const {status,absences,absencePercent,makeups,totalSessions} = evaluateSubject({...policy,sessions:toSessions(e.attendance,policy.totalSessions)})
+    rows.push({studentCode:codes.get(String(e.student)),subject:code, name,absences,absencePercent,makeups,totalSessions, className:c.name, block:c.block,
       period:periodLabel(c.schoolYear,c.term),order:periodKey(c.schoolYear,c.term)*3+(c.block||0),status})
   }
   res.json(rows.sort((a,b)=>b.order-a.order))

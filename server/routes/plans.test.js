@@ -1,3 +1,5 @@
+import {Writable} from 'node:stream'
+import {maxZip} from '../services/eventZip.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {once} from 'node:events'
@@ -21,6 +23,8 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   const [head,lecturer,other,anotherHead]=users
   const folder=new mongoose.Types.ObjectId()
   t.mock.method(Notification,'insertMany',async()=>[])
+  const department=new mongoose.Types.ObjectId()
+  t.mock.method(AcademicEvent,'exists',async q=>event?.lecturer.equals(q.lecturer))
   let event,file
   t.mock.method(Setting,'findOne',()=>({periods:[{schoolYear:'2026-2027',term:'Fall',start:'2000-01-01',end:'2099-12-31'}]}))
   t.mock.method(Teacher,'find',()=>({lean:()=>[lecturer,other].map(u=>({_id:u._id,user:u._id}))}))
@@ -29,7 +33,7 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   t.mock.method(User,'findById',async id=>users.find(u=>u._id.equals(id)))
   t.mock.method(User,'exists',async query=>lecturer._id.equals(query._id))
   t.mock.method(Department,'exists',async query=>head._id.equals(query.head)&&lecturer._id.equals(query.lecturers))
-  t.mock.method(Department,'distinct',async (_,query)=>lecturer._id.equals(query.lecturers)?[head._id]:[])
+  t.mock.method(Department,'distinct',async (key,query)=>key==='_id'?[department]:lecturer._id.equals(query.lecturers)?[head._id]:[])
   t.mock.method(mongoose.connection,'transaction',work=>work(null))
   t.mock.method(AcademicEvent,'create',async ([fields])=>{
     event=new AcademicEvent({...fields,folders:[{name:'ZIP',_id:folder}]})
@@ -70,6 +74,7 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   await post(head,'',{name:'Test',lecturer:other.id},400)
   await post(head,'',{schoolYear:'2026-2027',term:'Fall',name:'Test',lecturer:lecturer.id},201)
   assert.ok(event.assignee.equals(head._id))
+  assert.ok(event.department.equals(department))
   const root='/'+event.id
   await post(lecturer,'',{name:'Test'},403)
   function zip(bytes){
@@ -113,4 +118,26 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
   assert.equal(event.planFile,null)
   assert.equal(event.driveUrl,driveUrl)
   await post(head,root+'/plan',{action:'approve',driveUrl},200)
+
+  // Đẩy thư mục trung tâm ra cuối tệp để kiểm tra đúng biên tải lên.
+  const end=bytes.length-22
+  const offset=bytes.readUInt32LE(end+16)
+  const tail=Buffer.from(bytes.subarray(offset))
+  tail.writeUInt32LE(maxZip-tail.length,tail.length-6)
+  const chunk=new Blob([Buffer.alloc(1024*1024)])
+  const padding=maxZip-bytes.length
+  const large=new Blob([bytes.subarray(0,offset),...Array(Math.floor(padding/chunk.size)).fill(chunk),
+    chunk.slice(0,padding%chunk.size),tail])
+  const original=mongoose.connection.db
+  mongoose.connection.db={collection:()=>({})}
+  t.after(()=>{mongoose.connection.db=original})
+  let streamed=0
+  t.mock.method(mongoose.mongo.GridFSBucket.prototype,'openUploadStreamWithId',()=>
+    new Writable({write(chunk,encoding,done){streamed+=chunk.length;done()}}))
+  await post(lecturer,root+'/archives',zip(large),200)
+  assert.equal(streamed,maxZip)
+  assert.ok(file.gridId)
+  assert.equal(file.sizeBytes,maxZip)
+  await post(lecturer,root+'/archives',zip(new Blob([large,'x'])),413)
+  assert.equal(streamed,maxZip)
 })

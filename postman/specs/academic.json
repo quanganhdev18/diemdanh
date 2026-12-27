@@ -191,7 +191,8 @@
           "403": {
             "description": "Không đủ quyền"
           }
-        }
+        },
+        "description": "Từng dòng có absencePercent, tỷ lệ vắng trên tổng số buổi tính theo %, làm tròn một chữ số thập phân."
       }
     },
     "/api/notifications": {
@@ -217,7 +218,8 @@
           "403": {
             "description": "Không đủ quyền"
           }
-        }
+        },
+        "description": "Đào tạo nhận thông báo dọn ZIP khi sự kiện đủ 18 tháng và đã đóng."
       }
     },
     "/api/events": {
@@ -236,7 +238,8 @@
           "404": {
             "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
           }
-        }
+        },
+        "description": "Trả bộ môn phụ trách department, cờ canDelete và các mã ZIP đã dọn cleanedFiles. Lọc theo quyền."
       },
       "post": {
         "summary": "Giao sự kiện",
@@ -371,7 +374,8 @@
           "default": {
             "description": "Lỗi yêu cầu hoặc phân quyền"
           }
-        }
+        },
+        "description": "Chỉ xóa sự kiện chưa duyệt, chưa có hồ sơ và lịch sử. Xung đột trả 409."
       }
     },
     "/api/catalog/students/{id}/history": {
@@ -395,7 +399,8 @@
           "default": {
             "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
           }
-        }
+        },
+        "description": "Từng dòng có absencePercent, tỷ lệ vắng trên tổng số buổi tính theo %, làm tròn một chữ số thập phân."
       }
     },
     "/api/lecturers": {
@@ -484,6 +489,9 @@
           "200": {
             "description": "Thành công"
           },
+          "413": {
+            "description": "Tệp vượt 100 MB"
+          },
           "default": {
             "description": "Không đủ quyền hoặc yêu cầu không hợp lệ"
           }
@@ -507,7 +515,8 @@
               }
             }
           }
-        }
+        },
+        "description": "ZIP tối đa 104857600 byte. Giảng viên phụ trách nộp vào sự kiện còn mở."
       }
     },
     "/api/events/{id}/archives/{fileId}": {
@@ -1049,6 +1058,159 @@
             }
           }
         ]
+      }
+    },
+    "/api/export": {
+      "get": {
+        "description": "Tệp XLSX có tỷ lệ vắng và lý do trượt dạng Vắng 4/3.",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          }
+        },
+        "parameters": [
+          {
+            "name": "schoolYear",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/warnings": {
+      "get": {
+        "description": "Cảnh báo có absencePercent và reason. Trượt hiển thị Vắng 4/3.",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          }
+        },
+        "parameters": [
+          {
+            "name": "schoolYear",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "term",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/events/cleanup": {
+      "get": {
+        "operationId": "listCleanup",
+        "description": "Đào tạo xem sự kiện hoàn thành hoặc đã hủy đủ 18 tháng từ ngày tổ chức, còn ZIP. Trả _id, name, eventDate, count, bytes và revision.",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          }
+        }
+      }
+    },
+    "/api/events/{id}/cleanup": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string",
+            "pattern": "^[a-fA-F0-9]{24}$"
+          }
+        }
+      ],
+      "post": {
+        "operationId": "cleanupZip",
+        "description": "Đào tạo xác nhận dọn ZIP, giữ sự kiện và lịch sử.",
+        "responses": {
+          "200": {
+            "description": "Thành công"
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không đủ quyền"
+          },
+          "404": {
+            "description": "Không tìm thấy sự kiện"
+          },
+          "409": {
+            "description": "Hồ sơ thay đổi hoặc chưa đủ hạn"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "revision"
+                ],
+                "properties": {
+                  "revision": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
       }
     }
   }

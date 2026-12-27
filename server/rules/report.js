@@ -52,6 +52,7 @@ export const WARNING_TYPES={
 }
 export function reasonOf(r){
   if(!r.failedByAttendance&&r.trailingAbsences>=2)return 'Vắng liên tiếp '+r.trailingAbsences+' buổi'
+  if(r.failedByAttendance)return 'Vắng '+r.absences+'/'+r.maxAbsences
   return 'Vắng '+r.absences+' buổi, tối đa '+r.maxAbsences
 }
 export function summarize(rows){

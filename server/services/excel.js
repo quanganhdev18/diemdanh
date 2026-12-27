@@ -12,8 +12,12 @@ export function readSheets(buffer) {
   }))
 }
 
-export function writeWorkbook(sheetName, rows) {
+export function writeWorkbook(sheetName, rows, percentColumn = -1) {
   const book = XLSX.utils.book_new()
-  XLSX.utils.book_append_sheet(book, XLSX.utils.aoa_to_sheet(rows), sheetName)
+  const sheet=XLSX.utils.aoa_to_sheet(rows)
+  if(percentColumn>=0)for(let r=1;r<rows.length;r++){
+    sheet[XLSX.utils.encode_cell({r,c:percentColumn})].z='0.0%'
+  }
+  XLSX.utils.book_append_sheet(book, sheet, sheetName)
   return XLSX.write(book, { type: 'buffer', bookType: 'xlsx' })
 }

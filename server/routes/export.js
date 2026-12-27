@@ -13,15 +13,15 @@ router.get('/', async (req, res) => {
   let rows = await semesterRows(req.query, req.scope)
   if (type) rows = rows.filter(WARNING_TYPES[type])
 
-  const header=['Mã SV','Họ tên','Khóa','Chuyên ngành','Học kỳ','Block','Mã lớp','Mã môn','Số buổi vắng','Tổng số buổi','Trạng thái']
+  const header=['Mã SV','Họ tên','Khóa','Chuyên ngành','Học kỳ','Block','Mã lớp','Mã môn','Số buổi vắng','Tỷ lệ vắng','Tổng số buổi','Trạng thái']
   if (type) header.push('Lý do')
   const data = rows.map((r) => {
-    const line=[r.studentCode,r.fullName,r.cohort,r.majorName,r.period,r.block,r.className,r.subjectCode,r.absences,r.totalSessions,r.status]
+    const line=[r.studentCode,r.fullName,r.cohort,r.majorName,r.period,r.block,r.className,r.subjectCode,r.absences,r.absencePercent/100,r.totalSessions,r.status]
     if (type) line.push(reasonOf(r, type))
     return line
   })
 
-  res.attachment('bao-cao.xlsx').send(writeWorkbook('Báo cáo', [header, ...data]))
+  res.attachment('bao-cao.xlsx').send(writeWorkbook('Báo cáo', [header, ...data],header.indexOf('Tỷ lệ vắng')))
 })
 
 export default router

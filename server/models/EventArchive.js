@@ -5,5 +5,6 @@ export default mongoose.model('EventArchive',new Schema({
   folder:{type:Schema.Types.ObjectId,required:true},
   author:{type:Schema.Types.ObjectId,ref:'User',required:true},
   name:{type:String,required:true,maxlength:180},
-  data:{type:Buffer,required:true,select:false}
+  gridId:Schema.Types.ObjectId,sizeBytes:Number,
+  data:{type:Buffer,required(){return !this.gridId},select:false}
 },{timestamps:true}))
