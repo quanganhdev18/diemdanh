@@ -40,6 +40,7 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
     await event.validate()
     return [event]
   })
+  t.mock.method(AcademicEvent,'findOne',()=>({select:()=>({session:()=>({state:event.state})})}))
   t.mock.method(AcademicEvent,'findOneAndUpdate',async (filter,change)=>{
     if(filter.$or)filter.lecturer=filter.$or[0].lecturer
     if(!event._id.equals(filter._id))return null
@@ -72,7 +73,12 @@ test('Giao sự kiện trong bộ môn, gửi ZIP, trả lại và duyệt đún
     return response.json()
   }
   await post(head,'',{name:'Test',lecturer:other.id},400)
-  await post(head,'',{schoolYear:'2026-2027',term:'Fall',name:'Test',lecturer:lecturer.id},201)
+  const draft={schoolYear:'2026-2027',term:'Fall',name:'Test',lecturer:lecturer.id}
+  await post(head,'',{...draft,startsAt:'2026-12-31T12:00'},400)
+  await post(head,'',{...draft,startsAt:'2026-12-31T12:00',endsAt:'2026-12-31T11:00'},400)
+  await post(head,'',{...draft,startsAt:'2099-12-31T23:30',endsAt:'2100-01-01T01:00'},201)
+  assert.equal(event.eventDate,'2099-12-31')
+  assert.equal(event.state,'planned')
   assert.ok(event.assignee.equals(head._id))
   assert.ok(event.department.equals(department))
   const root='/'+event.id

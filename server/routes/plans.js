@@ -1,3 +1,5 @@
+import {syncEvent,notifyTransition} from '../services/eventSchedule.js'
+import {vietnamMinute} from '../rules/eventSchedule.js'
 import {tmpdir} from 'node:os'
 import {unlink} from 'node:fs/promises'
 import {pipeline} from 'node:stream/promises'
@@ -73,6 +75,7 @@ export function registerPlans(router,eventFilter) {
     if(['submit','revise'].includes(action) && req.user.role==='lecturer'){
       filter.lecturer=req.user._id
       filter.planState=action==='revise'?'approved':{$in:['draft','returned',null]}
+      if(action==='revise')filter.$nor=[{endsAt:{$lte:vietnamMinute()}}]
       if(action==='revise'&&fileId)filter.planFile={$ne:fileId}
       state='pending'
     } else if(['approve','return'].includes(action) && req.user.role==='department_head'){
@@ -83,12 +86,14 @@ export function registerPlans(router,eventFilter) {
     } else throw httpError(403,'Không đủ quyền thực hiện thao tác này')
     const updated=await mongoose.connection.transaction(async session=>{
       if(state==='pending' && fileId && !await EventArchive.exists({_id:fileId,event:req.params.id,author:req.user._id}).session(session))throw missing()
+      const before=action==='revise'?await AcademicEvent.findOne(filter).select('state').session(session):null
       const log={driveUrl,action,...historyActor(req.user),at:new Date(),reason,file:fileId}
       const item=await AcademicEvent.findOneAndUpdate(filter,{$set:{driveUrl,planState:state,planFile:fileId,...(state==='pending'?{state:'planned'}:{})},$push:{log}},{session,returnDocument:'after'})
       if(!item)throw httpError(409,'Kế hoạch đã thay đổi hoặc không thuộc phạm vi của bạn')
       await eventNotice(item,state==='pending'?[item.assignee]:[item.lecturer],
         state==='pending'?'Kế hoạch chờ duyệt':state==='approved'?'Đã duyệt kế hoạch':'Trả lại kế hoạch · '+reason,session)
-      return item
+      if(before?.state==='ongoing')await notifyTransition(item,before.state,session)
+      return state==='approved'?syncEvent(item,session):item
     })
     res.json(updated)
   })

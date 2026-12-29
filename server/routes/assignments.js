@@ -1,3 +1,5 @@
+import {eventState,scheduleFields,vietnamMinute} from '../rules/eventSchedule.js'
+import {notifyTransition} from '../services/eventSchedule.js'
 import {registerCleanup,deleteZips} from '../services/eventCleanup.js'
 import {historyActor} from '../services/historyActor.js'
 import { eventNotice } from '../services/notices.js'
@@ -115,6 +117,8 @@ eventAccess.get('/events', async (req,res) => {
   const filter=eventFilter(req)
   if(history)filter.deletedAt={$ne:null}
   const events=await AcademicEvent.find(filter).sort(history?{deletedAt:-1}:{createdAt:-1}).lean()
+  const minute=vietnamMinute()
+  if(!history)for(const item of events)if(item.startsAt)item.state=eventState(item,minute)
   res.set('Cache-Control','private, no-store').json(events.map(e=>({...e,
     canDelete:manage&&!history&&e.state!=='ongoing',
     bookmarked:req.user.bookmarks?.some(id=>String(id)===String(e._id))??false})))
@@ -150,6 +154,7 @@ async function details(body,previous={}){
     if(['ongoing','completed'].includes(body.state)&&previous.planState!=='approved')throw httpError(409,'Kế hoạch chưa được duyệt')
     fields.state=body.state
   }
+  Object.assign(fields,scheduleFields(body,previous))
   const {deadline,eventDate}={...previous,...fields}
   if(deadline&&eventDate&&deadline>eventDate)throw httpError(400,'Hạn nộp sau ngày tổ chức')
   return fields
@@ -177,14 +182,18 @@ router.patch('/events/:id', organizers, async (req,res) => {
   const changed=String(previous.assignee)!==String(next.assignee)||
     (next.lecturer && String(previous.lecturer)!==next.lecturer)
   Object.assign(next,await details(req.body,previous.toObject?.()??previous))
-  if(changed)Object.assign(next,{planState:'draft',planFile:null,lecturer:next.lecturer||null,driveUrl:null,state:'planned'})
+  if(changed)Object.assign(next,{planState:'draft',planFile:null,lecturer:next.lecturer||null,driveUrl:null,
+    state:(next.state??previous.state)==='cancelled'?'cancelled':'planned'})
+  const combined={...(previous.toObject?.()??previous),...next}
+  if(combined.startsAt)next.state=eventState(combined)
   if(req.body.name!==undefined)next.name=title(req.body.name)
   const update={$set:next}
   if(changed)update.$push={log:{action:'reassign',driveUrl:previous.driveUrl,file:previous.planFile,reason:previous.planState,at:new Date(),...historyActor(req.user)}}
   const item=await mongoose.connection.transaction(async session=>{
     const result=await AcademicEvent.findOneAndUpdate({...filter,assignee:previous.assignee,updatedAt:previous.updatedAt},update,{returnDocument:'after',session})
     if(!result)throw httpError(409,'Sự kiện đã thay đổi')
-    await eventNotice(result,assigned(result),'Cập nhật phân công hoặc lịch sự kiện',session)
+    if((previous.state??'planned')!==(result.state??'planned'))await notifyTransition(result,previous.state??'planned',session)
+    else await eventNotice(result,assigned(result),'Cập nhật phân công hoặc lịch sự kiện',session)
     return result
   })
   res.json(item)
@@ -194,7 +203,10 @@ router.delete('/events/:id',organizers,async(req,res)=>{
   await mongoose.connection.transaction(async session=>{
     if(!await AcademicEvent.exists(filter).session(session))throw httpError(404,'Không tìm thấy sự kiện')
     const at=new Date()
-    const result=await AcademicEvent.updateOne({...filter,state:{$ne:'ongoing'}},
+    const minute=vietnamMinute(at)
+    const result=await AcademicEvent.updateOne({...filter,
+      $nor:[{state:'ongoing',endsAt:null},{state:{$in:['planned','ongoing']},planState:'approved',
+        startsAt:{$lte:minute},endsAt:{$gt:minute}}]},
       {$set:{deletedAt:at},$push:{log:{action:'delete',at,...historyActor(req.user)}}},{session})
     if(!result.matchedCount)throw httpError(409,'Không thể xóa sự kiện đang tổ chức')
     await deleteZips(req.params.id,session)

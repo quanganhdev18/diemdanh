@@ -143,9 +143,9 @@ test('API đăng nhập và phân quyền', async t => {
         assert.deepEqual(update.$addToSet.cleanedFiles.$each,[file])
         return {matchedCount:1}
       }
-      assert.equal(q.state.$ne,'ongoing')
+      assert.equal(q.$nor[0].state,'ongoing')
       assert.equal(q.deletedAt,null)
-      if(state===q.state.$ne)return {matchedCount:0}
+      if(state===q.$nor[0].state)return {matchedCount:0}
       assert.ok(update.$set.deletedAt instanceof Date)
       assert.equal(update.$push.log.action,'delete')
       assert.equal(update.$push.log.by,'super_admin')

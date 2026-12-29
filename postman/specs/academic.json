@@ -219,7 +219,7 @@
             "description": "Không đủ quyền"
           }
         },
-        "description": "Đào tạo nhận thông báo dọn ZIP khi sự kiện đủ 18 tháng và đã đóng."
+        "description": "Đào tạo nhận thông báo dọn ZIP khi sự kiện đủ 18 tháng và đã đóng. Thông báo thay đổi trạng thái có tên sự kiện, trạng thái cũ, mới và thời điểm theo giờ Việt Nam."
       }
     },
     "/api/events": {
@@ -239,7 +239,7 @@
             "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
           }
         },
-        "description": "Trả bộ môn phụ trách department, cờ canDelete và các mã ZIP đã dọn cleanedFiles. Lọc theo quyền.",
+        "description": "Trả bộ môn phụ trách department, cờ canDelete và các mã ZIP đã dọn cleanedFiles. Lọc theo quyền. Lịch startsAt và endsAt trả về theo giờ Việt Nam YYYY-MM-DDTHH:mm. Không xóa trong khoảng đang tổ chức.",
         "parameters": [
           {
             "in": "query",
@@ -292,6 +292,16 @@
                   },
                   "term": {
                     "type": "string"
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+                    "description": "Giờ Việt Nam (UTC+7), gửi đủ hai mốc, kết thúc sau bắt đầu."
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+                    "description": "Giờ Việt Nam (UTC+7), gửi đủ hai mốc, kết thúc sau bắt đầu."
                   }
                 }
               }
@@ -302,10 +312,17 @@
           "201": {
             "description": "Đã tạo"
           },
+          "400": {
+            "description": "Lịch không hợp lệ"
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc lịch"
+          },
           "default": {
             "description": "Lỗi yêu cầu hoặc phân quyền"
           }
-        }
+        },
+        "description": "Khi có lịch, ngày tổ chức lấy từ startsAt. Trạng thái theo lịch và phê duyệt, cho phép hủy thủ công. Hỗ trợ dữ liệu cũ chỉ có eventDate."
       }
     },
     "/api/events/{id}": {
@@ -357,6 +374,16 @@
                   },
                   "term": {
                     "type": "string"
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+                    "description": "Giờ Việt Nam (UTC+7), gửi đủ hai mốc, kết thúc sau bắt đầu."
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$",
+                    "description": "Giờ Việt Nam (UTC+7), gửi đủ hai mốc, kết thúc sau bắt đầu."
                   }
                 }
               }
@@ -367,6 +394,9 @@
           "200": {
             "description": "Thành công"
           },
+          "400": {
+            "description": "Lịch không hợp lệ"
+          },
           "401": {
             "description": "Cần đăng nhập"
           },
@@ -375,8 +405,12 @@
           },
           "404": {
             "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
+          },
+          "409": {
+            "description": "Xung đột trạng thái hoặc lịch"
           }
-        }
+        },
+        "description": "Khi có lịch, ngày tổ chức lấy từ startsAt. Trạng thái theo lịch và phê duyệt, cho phép hủy thủ công. Hỗ trợ dữ liệu cũ chỉ có eventDate."
       },
       "delete": {
         "summary": "Xóa sự kiện ngoài trạng thái đang tổ chức",

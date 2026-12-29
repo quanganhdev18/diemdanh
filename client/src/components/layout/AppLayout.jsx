@@ -40,7 +40,7 @@ export default function AppLayout({ user, logout }) {
   useEffect(() => {
     const refreshAlerts = () => { if (!document.hidden) setCheck(n => n+1) }
     window.addEventListener('focus', refreshAlerts)
-    const timer = setInterval(refreshAlerts, 120000)
+    const timer = setInterval(refreshAlerts, 30000)
     return () => {
       window.removeEventListener('focus', refreshAlerts)
       clearInterval(timer)

@@ -9,17 +9,23 @@ import { api, useLoad } from '../api/http'
 import { useWorkspace } from '../context/AuthContext'
 import Modal from '../components/ui/Modal'
 
+function scheduleLabel({startsAt,endsAt}){
+  const format=value=>value.slice(11)+' '+value.slice(0,10).split('-').reverse().join('/')
+  return format(startsAt)+' – '+format(endsAt)+' (GMT+7)'
+}
+
 export default function Assignments({ departments = false }) {
   const {user,options,canWrite,refresh,check} = useWorkspace()
   const [version,setVersion] = useState(0)
   const [filter,setFilter]=useState('')
   const [edit,setEdit] = useState(null)
   const [error,setError] = useState('')
+  const [timed,setTimed]=useState(false)
   const [busy,setBusy] = useState(false)
   const base = departments ? '/departments' : '/events'
   const list = useLoad(base,version,{keepPrevious:true})
   useEffect(() => {
-    if (canWrite || departments) return
+    if (departments || edit) return
     const reload = () => {
       if (!document.hidden) setVersion(v=>v+1)
     }
@@ -29,7 +35,7 @@ export default function Assignments({ departments = false }) {
       window.clearInterval(timer)
       window.removeEventListener('focus',reload)
     }
-  },[canWrite,departments])
+  },[departments,edit])
   const head = user.role==='department_head'
   const manage = canWrite || (head && !departments)
   const lecturers = useLoad(manage ? '/lecturers' : null,version)
@@ -58,7 +64,14 @@ export default function Assignments({ departments = false }) {
     const form = new FormData(e.currentTarget)
     const body = Object.fromEntries(form)
     if(edit.team)return send('/departments/me/lecturers','PUT',{lecturers:form.getAll('lecturers')})
-    if(!departments)[body.schoolYear,body.term]=body.period.split('/')
+    if(!departments){
+      [body.schoolYear,body.term]=body.period.split('/')
+      if(timed){
+        body.startsAt=body.eventDate+'T'+body.startTime
+        if(body.endsAt<=body.startsAt)return setError('Giờ kết thúc phải sau giờ bắt đầu')
+        delete body.startTime
+      }
+    }
     if(edit._id && !departments && ((head && edit.lecturer!==body.lecturer)||(!head&&edit.assignee!==body.assignee)) &&
       (edit.planFile||edit.driveUrl) && !window.confirm('Đổi người phụ trách sẽ yêu cầu gửi duyệt lại. Lịch sử cũ được giữ. Tiếp tục?'))return
     if(departments) {body.majors = form.getAll('majors');body.lecturers=form.getAll('lecturers')}
@@ -72,7 +85,7 @@ export default function Assignments({ departments = false }) {
   return <><div className="page-head">{!departments&&<h1>{label}</h1>}
     {!canWrite && <button disabled={list.loading || busy} onClick={()=>setVersion(v=>v+1)}>Làm mới</button>}
     {head&&<button disabled={!lecturers.data} onClick={()=>setEdit({team:true})}>Giảng viên trong bộ môn</button>}
-    {manage && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm {label.toLowerCase()}</button>}</div>
+    {manage && <button className="primary" onClick={()=>{setError('');setTimed(true);setEdit({})}}>＋ Thêm {label.toLowerCase()}</button>}</div>
     {(list.error || heads.error || (!edit && error)) && <p role="alert">{list.error || heads.error || error}</p>}
     {storage.error&&<p role="alert">{storage.error}</p>}
     {storage.data&&<EventStorage {...storage.data}/>}
@@ -100,7 +113,7 @@ export default function Assignments({ departments = false }) {
     {!departments&&<><span style={{background:colors[item.category]||colors['Khác'],color:'white',borderRadius:16,padding:'4px 12px'}}>{item.category||'Khác'}</span>
     <b>{item.term&&period(item.schoolYear,item.term)} · {plans[item.planState||'draft']}</b>
     <button aria-pressed={!!item.bookmarked} disabled={busy} onClick={()=>send('/events/'+item._id+'/bookmark','PUT',{bookmarked:!item.bookmarked})}>{item.bookmarked?'★ Đã lưu':'☆ Lưu'}</button></>}
-    {manage && <button onClick={()=>{setError('');setEdit(item)}}>Sửa và phân công</button>}
+    {manage && <button onClick={()=>{setError('');setTimed(Boolean(item.startsAt));setEdit(item)}}>Sửa và phân công</button>}
     {manage&&!departments&&item.canDelete&&<details className="event-menu">
       <summary aria-label={'Thao tác khác · '+item.name}>⋮</summary>
       <button type="button" className="delete-event" disabled={busy} onClick={()=>{
@@ -109,7 +122,7 @@ export default function Assignments({ departments = false }) {
     </details>}</div>
     {user.role!=='lecturer'&&<p>Trưởng bộ môn · {canWrite?person(departments?item.head:item.assignee):user.fullName||user.username}</p>}
     {!departments&&<>
-      <p>{[states[item.state||'planned'],item.location,item.eventDate&&'Ngày tổ chức '+item.eventDate,item.deadline&&'Hạn nộp '+item.deadline].filter(Boolean).join(' · ')}</p>
+      <p>{[states[item.state||'planned'],item.location,item.startsAt?scheduleLabel(item):item.eventDate&&'Ngày tổ chức '+item.eventDate,item.deadline&&'Hạn nộp '+item.deadline].filter(Boolean).join(' · ')}</p>
 
     </>}
     {!departments && manage && <p>Giảng viên chính · {lecturers.data?.find(l=>l._id===item.lecturer)?.username || 'Chưa phân công'}</p>}
@@ -135,11 +148,18 @@ export default function Assignments({ departments = false }) {
       {!departments&&<>
         <label>Học kỳ<select name="period" required defaultValue={periodId(edit.term?edit:options.current)}><option value="">Chọn học kỳ</option>{options.periods.map(p=><option key={periodId(p)} value={periodId(p)}>{period(p.schoolYear,p.term)}</option>)}</select></label>
         <label>Loại sự kiện<select name="category" defaultValue={edit.category||'Khác'}>{Object.keys(colors).map(k=><option key={k}>{k}</option>)}</select></label>
-        <label>Ngày tổ chức<input type="date" name="eventDate" defaultValue={edit.eventDate}/></label>
+        <label>Ngày bắt đầu<input type="date" name="eventDate" required={timed} defaultValue={edit.eventDate}/></label>
+        {edit._id&&!edit.startsAt&&<label className="switch"><input type="checkbox" checked={timed} onChange={e=>setTimed(e.target.checked)}/>Đặt giờ tự động</label>}
+        {timed&&<>
+          <label>Giờ bắt đầu (GMT+7)<input type="time" required name="startTime" defaultValue={edit.startsAt?.slice(11)}/></label>
+          <label>Kết thúc (GMT+7)<input type="datetime-local" required name="endsAt" defaultValue={edit.endsAt}/></label>
+        </>}
         <label>Hạn gửi kế hoạch<input type="date" name="deadline" defaultValue={edit.deadline}/></label>
         <label>Địa điểm<input name="location" defaultValue={edit.location}/></label>
-        <label>Trạng thái tổ chức<select name="state" defaultValue={edit.state||'planned'}>{Object.entries(states).map(([k,n])=>
-          <option key={k} value={k} disabled={['ongoing','completed'].includes(k)&&edit.planState!=='approved'}>{n}</option>)}</select></label>
+        {timed?<label key="auto">Trạng thái tổ chức<select name="state" defaultValue={edit.state==='cancelled'?'cancelled':'planned'}>
+          <option value="planned">Tự động theo lịch</option><option value="cancelled">Đã hủy</option>
+        </select></label>:<label key="manual">Trạng thái tổ chức<select name="state" defaultValue={edit.state||'planned'}>{Object.entries(states).map(([k,n])=>
+          <option key={k} value={k} disabled={['ongoing','completed'].includes(k)&&edit.planState!=='approved'}>{n}</option>)}</select></label>}
       </>}
       {head ? <LecturerPicker items={lecturers.data} single initial={[edit.lecturer]}/> : <label>Trưởng bộ môn<select name={departments?'head':'assignee'} required={!departments} defaultValue={edit.head || edit.assignee || ''}>
       <option value="">{departments?'Chưa phân công':'Chọn người phụ trách'}</option>{heads.data?.map(h=><option key={h._id} value={h._id}>{[h.fullName,h.username].filter(Boolean).join(' · ')}</option>)}</select></label>}

@@ -8,7 +8,7 @@ const schema = new Schema({
   name: { type: String, trim: true, required: true },
   createdByRole: { type: String, enum: ['training', 'super_admin', 'department_head'], required: true, immutable: true },
   schoolYear:String,term:String,category:String,driveUrl:String,
-  location:String,eventDate:String,deadline:String,
+  location:String,startsAt:String,endsAt:String,eventDate:String,deadline:String,
   state:{type:String,enum:['planned','ongoing','completed','cancelled'],default:'planned'},
   log:[{driveUrl:String,action:String,by:String,fullName:String,email:String,at:Date,file:Schema.Types.ObjectId,reason:String}],
   planState:{type:String,enum:['draft','pending','approved','returned'],default:'draft'},
@@ -20,4 +20,5 @@ const schema = new Schema({
   folders: [{ name: { type: String, required: true, maxlength: 120 } }],
   galleryRevision: { type: Number, select: false },
 }, { timestamps: true })
+schema.index({deletedAt:1,state:1,startsAt:1,endsAt:1})
 export default mongoose.model('AcademicEvent', schema)

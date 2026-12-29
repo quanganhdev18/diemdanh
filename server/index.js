@@ -1,3 +1,4 @@
+import {startSchedules} from './services/eventSchedule.js'
 import AcademicEvent from './models/AcademicEvent.js'
 import Department from './models/Department.js'
 import {remindCleanup} from './services/eventCleanup.js'
@@ -17,6 +18,7 @@ await backfillStudentMajors()
 for(const d of await Department.find({head:{$ne:null}}).select('head').lean()){
   await AcademicEvent.updateMany({department:{$exists:false},assignee:d.head},{$set:{department:d._id}},{timestamps:false})
 }
+startSchedules()
 const remind=()=>remindCleanup().catch(error=>console.error('Lỗi nhắc dọn ZIP',error.message))
 remind()
 setInterval(remind,3600000).unref()
