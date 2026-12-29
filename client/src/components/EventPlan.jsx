@@ -1,14 +1,14 @@
 import {historyActor} from '../historyActor'
 import {useState} from 'react'
 import {api} from '../api/http'
-const actions={submit:'Đã gửi',revise:'Gửi lại',approve:'Đã duyệt',return:'Trả lại',reassign:'Đổi phân công'}
+const actions={delete:'Đã xóa sự kiện',submit:'Đã gửi',revise:'Gửi lại',approve:'Đã duyệt',return:'Trả lại',reassign:'Đổi phân công'}
 export default function EventPlan({event,user,refresh}){
   const root='/events/'+event._id
   const [mode,setMode]=useState('zip')
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
   const pending=event.planState==='pending'
-  const open=!['completed','cancelled'].includes(event.state)
+  const open=!event.deletedAt&&!['completed','cancelled'].includes(event.state)
   async function act(action,form){
     setBusy(true);setError('')
     try{
@@ -31,7 +31,7 @@ export default function EventPlan({event,user,refresh}){
       refresh()
     }catch(e){setError(e.message)}finally{setBusy(false)}
   }
-  const link=(file,url)=>file&&event.cleanedFiles?.includes(file)?<span>Đã dọn ZIP</span>:file?<a href={'/api'+root+'/archives/'+file} download>Tải ZIP</a>:url?<a href={url} target="_blank" rel="noreferrer">Mở Google Drive ↗</a>:null
+  const link=(file,url)=>file&&(event.deletedAt||event.cleanedFiles?.includes(file))?<span>Đã dọn ZIP</span>:file?<a href={'/api'+root+'/archives/'+file} download>Tải ZIP</a>:url?<a href={url} target="_blank" rel="noreferrer">Mở Google Drive ↗</a>:null
   return <div>
     {link(event.planFile,event.driveUrl)}
     {event.planState==='returned'&&<p role="alert">{event.log?.at(-1)?.reason}</p>}

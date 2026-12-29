@@ -239,7 +239,20 @@
             "description": "Không tìm thấy hoặc ngoài phạm vi được giao"
           }
         },
-        "description": "Trả bộ môn phụ trách department, cờ canDelete và các mã ZIP đã dọn cleanedFiles. Lọc theo quyền."
+        "description": "Trả bộ môn phụ trách department, cờ canDelete và các mã ZIP đã dọn cleanedFiles. Lọc theo quyền.",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "deleted",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            },
+            "description": "Chỉ lấy lịch sử đã xóa trong phạm vi quản lý. Giảng viên không có quyền."
+          }
+        ]
       },
       "post": {
         "summary": "Giao sự kiện",
@@ -366,16 +379,19 @@
         }
       },
       "delete": {
-        "summary": "Xóa sự kiện chưa có hồ sơ",
+        "summary": "Xóa sự kiện ngoài trạng thái đang tổ chức",
         "responses": {
           "200": {
             "description": "Thành công"
+          },
+          "409": {
+            "description": "Sự kiện đang tổ chức"
           },
           "default": {
             "description": "Lỗi yêu cầu hoặc phân quyền"
           }
         },
-        "description": "Chỉ xóa sự kiện chưa duyệt, chưa có hồ sơ và lịch sử. Xung đột trả 409."
+        "description": "Xóa vĩnh viễn ZIP và giữ lịch sử, ghi nhận người xóa. Chặn khi đang tổ chức."
       }
     },
     "/api/catalog/students/{id}/history": {
@@ -1211,6 +1227,51 @@
             }
           }
         }
+      }
+    },
+    "/api/events/storage": {
+      "get": {
+        "operationId": "getEventStorage",
+        "summary": "Tổng dung lượng các ZIP sự kiện trong cơ sở dữ liệu",
+        "responses": {
+          "200": {
+            "description": "Dung lượng theo byte và mức cảnh báo",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "bytes",
+                    "level"
+                  ],
+                  "properties": {
+                    "bytes": {
+                      "type": "integer",
+                      "format": "int64",
+                      "minimum": 0
+                    },
+                    "level": {
+                      "type": "string",
+                      "enum": [
+                        "normal",
+                        "orange",
+                        "red"
+                      ],
+                      "description": "Cam khi trên 15 GB, đỏ khi trên 18 GB. 1 GB = 1024³ byte."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Cần đăng nhập"
+          },
+          "403": {
+            "description": "Không có quyền xem dung lượng"
+          }
+        },
+        "description": "Đào tạo và Cán bộ đào tạo. Mốc hiển thị 20 GB, không chặn tải lên."
       }
     }
   }

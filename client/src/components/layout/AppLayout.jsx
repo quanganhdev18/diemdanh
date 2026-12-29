@@ -73,7 +73,7 @@ export default function AppLayout({ user, logout }) {
     <PeriodOptions allowAll periods={options.data?.periods} empty={schedule?'':options.data?.periods?.length?'Chọn học kỳ':'Chưa có học kỳ'}/>
     </select>}
     {showSemester&&!eventOnly&&block&&<span className="period-current"><b>{block}</b>{range&&<small>{dateRange(range)}</small>}</span>}
-    <button className="bell" aria-label={'Thông báo, '+(unread||0)+' chưa đọc'} onClick={()=>setBell(pathname)}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4"/></svg>{unread > 0 && <sup>{unread}</sup>}</button></div></header>
+    <button className="bell" aria-label={'Thông báo, '+(unread||0)+' chưa đọc'} onClick={()=>setBell(pathname)}><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="1.6"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5zM10 20h4"/></svg>{unread > 0 && <span className="unread-count" aria-hidden="true">{unread>99?'99+':unread}</span>}</button></div></header>
     {bell===pathname&&<Modal className="notice-aside" title="Hộp thư" close={()=>setBell(null)}><Notifications notices={notices}/></Modal>}
     <main className="content">{options.error ? <p role="alert">{options.error} <button onClick={value.refresh}>Thử lại</button></p> : !options.data ?
     <p>Đang tải…</p> : <Routes key={pathname}>{!limited && <Route path="/" element={<Reports key="dashboard"/>}/>}{!eventOnly&&<><Route path="/warnings" element={<Reports key="warnings" warnings/>}/>

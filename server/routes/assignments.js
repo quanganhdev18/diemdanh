@@ -1,9 +1,9 @@
-import {registerCleanup} from '../services/eventCleanup.js'
+import {registerCleanup,deleteZips} from '../services/eventCleanup.js'
 import {historyActor} from '../services/historyActor.js'
 import { eventNotice } from '../services/notices.js'
 import { basicName, departmentLabel } from '../services/basicDepartment.js'
 import { checkedDate } from '../services/importHistory.js'
-import EventPhoto from '../models/EventPhoto.js'
+import Notification from '../models/Notification.js'
 import EventArchive from '../models/EventArchive.js'
 import { registerPlans } from './plans.js'
 import {requirePeriod} from '../services/periodCatalog.js'
@@ -22,7 +22,10 @@ export const eventAccess = Router()
 const organizers=allowRoles('super_admin','training','department_head')
 const managers = allowRoles('super_admin', 'training')
 
-function eventFilter(req) {
+function eventFilter(req){
+  return {deletedAt:null,...eventScope(req)}
+}
+function eventScope(req) {
   if (req.user.role === 'lecturer') return { lecturer:req.user._id,assignee:{$in:req.headIds} }
   return req.user.role === 'department_head' ? { assignee: req.user._id } : {}
 }
@@ -82,7 +85,7 @@ router.put('/departments/me/lecturers',allowRoles('department_head'),async(req,r
     await User.countDocuments({_id:{$in:ids},role:'lecturer',isLocked:false})!==ids.length)
     throw httpError(400,'Giảng viên không hợp lệ')
   if(await Department.exists({_id:{$ne:d._id},lecturers:{$in:ids}}))throw httpError(409,'Giảng viên đã thuộc bộ môn khác')
-  if(await AcademicEvent.exists({assignee:req.user._id,lecturer:{$in:d.lecturers.filter(id=>!ids.includes(String(id)))},state:{$nin:['completed','cancelled']}}))
+  if(await AcademicEvent.exists({deletedAt:null,assignee:req.user._id,lecturer:{$in:d.lecturers.filter(id=>!ids.includes(String(id)))},state:{$nin:['completed','cancelled']}}))
     throw httpError(409,'Hãy chuyển sự kiện đang phụ trách trước')
   res.json(await Department.findOneAndUpdate({_id:d._id,head:req.user._id},{$set:{lecturers:ids}},{returnDocument:'after'}))
 })
@@ -97,18 +100,24 @@ eventAccess.use('/events',async (req,res,next)=>{
   next()
 })
 registerCleanup(eventAccess,allowRoles('super_admin'))
-const deletable={state:{$in:['planned',null]},planState:{$in:['draft',null]},photo:{$exists:false},
-  'log.0':{$exists:false},planFile:null,driveUrl:{$in:[null,'']},'cleanedFiles.0':{$exists:false}}
+eventAccess.get('/events/storage',managers,async(req,res)=>{
+  const [totals]=await EventArchive.aggregate([
+    {$group:{_id:null,bytes:{$sum:{$ifNull:['$sizeBytes',{$binarySize:'$data'}]}}}}
+  ])
+  const bytes=totals?.bytes??0
+  const gb=1024**3
+  res.set('Cache-Control','private, no-store').json({bytes,level:bytes>18*gb?'red':bytes>15*gb?'orange':'normal'})
+})
 eventAccess.get('/events', async (req,res) => {
-  const events = await AcademicEvent.find(eventFilter(req)).sort({createdAt:-1}).lean()
-  const allowed=new Set()
-  if(events.length&&req.user.role!=='lecturer'){
-    const ids=await AcademicEvent.distinct('_id',{_id:{$in:events.map(e=>e._id)},...deletable})
-    const filter={event:{$in:ids}}
-    const blocked=new Set((await Promise.all([EventArchive.distinct('event',filter),EventPhoto.distinct('event',filter)])).flat().map(String))
-    for(const id of ids)if(!blocked.has(String(id)))allowed.add(String(id))
-  }
-  res.set('Cache-Control','private, no-store').json(events.map(e=>({...e,canDelete:allowed.has(String(e._id)),bookmarked:req.user.bookmarks?.some(id=>String(id)===String(e._id))??false})))
+  const history=req.query.deleted==='1'
+  const manage=req.user.role!=='lecturer'
+  if(history&&!manage)throw httpError(403,'Không có quyền xem lịch sử xóa')
+  const filter=eventFilter(req)
+  if(history)filter.deletedAt={$ne:null}
+  const events=await AcademicEvent.find(filter).sort(history?{deletedAt:-1}:{createdAt:-1}).lean()
+  res.set('Cache-Control','private, no-store').json(events.map(e=>({...e,
+    canDelete:manage&&!history&&e.state!=='ongoing',
+    bookmarked:req.user.bookmarks?.some(id=>String(id)===String(e._id))??false})))
 })
 eventAccess.put('/events/:id/bookmark',async(req,res)=>{
   if(!await AcademicEvent.exists({_id:req.params.id,...eventFilter(req)}))throw httpError(404,'Không tìm thấy sự kiện')
@@ -184,10 +193,13 @@ router.delete('/events/:id',organizers,async(req,res)=>{
   const filter={_id:req.params.id,...eventFilter(req)}
   await mongoose.connection.transaction(async session=>{
     if(!await AcademicEvent.exists(filter).session(session))throw httpError(404,'Không tìm thấy sự kiện')
-    if(await EventPhoto.exists({event:req.params.id}).session(session)||await EventArchive.exists({event:req.params.id}).session(session))
-      throw httpError(409,'Còn hồ sơ. Hãy hủy sự kiện để giữ lịch sử.')
-    const result=await AcademicEvent.deleteOne({...filter,...deletable},{session})
-    if(!result.deletedCount)throw httpError(409,'Chỉ có thể xóa sự kiện chưa gửi và chưa có hồ sơ')
+    const at=new Date()
+    const result=await AcademicEvent.updateOne({...filter,state:{$ne:'ongoing'}},
+      {$set:{deletedAt:at},$push:{log:{action:'delete',at,...historyActor(req.user)}}},{session})
+    if(!result.matchedCount)throw httpError(409,'Không thể xóa sự kiện đang tổ chức')
+    await deleteZips(req.params.id,session)
+    await Notification.deleteMany({event:req.params.id,type:'cleanup'},{session})
+    await User.updateMany({bookmarks:req.params.id},{$pull:{bookmarks:req.params.id}},{session})
   })
   res.json({deleted:true})
 })

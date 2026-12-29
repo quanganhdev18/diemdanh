@@ -24,7 +24,7 @@ export async function teacherAccess(ids){
   const teaching=await CourseClass.distinct('teacher',{schoolYear,term,teacher:{$in:teachers.map(t=>t._id)}})
   const assigned=new Set(teaching.map(String))
   for(const t of teachers)if(assigned.has(String(t._id)))result.set(String(t.user),'teaching')
-  const events=await AcademicEvent.find({schoolYear,term,lecturer:{$in:ids},state:{$ne:'cancelled'}}).lean()
+  const events=await AcademicEvent.find({deletedAt:null,schoolYear,term,lecturer:{$in:ids},state:{$ne:'cancelled'}}).lean()
   for(const event of events){
     if(!result.has(String(event.lecturer)) && await Department.exists({head:event.assignee,lecturers:event.lecturer}))
       result.set(String(event.lecturer),'event')

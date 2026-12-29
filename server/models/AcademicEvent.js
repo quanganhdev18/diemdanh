@@ -2,6 +2,7 @@ import mongoose from 'mongoose'
 const { Schema } = mongoose
 const image = new Schema({ data: Buffer, type: String }, { _id: false })
 const schema = new Schema({
+  deletedAt:Date,
   department:{type:Schema.Types.ObjectId,ref:'Department'},
   cleanedFiles:{type:[Schema.Types.ObjectId],default:undefined},
   name: { type: String, trim: true, required: true },

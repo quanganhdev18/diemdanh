@@ -82,3 +82,19 @@ test('Biểu đồ tính tỷ lệ trên danh sách đã lọc, kể cả sự k
   assert.match(mixed,/Chưa tổ chức<\/span><b>1<\/b><small>25%/)
   assert.match(chart([{state:'cancelled'}]),/stroke-dasharray="100 100"/)
 })
+
+test('Thanh ZIP hiển thị tổng và cảnh báo, lịch sử đã xóa chỉ cho đọc',async t=>{
+  const vite=await createServer({root:import.meta.dirname,server:{middlewareMode:true,hmr:false},optimizeDeps:{noDiscovery:true}})
+  t.after(()=>vite.close())
+  const {default:Storage}=await vite.ssrLoadModule('/src/components/EventStorage.jsx')
+  const {default:Plan}=await vite.ssrLoadModule('/src/components/EventPlan.jsx')
+  const render=(n,level)=>renderToStaticMarkup(h(Storage,{bytes:n*1024**3,level}))
+  assert.doesNotMatch(render(15,'normal'),/Bộ nhớ sắp đầy/)
+  assert.match(render(16,'orange'),/orange.*16.*Bộ nhớ sắp đầy/)
+  assert.match(render(21,'red'),/red.*21.*Bộ nhớ sắp đầy/)
+  const event={_id:'test',deletedAt:new Date(),planState:'pending',planFile:'file',log:[{action:'delete',at:new Date()}]}
+  const html=renderToStaticMarkup(h(Plan,{event,user:{role:'department_head'}}))
+  assert.match(html,/Đã dọn ZIP/)
+  assert.match(html,/Đã xóa sự kiện/)
+  assert.doesNotMatch(html,/Tải ZIP|<button|<form/)
+})

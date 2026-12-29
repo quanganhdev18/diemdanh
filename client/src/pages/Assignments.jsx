@@ -1,3 +1,4 @@
+import EventStorage from '../components/EventStorage'
 import EventStats from '../components/EventStats'
 import EventPlan from '../components/EventPlan'
 import LecturerPicker from '../components/LecturerPicker'
@@ -9,7 +10,7 @@ import { useWorkspace } from '../context/AuthContext'
 import Modal from '../components/ui/Modal'
 
 export default function Assignments({ departments = false }) {
-  const {user,options,canWrite,refresh} = useWorkspace()
+  const {user,options,canWrite,refresh,check} = useWorkspace()
   const [version,setVersion] = useState(0)
   const [filter,setFilter]=useState('')
   const [edit,setEdit] = useState(null)
@@ -37,6 +38,9 @@ export default function Assignments({ departments = false }) {
   const [semester,setSemester]=useState('')
   const [department,setDepartment]=useState('')
   const events=list.data?.filter(e=>(!semester||periodId(e)===semester)&&(!department||e.department===department))||[]
+  const [history,setHistory]=useState(false)
+  const archived=useLoad(history&&manage&&!departments?'/events?deleted=1':null,version)
+  const storage=useLoad(canWrite&&!departments?'/events/storage':null,version+':'+check,{keepPrevious:true})
   const cleanup=useLoad(!departments&&user.role==='super_admin'?'/events/cleanup':null,version)
   const heads = useLoad(canWrite ? '/department-heads' : null,version)
   const states={planned:'Chưa tổ chức',ongoing:'Đang tổ chức',completed:'Hoàn thành',cancelled:'Đã hủy'}
@@ -70,6 +74,8 @@ export default function Assignments({ departments = false }) {
     {head&&<button disabled={!lecturers.data} onClick={()=>setEdit({team:true})}>Giảng viên trong bộ môn</button>}
     {manage && <button className="primary" onClick={()=>{setError('');setEdit({})}}>＋ Thêm {label.toLowerCase()}</button>}</div>
     {(list.error || heads.error || (!edit && error)) && <p role="alert">{list.error || heads.error || error}</p>}
+    {storage.error&&<p role="alert">{storage.error}</p>}
+    {storage.data&&<EventStorage {...storage.data}/>}
     {cleanup.error&&<p role="alert">{cleanup.error}</p>}
     {cleanup.data?.length>0&&<details className="panel">
       <summary>Dọn ZIP sau 18 tháng ({cleanup.data.length} sự kiện)</summary>
@@ -98,7 +104,7 @@ export default function Assignments({ departments = false }) {
     {manage&&!departments&&item.canDelete&&<details className="event-menu">
       <summary aria-label={'Thao tác khác · '+item.name}>⋮</summary>
       <button type="button" className="delete-event" disabled={busy} onClick={()=>{
-        if(window.confirm('Xóa sự kiện “'+item.name+'”? Thao tác này không thể hoàn tác.'))send(base+'/'+item._id,'DELETE')
+        if(window.confirm('Xóa sự kiện “'+item.name+'” và xóa vĩnh viễn toàn bộ ZIP của sự kiện? Lịch sử vẫn được giữ.'))send(base+'/'+item._id,'DELETE')
       }}><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg> Xóa sự kiện</button>
     </details>}</div>
     {user.role!=='lecturer'&&<p>Trưởng bộ môn · {canWrite?person(departments?item.head:item.assignee):user.fullName||user.username}</p>}
@@ -110,6 +116,16 @@ export default function Assignments({ departments = false }) {
     {departments && <p>Giảng viên · {lecturers.data?.filter(l=>item.lecturers?.includes(l._id)).map(l=>l.fullName||l.username).join(', ')||'—'}</p>}
     {departments ? <p>Chuyên ngành · {options.majors.filter(m=>item.majors.includes(m._id)).map(m=>m.name).join(', ') || '—'}</p> :
       <EventPlan user={user} event={item} version={version} refresh={()=>setVersion(v=>v+1)}/>}</section>)}
+    {!departments&&manage&&<details className="panel" onToggle={e=>setHistory(e.currentTarget.open)}>
+      <summary>Lịch sử xóa sự kiện</summary>
+      {archived.loading&&<p>Đang tải…</p>}
+      {archived.error&&<p role="alert">{archived.error}</p>}
+      {archived.data?.length===0&&<p>Chưa có sự kiện đã xóa</p>}
+      {archived.data?.map(item=><article key={item._id}>
+        <h3>{item.name} · {new Date(item.deletedAt).toLocaleString('vi-VN')}</h3>
+        <EventPlan user={user} event={item}/>
+      </article>)}
+    </details>}
     {edit?.team&&<Modal title="Giảng viên trong bộ môn" close={()=>setEdit(null)}><form onSubmit={save}>
       <LecturerPicker items={available.data} initial={lecturers.data?.map(l=>l._id)}/>
       {(available.error||error)&&<p role="alert">{available.error||error}</p>}

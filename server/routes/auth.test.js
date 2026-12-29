@@ -1,4 +1,3 @@
-import EventPhoto from '../models/EventPhoto.js'
 import EventArchive from '../models/EventArchive.js'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -119,23 +118,57 @@ test('API đăng nhập và phân quyền', async t => {
     assert.equal((await call(path,'POST',admin,row)).status,200)
     assert.equal((await call(path,'POST',admin,row)).status,409)
   })
-  await t.test('Chặn xóa sau khi duyệt kể cả khi giao lại',async t=>{
-    const path='/events/'+new mongoose.Types.ObjectId()
-    t.mock.method(AcademicEvent,'exists',()=>({session:()=>true}))
-    for(const model of [EventPhoto,EventArchive])t.mock.method(model,'exists',()=>({session:()=>false}))
-    let state='planned',planState='approved',logged=false
-    t.mock.method(AcademicEvent,'deleteOne',async filter=>({
-      deletedCount:Number(filter.state.$in.includes(state)&&filter.planState.$in.includes(planState)&&filter['log.0'].$exists===logged)
-    }))
+  await t.test('Dung lượng ZIP theo vai trò, mốc 15 và 18 GB',async t=>{
+    const path='/events/storage'
+    const gb=1024**3
+    let bytes=0
+    t.mock.method(EventArchive,'aggregate',async pipeline=>{
+      assert.deepEqual(pipeline[0].$group.bytes,{$sum:{$ifNull:['$sizeBytes',{$binarySize:'$data'}]}})
+      return bytes?[{bytes}]:[]
+    })
+    for(const role of ['lecturer','department_head'])assert.equal((await call(path,'GET',cookies[role])).status,403)
+    for(const [size,level] of [[0,'normal'],[15*gb,'normal'],[15*gb+1,'orange'],[18*gb,'orange'],[18*gb+1,'red'],[21*gb,'red']]){
+      bytes=size
+      for(const cookie of [admin,cookies.training])assert.deepEqual(await (await call(path,'GET',cookie)).json(),{bytes,level})
+    }
+  })
+  await t.test('Chỉ khóa xóa khi đang tổ chức, xóa ZIP nhưng giữ lịch sử',async t=>{
+    const id=String(new mongoose.Types.ObjectId())
+    const path='/events/'+id
+    const file=new mongoose.Types.ObjectId()
+    let state='ongoing',deleted=false,removed=0
+    t.mock.method(AcademicEvent,'exists',q=>({session:()=>q.deletedAt===null&&!deleted}))
+    t.mock.method(AcademicEvent,'updateOne',async (q,update)=>{
+      if(update.$addToSet){
+        assert.deepEqual(update.$addToSet.cleanedFiles.$each,[file])
+        return {matchedCount:1}
+      }
+      assert.equal(q.state.$ne,'ongoing')
+      assert.equal(q.deletedAt,null)
+      if(state===q.state.$ne)return {matchedCount:0}
+      assert.ok(update.$set.deletedAt instanceof Date)
+      assert.equal(update.$push.log.action,'delete')
+      assert.equal(update.$push.log.by,'super_admin')
+      deleted=true
+      return {matchedCount:1}
+    })
+    t.mock.method(EventArchive,'find',()=>({select:()=>({session:()=>({lean:()=>[{_id:file}]})})}))
+    t.mock.method(EventArchive,'deleteMany',async q=>{
+      assert.equal(q.event,id)
+      assert.deepEqual(q._id.$in,[file])
+      removed++
+    })
+    t.mock.method(Notification,'deleteMany',async()=>({}))
+    t.mock.method(User,'updateMany',async()=>({}))
     assert.equal((await call(path,'DELETE',admin)).status,409)
-    planState='draft'
-    logged=true
-    assert.equal((await call(path,'DELETE',admin)).status,409)
-    logged=false
-    state='completed'
-    assert.equal((await call(path,'DELETE',admin)).status,409)
-    state='planned'
-    assert.equal((await call(path,'DELETE',admin)).status,200)
+    assert.equal(removed,0)
+    for(state of ['planned','completed','cancelled']){
+      deleted=false
+      assert.equal((await call(path,'DELETE',admin)).status,200)
+      assert.equal((await call(path,'DELETE',admin)).status,404)
+    }
+    assert.equal(removed,3)
+    assert.equal((await call('/events?deleted=1','GET',cookies.lecturer)).status,403)
   })
   await t.test('Chỉ Đào tạo được thêm tài khoản và cấp quyền Google', async t => {
     const cookie = cookies.training
@@ -189,9 +222,6 @@ test('API đăng nhập và phân quyền', async t => {
     const caller = users.find(u => u.role === 'department_head')
     const assignee = String(caller._id)
     const id = () => String(new mongoose.Types.ObjectId())
-    t.mock.method(AcademicEvent,'distinct',async()=>[])
-    t.mock.method(EventArchive,'distinct',async()=>[])
-    t.mock.method(EventPhoto,'distinct',async()=>[])
     const events = []
     const other = id()
     t.mock.method(User,'exists',async filter => [assignee,other].includes(filter._id))
@@ -211,13 +241,13 @@ test('API đăng nhập và phân quyền', async t => {
     }
     events.push({_id:id(),assignee}, {_id:id(),assignee:other,createdByRole:'training'})
     const own = events[0]._id
-    const matches = filter => events.filter(event => Object.entries(filter).every(([k,v])=>event[k]===String(v)))
+    const matches = filter => events.filter(event => Object.entries(filter).every(([k,v])=>k==='deletedAt'?(v===null?!event.deletedAt:!!event.deletedAt):event[k]===String(v)))
     t.mock.method(AcademicEvent,'find',filter=>({lean:()=>[],sort:()=>({lean:()=>matches(filter)})}))
     t.mock.method(AcademicEvent,'findOne',filter=>({...matches(filter)[0],select:()=>matches(filter).length
       ? {photo:{type:'image/png',data:Buffer.from('89504e470d0a1a0a','hex')}} : null}))
     t.mock.method(AcademicEvent,'updateOne',async filter=>({matchedCount:matches(filter).length}))
     const list = async session => (await call('/events','GET',session)).json()
-    assert.deepEqual(await list(cookie),events.slice(0,3).map(e=>({...e,canDelete:false,bookmarked:false})))
+    assert.deepEqual(await list(cookie),events.slice(0,3).map(e=>({...e,canDelete:true,bookmarked:false})))
     assert.equal((await list(admin)).length,4)
     assert.equal((await list(cookies.training)).length,4)
     assert.equal((await call('/events','POST',cookie,{})).status,400)
@@ -231,7 +261,7 @@ test('API đăng nhập và phân quyền', async t => {
     assert.deepEqual(await list(cookie),[])
     const adminEvent = events[1]
     assert.equal((await call('/events/'+adminEvent._id,'PATCH',admin,{assignee})).status,200)
-    assert.deepEqual(await list(cookie),[{...adminEvent,canDelete:false,bookmarked:false}])
+    assert.deepEqual(await list(cookie),[{...adminEvent,canDelete:true,bookmarked:false}])
     assert.equal(adminEvent.createdByRole,'super_admin')
   })
   await t.test('chỉ bốn vai trò được cấp tài khoản và sử dụng phiên', async () => {

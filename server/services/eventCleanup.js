@@ -18,7 +18,7 @@ export function due(event,today=dateInVietnam()){
 }
 
 async function candidates(id,session=null){
-  const events=await AcademicEvent.find(id?{_id:id}:{state:{$in:['completed','cancelled']}})
+  const events=await AcademicEvent.find(id?{_id:id,deletedAt:null}:{deletedAt:null,state:{$in:['completed','cancelled']}})
     .select('name state eventDate updatedAt').session(session).lean()
   if(id&&!events.length)throw httpError(404,'Không tìm thấy sự kiện')
   const eligible=events.filter(event=>due(event))
@@ -48,6 +48,15 @@ export async function remindCleanup(){
   }
 }
 
+export async function deleteZips(event,session,files){
+  const group=files??await EventArchive.find({event}).select('_id gridId').session(session).lean()
+  if(!group.length)return
+  const ids=group.map(file=>file._id)
+  await AcademicEvent.updateOne({_id:event},{$addToSet:{cleanedFiles:{$each:ids}}},{session})
+  await removeBlobs(group.map(file=>file.gridId).filter(Boolean),session)
+  await EventArchive.deleteMany({event,_id:{$in:ids}},{session})
+}
+
 export function registerCleanup(router,admin){
   router.get('/events/cleanup',admin,async(req,res)=>{
     res.set('Cache-Control','private, no-store').json(await candidates())
@@ -56,10 +65,7 @@ export function registerCleanup(router,admin){
     await mongoose.connection.transaction(async session=>{
       const [item]=await candidates(req.params.id,session)
       if(!item||req.body?.revision!==item.revision)throw httpError(409,'Danh sách ZIP đã thay đổi hoặc chưa đến hạn. Hãy tải lại.')
-      const ids=item.group.map(f=>f._id)
-      await AcademicEvent.updateOne({_id:item._id},{$addToSet:{cleanedFiles:{$each:ids}}},{session})
-      await removeBlobs(item.group.map(f=>f.gridId).filter(Boolean),session)
-      await EventArchive.deleteMany({event:item._id,_id:{$in:ids}},{session})
+      await deleteZips(item._id,session,item.group)
       await Notification.deleteMany({event:item._id,type:'cleanup'},{session})
     })
     res.json({deleted:true})
